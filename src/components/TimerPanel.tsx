@@ -14,13 +14,20 @@ import {
 import { Coffee, XCircle, CheckCircle, Zap, Trophy, Skull, Moon } from "lucide-react";
 import styles from "./TimerPanel.module.css";
 
-// TEST MODE presets — matches test thresholds in timerLogic.ts
-// Real values: 10, 25, 45, 90 min
-const DURATION_PRESETS = [
+// DEMO presets — seconds, for quick testing
+const DEMO_PRESETS = [
   { label: "5 s  (Micro)",    ms:  5_000 },
   { label: "10 s (Standard)", ms: 10_000 },
   { label: "15 s (Deep)",     ms: 15_000 },
   { label: "20 s (Hyper)",    ms: 20_000 },
+];
+
+// REAL presets — as per CityPom.md spec
+const REAL_PRESETS = [
+  { label: "10 min (Micro)",       ms:  10 * 60_000 },
+  { label: "25 min (Standard)",    ms:  25 * 60_000 },
+  { label: "45 min (Deep Work)",   ms:  45 * 60_000 },
+  { label: "90 min (Hyper-Focus)", ms:  90 * 60_000 },
 ];
 
 interface Props {
@@ -33,6 +40,8 @@ interface Props {
   onStartRest: () => void;
   onSetTarget: (ms: number) => void;
   lastCompletedTier: SessionTier | null;
+  demoMode: boolean;
+  onToggleDemo: (val: boolean) => void;
 }
 
 export function TimerPanel({
@@ -45,6 +54,8 @@ export function TimerPanel({
   onStartRest,
   onSetTarget,
   lastCompletedTier,
+  demoMode,
+  onToggleDemo,
 }: Props) {
   const [tick, setTick] = useState(0);
 
@@ -55,12 +66,13 @@ export function TimerPanel({
     return () => clearInterval(id);
   }, [timer.status]);
 
+  const presets = demoMode ? DEMO_PRESETS : REAL_PRESETS;
   const elapsed = getClampedElapsedMs(timer);
   const remaining = getRemainingMs(timer);
   const progress = timer.targetMs > 0 ? elapsed / timer.targetMs : 0;
   const progressDeg = Math.round(progress * 360);
 
-  const tier = getTierForDuration(timer.targetMs);
+  const tier = getTierForDuration(timer.targetMs, demoMode);
   const tierLabel = tier ? getTierLabel(tier) : null;
   const isIdle = timer.status === "idle";
   const isRunning = timer.status === "running";
@@ -117,10 +129,10 @@ export function TimerPanel({
         </div>
       </div>
 
-      {/* Duration presets (only shown when idle focus) */}
+      {/* Duration presets + demo toggle (only shown when idle focus) */}
       {isIdle && isFocus && (
         <div className={styles.presets}>
-          {DURATION_PRESETS.map((p) => (
+          {presets.map((p) => (
             <button
               key={p.ms}
               className={`${styles.presetBtn} ${timer.targetMs === p.ms ? styles.presetActive : ""}`}
@@ -129,6 +141,15 @@ export function TimerPanel({
               {p.label}
             </button>
           ))}
+          <label className={styles.demoToggle}>
+            <input
+              type="checkbox"
+              checked={demoMode}
+              onChange={(e) => onToggleDemo(e.target.checked)}
+              className={styles.demoCheckbox}
+            />
+            <span className={styles.demoLabel}>Demo mode</span>
+          </label>
         </div>
       )}
 

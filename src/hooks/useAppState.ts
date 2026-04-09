@@ -8,6 +8,7 @@ import {
   penaltyBuilding,
   getDefaultRestMs,
   getElapsedMs,
+  getTierForDuration,
 } from "@/lib/timerLogic";
 
 function nanoid(): string {
@@ -24,7 +25,7 @@ function freshTimer(targetMs: number, mode: "focus" | "rest"): ActiveTimer {
   };
 }
 
-export function useAppState() {
+export function useAppState(demoMode = true) {
   // Always start with DEFAULT_STATE so SSR and initial client render match.
   // We hydrate from localStorage in a useEffect after mount.
   const [state, setStateRaw] = useState<AppState>(DEFAULT_STATE);
@@ -82,7 +83,7 @@ export function useAppState() {
           }
 
           // Focus session completed
-          const pending = buildingForDuration(duration, nanoid());
+          const pending = buildingForDuration(duration, nanoid(), demoMode);
           const sessionId = pending?.sessionId ?? nanoid();
 
           return {
@@ -211,7 +212,7 @@ export function useAppState() {
   const startRest = useCallback(() => {
     setState((prev) => {
       const tier = prev.sessions.filter((s) => s.status === "completed").at(-1)?.tier;
-      const restMs = tier ? getDefaultRestMs(tier) : 5 * 60_000;
+      const restMs = tier ? getDefaultRestMs(tier, demoMode) : (demoMode ? 5_000 : 5 * 60_000);
       return {
         ...prev,
         timer: {

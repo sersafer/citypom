@@ -102,6 +102,7 @@
   gap: 0.4rem;
   justify-content: center;
   max-width: 320px;
+  align-items: center;
 }
 
 .presetBtn {
@@ -123,6 +124,70 @@
   background: rgba(43, 92, 67, 0.1);
   border-color: var(--accent) !important;
   color: var(--accent) !important;
+}
+
+/* ── Demo mode toggle ────────────────────────────── */
+.demoToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.25rem 0.6rem;
+  border-radius: 99px;
+  border: 1px solid var(--border);
+  cursor: pointer;
+  user-select: none;
+  transition: border-color 0.2s, background 0.2s;
+  opacity: 0.7;
+}
+.demoToggle:hover {
+  border-color: var(--accent);
+  opacity: 1;
+}
+
+.demoCheckbox {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 10px;
+  height: 10px;
+  border: 1.5px solid var(--border);
+  border-radius: 3px;
+  background: transparent;
+  cursor: pointer;
+  position: relative;
+  transition: background 0.15s, border-color 0.15s;
+  flex-shrink: 0;
+}
+.demoCheckbox:checked {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.demoCheckbox:checked::after {
+  content: "";
+  position: absolute;
+  top: 0.5px;
+  left: 2.5px;
+  width: 3px;
+  height: 5.5px;
+  border: 1.5px solid #fff;
+  border-top: none;
+  border-left: none;
+  transform: rotate(45deg);
+}
+
+.demoLabel {
+  font-size: 0.68rem;
+  font-weight: 500;
+  color: var(--muted);
+  transition: color 0.2s;
+  letter-spacing: 0.02em;
+}
+.demoToggle:has(.demoCheckbox:checked) .demoLabel {
+  color: var(--accent);
+}
+.demoToggle:has(.demoCheckbox:checked) {
+  border-color: var(--accent);
+  background: rgba(43, 92, 67, 0.08);
+  opacity: 1;
 }
 
 /* ── Controls ───────────────────────────────────── */

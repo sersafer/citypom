@@ -2,12 +2,24 @@ import { SessionTier, PendingBuilding } from "./types";
 
 // ─── Tier thresholds (in ms) ──────────────────────────────────────────────────
 
-export const TIER_THRESHOLDS: Record<SessionTier, { min: number; max: number }> = {
-  micro:    { min:  5_000, max: 10_000 }, // real: 10-15 min
-  standard: { min: 10_000, max: 15_000 }, // real: 25-30 min
-  deep:     { min: 15_000, max: 20_000 }, // real: 45-60 min
-  hyper:    { min: 20_000, max: Infinity }, // real: 90+ min
+/** Demo thresholds — seconds, for quick testing */
+export const DEMO_TIER_THRESHOLDS: Record<SessionTier, { min: number; max: number }> = {
+  micro:    { min:  5_000, max: 10_000 },
+  standard: { min: 10_000, max: 15_000 },
+  deep:     { min: 15_000, max: 20_000 },
+  hyper:    { min: 20_000, max: Infinity },
 };
+
+/** Real thresholds — minutes, as per spec */
+export const REAL_TIER_THRESHOLDS: Record<SessionTier, { min: number; max: number }> = {
+  micro:    { min:  10 * 60_000, max:  15 * 60_000 },
+  standard: { min:  25 * 60_000, max:  30 * 60_000 },
+  deep:     { min:  45 * 60_000, max:  60 * 60_000 },
+  hyper:    { min:  90 * 60_000, max: Infinity },
+};
+
+/** Convenience alias — kept for legacy callers, defaults to demo thresholds */
+export const TIER_THRESHOLDS = DEMO_TIER_THRESHOLDS;
 
 // ─── Emoji pools (exactly as spec'd) ─────────────────────────────────────────
 
@@ -40,28 +52,38 @@ const PENALTY_POOL: Array<{ emoji: string; name: string }> = [
 // ─── Rest durations (in ms) ───────────────────────────────────────────────────
 
 /** Returns [minMs, maxMs] suggested rest range for a given tier. */
-export function getRestRangeMs(tier: SessionTier): [number, number] {
+export function getRestRangeMs(tier: SessionTier, demo = true): [number, number] {
+  if (demo) {
+    switch (tier) {
+      case "micro":    return [2_000, 2_000];
+      case "standard": return [2_000, 2_000];
+      case "deep":     return [3_000, 3_000];
+      case "hyper":    return [3_000, 3_000];
+    }
+  }
+  // Real rest durations per spec
   switch (tier) {
-    case "micro":    return [2_000, 2_000]; // real: 3-5 min
-    case "standard": return [2_000, 2_000]; // real: 5 min
-    case "deep":     return [3_000, 3_000]; // real: 10-15 min
-    case "hyper":    return [3_000, 3_000]; // real: 15-20 min
+    case "micro":    return [3 * 60_000,  5 * 60_000];
+    case "standard": return [5 * 60_000,  5 * 60_000];
+    case "deep":     return [10 * 60_000, 15 * 60_000];
+    case "hyper":    return [15 * 60_000, 20 * 60_000];
   }
 }
 
 /** Returns the default rest duration (midpoint) for a tier. */
-export function getDefaultRestMs(tier: SessionTier): number {
-  const [min, max] = getRestRangeMs(tier);
+export function getDefaultRestMs(tier: SessionTier, demo = true): number {
+  const [min, max] = getRestRangeMs(tier, demo);
   return Math.round((min + max) / 2);
 }
 
 // ─── Tier resolution ──────────────────────────────────────────────────────────
 
-export function getTierForDuration(durationMs: number): SessionTier | null {
-  if (durationMs >= TIER_THRESHOLDS.hyper.min) return "hyper";
-  if (durationMs >= TIER_THRESHOLDS.deep.min)  return "deep";
-  if (durationMs >= TIER_THRESHOLDS.standard.min) return "standard";
-  if (durationMs >= TIER_THRESHOLDS.micro.min)    return "micro";
+export function getTierForDuration(durationMs: number, demo = true): SessionTier | null {
+  const t = demo ? DEMO_TIER_THRESHOLDS : REAL_TIER_THRESHOLDS;
+  if (durationMs >= t.hyper.min)    return "hyper";
+  if (durationMs >= t.deep.min)     return "deep";
+  if (durationMs >= t.standard.min) return "standard";
+  if (durationMs >= t.micro.min)    return "micro";
   return null; // too short to reward
 }
 
@@ -84,8 +106,8 @@ function pickRandom<T>(arr: T[]): T {
  * Given a completed focus duration (ms), returns the pending building to place.
  * Returns null if duration was below the minimum tier.
  */
-export function buildingForDuration(durationMs: number, sessionId: string): PendingBuilding | null {
-  const tier = getTierForDuration(durationMs);
+export function buildingForDuration(durationMs: number, sessionId: string, demo = true): PendingBuilding | null {
+  const tier = getTierForDuration(durationMs, demo);
   if (!tier) return null;
   const picked = pickRandom(TIER_POOLS[tier]);
   return { emoji: picked.emoji, buildingName: picked.name, tier, sessionId };

@@ -12,6 +12,8 @@ import { Building2, Trash2, Camera } from "lucide-react";
 import styles from "./page.module.css";
 
 export default function HomePage() {
+  const [demoMode, setDemoMode] = useState(true);
+
   const {
     state,
     startFocus,
@@ -27,7 +29,7 @@ export default function HomePage() {
     totalFocusMs,
     completedSessions,
     streak,
-  } = useAppState();
+  } = useAppState(demoMode);
 
   const [showResetConfirm, setShowResetConfirm] = useState(false);
   const [showRenderModal, setShowRenderModal] = useState(false);
@@ -70,6 +72,8 @@ export default function HomePage() {
             onStartRest={startRest}
             onSetTarget={setTargetDuration}
             lastCompletedTier={lastCompletedTier}
+            demoMode={demoMode}
+            onToggleDemo={setDemoMode}
           />
 
           {/* Tier reference card */}
