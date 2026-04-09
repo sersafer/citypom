@@ -1,0 +1,85 @@
+/* ── Design tokens (Organic Forest Theme) ── */
+:root {
+  --bg:           #f4f1ea; /* Soft ecru/cream */
+  --surface:      #ffffff;
+  --surface-2:    #e8ebe3; /* Light sage */
+  --border:       #e5e2db; /* Earthy gray */
+  --accent:       #2b5c43; /* Deep forest green */
+  --accent-glow:  rgba(43, 92, 67, 0.2);
+  --success:      #4caf50; /* Leaf green */
+  --danger:       #db6b5b; /* Soft brick red */
+  --warning:      #f5d372; /* Warm gold */
+  --text:         #3e423d; /* Slate/brown */
+  --muted:        #82887f; /* Earthy muted text */
+  --font-sans:    'Inter', system-ui, sans-serif;
+  --font-mono:    'JetBrains Mono', 'Fira Code', monospace;
+}
+
+/* ── Reset ──────────────────────────────────────── */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+/* ── Base ───────────────────────────────────────── */
+html {
+  color-scheme: light;
+  scroll-behavior: smooth;
+}
+
+body {
+  font-family: var(--font-sans);
+  background-color: var(--bg);
+  color: var(--text);
+  min-height: 100dvh;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  /* Very subtle earthy dot pattern */
+  background-image: 
+    radial-gradient(rgba(43, 92, 67, 0.05) 1.5px, transparent 1.5px);
+  background-size: 32px 32px;
+}
+
+/* ── Scrollbar ──────────────────────────────────── */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 99px; }
+::-webkit-scrollbar-thumb:hover { background: var(--muted); }
+
+/* ── Typography ─────────────────────────────────── */
+h1, h2, h3 { font-weight: 700; line-height: 1.2; }
+
+/* ── Animations ─────────────────────────────────── */
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(-4px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes popIn {
+  0%   { transform: scale(0) rotate(-10deg); opacity: 0; }
+  60%  { transform: scale(1.3) rotate(4deg); opacity: 1; }
+  100% { transform: scale(1) rotate(0deg); opacity: 1; }
+}
+
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  20%       { transform: translateX(-6px); }
+  40%       { transform: translateX(6px); }
+  60%       { transform: translateX(-4px); }
+  80%       { transform: translateX(4px); }
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0.5; }
+}
+
+/* ── Focus ring ─────────────────────────────────── */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
