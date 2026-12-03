@@ -6,9 +6,11 @@ import {
   AppPreferences,
   CameraLens,
   CityMetrics,
+  CityStyle,
   GridSize,
   TimeOfDay,
 } from "@/lib/types";
+import { CITY_STYLE_PALETTES } from "@/scene/palette";
 import { formatDuration } from "@/lib/timerLogic";
 import {
   Sun,
@@ -33,6 +35,7 @@ interface Props {
   streak: number;
   hasBuildings: boolean;
   onRenameCity: (name: string) => void;
+  onSetCityStyle: (style: CityStyle) => void;
   onSetTimeOfDay: (tod: TimeOfDay) => void;
   onSetCameraLens: (lens: CameraLens) => void;
   onSetSoundEffects: (val: boolean) => void;
@@ -55,6 +58,7 @@ export function TopBar({
   streak,
   hasBuildings,
   onRenameCity,
+  onSetCityStyle,
   onSetTimeOfDay,
   onSetCameraLens,
   onSetSoundEffects,
@@ -196,6 +200,20 @@ export function TopBar({
 
           <span className={styles.sep} />
 
+          {/* Architectural City Style Cycle (EUR / MAQ / NRD) */}
+          <button
+            className={styles.keyText}
+            onClick={() => {
+              onPlayClick();
+              const order: CityStyle[] = ["european", "editorial", "nordic"];
+              const next = order[(order.indexOf(preferences.cityStyle) + 1) % order.length];
+              onSetCityStyle(next);
+            }}
+            title={`City Style: ${CITY_STYLE_PALETTES[preferences.cityStyle].label} (click to switch)`}
+          >
+            {CITY_STYLE_PALETTES[preferences.cityStyle].code}
+          </button>
+
           {/* Camera Lens Switch (ISO Orthographic vs 3D Perspective) */}
           <button
             className={`${styles.keyText} ${preferences.cameraLens === "iso" ? styles.keyActiveSubtle : ""}`}
@@ -333,30 +351,55 @@ export function TopBar({
         {/* Settings & Tier Reference Sheet */}
         {openMenu === "settings" && (
           <div className={styles.sheet}>
-            <div className={styles.sheetHeader}>SYS // ARCHITECTURE TIERS</div>
+            <div className={styles.sheetHeader}>STYLE // ARCHITECTURAL PALETTE</div>
+            <div className={styles.styleStack}>
+              {(["european", "editorial", "nordic"] as const).map((id) => {
+                const p = CITY_STYLE_PALETTES[id];
+                return (
+                  <button
+                    key={id}
+                    className={`${styles.styleRow} ${preferences.cityStyle === id ? styles.styleRowActive : ""}`}
+                    onClick={() => {
+                      onPlayClick();
+                      onSetCityStyle(id);
+                    }}
+                  >
+                    <span className={styles.styleCode}>{p.code}</span>
+                    <div>
+                      <div className={styles.styleName}>{p.label}</div>
+                      <div className={styles.styleSub}>{p.subtitle}</div>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className={styles.sheetDivider} />
+
+            <div className={styles.sheetHeader}>SYS // 1:500 NEIGHBORHOOD TIERS</div>
             <div className={styles.tierTable}>
               <div className={styles.tierLine}>
                 <span>{preferences.demoMode ? "05S" : "15M"} MICRO</span>
-                <span>Parks · Fountains · Pavilions</span>
+                <span>Arboretum · Square · Gardens</span>
               </div>
               <div className={styles.tierLine}>
                 <span>{preferences.demoMode ? "10S" : "25M"} STD</span>
-                <span>Cottages · Cafés · Bookshops</span>
+                <span>Old Town · Market · Villas</span>
               </div>
               <div className={styles.tierLine}>
                 <span>{preferences.demoMode ? "15S" : "50M"} DEEP</span>
-                <span>Rowhouses · Mills · Libraries</span>
+                <span>Courtyard · Canals · Quad · Atelier</span>
               </div>
               <div className={styles.tierLine}>
                 <span>{preferences.demoMode ? "20S" : "90M"} HYPER</span>
-                <span>Citadels · Spires · Domes</span>
+                <span>Skyline · Cathedral · Obs · Station</span>
               </div>
             </div>
 
             <div className={styles.sheetDivider} />
 
             <p className={styles.sheetNote}>
-              Adjacent parks, homes, cafés & civic halls automatically link with cobble lanes and raise district harmony. Finish a session on a ruin to restore it.
+              Adjacent neighborhoods link automatically with avenues, streetlamps & micro-traffic. Complete a focus session on an excavation or overgrown block for Urban Renewal.
             </p>
 
             <div className={styles.sheetDivider} />

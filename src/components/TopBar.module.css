@@ -307,6 +307,55 @@
   flex-direction: column;
   gap: 0.34rem;
 }
+
+.styleStack {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--line);
+}
+
+.styleRow {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  text-align: left;
+  padding: 0.42rem 0.55rem;
+  border: none;
+  border-bottom: 1px solid var(--line);
+  background: var(--paper-alt);
+  color: var(--ink);
+}
+.styleRow:last-child {
+  border-bottom: none;
+}
+.styleRow:hover {
+  background: var(--paper-deep);
+}
+.styleRowActive {
+  background: var(--signal-tint);
+  box-shadow: inset 3px 0 0 var(--signal);
+}
+
+.styleCode {
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  background: var(--ink);
+  color: var(--paper);
+  padding: 0.16rem 0.34rem;
+}
+
+.styleName {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.styleSub {
+  font-size: 0.64rem;
+  color: var(--ink-faint);
+}
 .tierLine {
   display: flex;
   justify-content: space-between;

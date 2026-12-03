@@ -1,15 +1,16 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { CityMetrics, GridSize, TimeOfDay } from "@/lib/types";
+import { CityMetrics, CityStyle, GridSize, TimeOfDay } from "@/lib/types";
 import { formatDuration } from "@/lib/timerLogic";
-import { LIGHTING_MOODS } from "@/scene/palette";
+import { CITY_STYLE_PALETTES, LIGHTING_MOODS } from "@/scene/palette";
 import { X, Download, RefreshCw, Loader2 } from "lucide-react";
 import styles from "./PostcardStudioModal.module.css";
 
 interface Props {
   snapshotDataUrl: string | null;
   cityName: string;
+  cityStyle: CityStyle;
   gridSize: GridSize;
   metrics: CityMetrics;
   timeOfDay: TimeOfDay;
@@ -23,6 +24,7 @@ type FrameStyle = "plate" | "postcard" | "bleed";
 export function PostcardStudioModal({
   snapshotDataUrl,
   cityName,
+  cityStyle,
   gridSize,
   metrics,
   timeOfDay,
@@ -155,7 +157,8 @@ export function PostcardStudioModal({
         // Col 1: Island Title
         ctx.fillStyle = signal;
         ctx.font = '700 13px ui-monospace, SFMono-Regular, monospace';
-        ctx.fillText(`PLATE 01 // ${gridSize}×${gridSize} ISOMETRIC SURVEY`, fx + 22, ty + 30);
+        const styleLabel = CITY_STYLE_PALETTES[cityStyle].label.toUpperCase();
+        ctx.fillText(`PLATE 01 // ${gridSize}×${gridSize} · ${styleLabel}`, fx + 22, ty + 30);
         ctx.fillStyle = ink;
         ctx.font = '600 36px Georgia, "Times New Roman", serif';
         ctx.fillText(cityName, fx + 22, ty + 74);
@@ -228,7 +231,7 @@ export function PostcardStudioModal({
     return () => {
       cancelled = true;
     };
-  }, [snapshotDataUrl, frameStyle, cityName, gridSize, metrics, timeOfDay, totalFocusMs]);
+  }, [snapshotDataUrl, frameStyle, cityName, cityStyle, gridSize, metrics, timeOfDay, totalFocusMs]);
 
   function handleDownload() {
     if (!composedUrl) return;

@@ -156,6 +156,7 @@ export default function HomePage() {
       <IslandDiorama
         ref={dioramaRef}
         grid={state.grid}
+        cityStyle={state.preferences.cityStyle}
         timeOfDay={state.preferences.timeOfDay}
         cameraLens={state.preferences.cameraLens}
         pendingDraft={photoMode ? null : state.pendingDraft}
@@ -198,6 +199,7 @@ export default function HomePage() {
             streak={app.streak}
             hasBuildings={!isEmptyIsland}
             onRenameCity={app.setCityName}
+            onSetCityStyle={app.setCityStyle}
             onSetTimeOfDay={app.setTimeOfDay}
             onSetCameraLens={app.setCameraLens}
             onSetSoundEffects={app.setSoundEffects}
@@ -325,6 +327,7 @@ export default function HomePage() {
         <PostcardStudioModal
           snapshotDataUrl={postcardSnapshot}
           cityName={state.preferences.cityName}
+          cityStyle={state.preferences.cityStyle}
           gridSize={state.grid.size}
           metrics={metrics}
           timeOfDay={state.preferences.timeOfDay}
