@@ -12,7 +12,14 @@ import {
   Position,
   TimeOfDay,
 } from "@/lib/types";
-import { DEFAULT_STATE, loadState, saveState } from "@/lib/storage";
+import {
+  DEFAULT_STATE,
+  MAX_ISLANDS,
+  createEmptyIsland,
+  loadState,
+  saveState,
+  syncActiveIsland,
+} from "@/lib/storage";
 import { getBuildingDef, isRuinType } from "@/lib/buildings";
 import {
   cellKey,
@@ -72,7 +79,8 @@ export function useAppState(callbacks?: AppCallbacks) {
 
   const setState = useCallback((updater: AppState | ((prev: AppState) => AppState)) => {
     setStateRaw((prev) => {
-      const next = typeof updater === "function" ? updater(prev) : updater;
+      const rawNext = typeof updater === "function" ? updater(prev) : updater;
+      const next = syncActiveIsland(rawNext);
       stateRef.current = next;
       saveState(next);
       return next;
@@ -609,6 +617,174 @@ export function useAppState(callbacks?: AppCallbacks) {
     }));
   }, [setState]);
 
+  // ─── Multi-Island Atlas Controls (up to 5 islands) ─────────────────────────
+
+  const markFirstIslandNamed = useCallback(
+    (name: string) => {
+      const trimmed = name.trim().slice(0, 32);
+      setState((prev) => ({
+        ...prev,
+        hasNamedFirstIsland: true,
+        preferences: {
+          ...prev.preferences,
+          cityName: trimmed || prev.preferences.cityName,
+        },
+      }));
+    },
+    [setState]
+  );
+
+  const selectIsland = useCallback(
+    (islandId: string) => {
+      stopTick();
+      setStateRaw((prev) => {
+        const synced = syncActiveIsland(prev);
+        const target = synced.islands.find((i) => i.id === islandId);
+        if (!target) return synced;
+        const presets = synced.preferences.demoMode ? DEMO_PRESETS : REAL_PRESETS;
+        const next: AppState = {
+          ...synced,
+          activeIslandId: target.id,
+          hasNamedFirstIsland: true,
+          timer:
+            synced.timer.status === "idle"
+              ? synced.timer
+              : freshTimer(presets[1].ms, "focus", ""),
+          grid: target.grid,
+          sessions: target.sessions,
+          pendingDraft: target.pendingDraft,
+          constructionSite: target.constructionSite,
+          preferences: {
+            ...synced.preferences,
+            cityName: target.name,
+          },
+        };
+        stateRef.current = next;
+        saveState(next);
+        return next;
+      });
+    },
+    [stopTick]
+  );
+
+  const createIsland = useCallback(
+    (name: string): boolean => {
+      if (stateRef.current.islands.length >= MAX_ISLANDS) return false;
+      stopTick();
+      const newSlot = createEmptyIsland(
+        name.trim() ||
+          (stateRef.current.preferences.locale === "es"
+            ? `Isla ${stateRef.current.islands.length + 1}`
+            : `Isle ${stateRef.current.islands.length + 1}`)
+      );
+
+      setStateRaw((prev) => {
+        const synced = syncActiveIsland(prev);
+        if (synced.islands.length >= MAX_ISLANDS) return synced;
+        const presets = synced.preferences.demoMode ? DEMO_PRESETS : REAL_PRESETS;
+        const next: AppState = {
+          ...synced,
+          activeIslandId: newSlot.id,
+          islands: [...synced.islands, newSlot],
+          hasNamedFirstIsland: true,
+          timer: freshTimer(presets[1].ms, "focus", ""),
+          grid: newSlot.grid,
+          sessions: newSlot.sessions,
+          pendingDraft: null,
+          constructionSite: null,
+          preferences: {
+            ...synced.preferences,
+            cityName: newSlot.name,
+          },
+        };
+        stateRef.current = next;
+        saveState(next);
+        return next;
+      });
+      return true;
+    },
+    [stopTick]
+  );
+
+  const renameIsland = useCallback(
+    (islandId: string, name: string) => {
+      const trimmed = name.trim().slice(0, 32);
+      if (!trimmed) return;
+      setStateRaw((prev) => {
+        const synced = syncActiveIsland(prev);
+        const nextIslands = synced.islands.map((isl) =>
+          isl.id === islandId ? { ...isl, name: trimmed, updatedAt: Date.now() } : isl
+        );
+        const isActive = synced.activeIslandId === islandId;
+        const next: AppState = {
+          ...synced,
+          islands: nextIslands,
+          preferences: isActive
+            ? { ...synced.preferences, cityName: trimmed }
+            : synced.preferences,
+        };
+        stateRef.current = next;
+        saveState(next);
+        return next;
+      });
+    },
+    []
+  );
+
+  const deleteIsland = useCallback(
+    (islandId: string) => {
+      stopTick();
+      setStateRaw((prev) => {
+        const synced = syncActiveIsland(prev);
+        const remaining = synced.islands.filter((i) => i.id !== islandId);
+        const presets = synced.preferences.demoMode ? DEMO_PRESETS : REAL_PRESETS;
+
+        // Always keep at least one fresh island if deleting the last one
+        if (remaining.length === 0) {
+          const fallbackName =
+            synced.preferences.locale === "es" ? "Isla Solecito" : "Solis Isle";
+          const fresh = createEmptyIsland(fallbackName);
+          const next: AppState = {
+            ...synced,
+            activeIslandId: fresh.id,
+            islands: [fresh],
+            hasNamedFirstIsland: false,
+            timer: freshTimer(presets[1].ms, "focus", ""),
+            grid: fresh.grid,
+            sessions: [],
+            pendingDraft: null,
+            constructionSite: null,
+            preferences: { ...synced.preferences, cityName: fresh.name },
+          };
+          stateRef.current = next;
+          saveState(next);
+          return next;
+        }
+
+        const wasActive = synced.activeIslandId === islandId;
+        const nextActive = wasActive
+          ? remaining[0]
+          : remaining.find((i) => i.id === synced.activeIslandId) ?? remaining[0];
+
+        const next: AppState = {
+          ...synced,
+          activeIslandId: nextActive.id,
+          islands: remaining,
+          timer: wasActive ? freshTimer(presets[1].ms, "focus", "") : synced.timer,
+          grid: nextActive.grid,
+          sessions: nextActive.sessions,
+          pendingDraft: nextActive.pendingDraft,
+          constructionSite: nextActive.constructionSite,
+          preferences: { ...synced.preferences, cityName: nextActive.name },
+        };
+        stateRef.current = next;
+        saveState(next);
+        return next;
+      });
+    },
+    [stopTick]
+  );
+
   // ─── Preferences ───────────────────────────────────────────────────────────
 
   const setCityName = useCallback(
@@ -745,6 +921,12 @@ export function useAppState(callbacks?: AppCallbacks) {
     updateBuildingIntent,
     expandIsland,
     resetCity,
+    // Multi-Island Atlas
+    markFirstIslandNamed,
+    selectIsland,
+    createIsland,
+    renameIsland,
+    deleteIsland,
     // Preferences
     setCityName,
     setLocale,

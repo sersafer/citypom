@@ -1,0 +1,617 @@
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 55;
+  background: rgba(34, 24, 16, 0.38);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.25rem;
+  animation: fadeIn 0.18s ease;
+}
+
+.folio {
+  position: relative;
+  width: min(564px, 100%);
+  max-height: min(88dvh, 690px);
+  overflow-y: auto;
+  background-color: var(--paper);
+  background-image: var(--paper-grain);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-card);
+  box-shadow: var(--plate-shadow), var(--bookplate-inset);
+  padding: 1.15rem 1.3rem 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.78rem;
+  animation: plateIn 0.2s ease;
+}
+
+.corners {
+  position: absolute;
+  inset: 5px;
+  pointer-events: none;
+  color: var(--ornament);
+}
+.corners svg {
+  position: absolute;
+}
+.corners svg[data-corner="tl"] { top: 0; left: 0; }
+.corners svg[data-corner="tr"] { top: 0; right: 0; }
+.corners svg[data-corner="bl"] { bottom: 0; left: 0; }
+.corners svg[data-corner="br"] { bottom: 0; right: 0; }
+
+/* ── Header ──────────────────────────────────────── */
+.header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.brandBlock {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.stamp {
+  color: var(--signal);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transform: scale(1.18);
+  flex-shrink: 0;
+}
+
+.eyebrow {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 0.78rem;
+  color: var(--signal);
+  font-weight: 500;
+}
+
+.title {
+  font-family: var(--font-display);
+  font-variation-settings: "SOFT" 80, "opsz" 32;
+  font-size: 1.4rem;
+  font-weight: 600;
+  color: var(--ink);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+.headerRight {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.langBtn,
+.closeBtn {
+  height: 28px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--paper-bright);
+  color: var(--ink-soft);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-sans);
+  font-size: 0.72rem;
+  font-weight: 700;
+  transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+}
+.langBtn {
+  padding: 0 0.52rem;
+}
+.closeBtn {
+  width: 28px;
+}
+.langBtn:hover,
+.closeBtn:hover {
+  background: var(--paper-alt);
+  border-color: var(--line-strong);
+  color: var(--ink);
+}
+
+.ruleOrnament {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--ornament);
+}
+.ruleOrnament span {
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--line), transparent);
+}
+
+/* ── First Visit Welcome ─────────────────────────── */
+.welcomeBody {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  padding: 0.15rem 0.1rem;
+}
+
+.epigraph {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 0.88rem;
+  line-height: 1.56;
+  color: var(--ink-soft);
+}
+
+.fieldLabel {
+  font-family: var(--font-display);
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--ink);
+  margin-bottom: -0.35rem;
+}
+
+.inkLineRow {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 0.48rem;
+  border-bottom: 1.5px solid var(--line-strong);
+  padding: 0.24rem 0.1rem 0.36rem;
+  transition: border-color 0.14s ease;
+}
+.inkLineRow:focus-within {
+  border-bottom-color: var(--signal);
+}
+
+.nibIcon {
+  color: var(--ornament);
+  flex-shrink: 0;
+  transition: color 0.14s ease;
+}
+.inkLineRow:focus-within .nibIcon {
+  color: var(--signal);
+}
+
+.inkInput {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  font-family: var(--font-display);
+  font-variation-settings: "SOFT" 70, "opsz" 20;
+  font-size: 1rem;
+  font-weight: 500;
+  color: var(--ink);
+  outline: none;
+}
+.inkInput::placeholder {
+  font-style: italic;
+  font-weight: 400;
+  color: var(--ink-faint);
+}
+
+.ideaBtn {
+  width: 26px;
+  height: 26px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--brass);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: background-color 0.14s ease, border-color 0.14s ease, transform 0.12s ease;
+}
+.ideaBtn:hover:not(:disabled) {
+  background: var(--brass-tint);
+  border-color: rgba(158, 119, 43, 0.35);
+}
+.ideaBtn:active:not(:disabled) {
+  transform: scale(0.94);
+}
+
+.primaryBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.68rem 1.15rem;
+  border-radius: var(--radius-btn);
+  background-color: var(--signal);
+  background-image: var(--paper-grain);
+  border: 1px solid var(--signal-deep);
+  color: #fffdf8;
+  box-shadow:
+    0 2.5px 0 var(--signal-deep),
+    inset 0 0 0 2px rgba(255, 250, 240, 0.2);
+  font-family: var(--font-display);
+  font-variation-settings: "SOFT" 80, "opsz" 22;
+  font-size: 0.98rem;
+  font-weight: 600;
+  transition: background-color 0.14s ease, transform 0.1s ease;
+}
+.primaryBtn:hover {
+  background-color: var(--signal-hover);
+}
+.primaryBtn:active {
+  transform: translateY(1.5px);
+}
+
+/* ── Atlas Body (1–5 Islands) ────────────────────── */
+.atlasBody {
+  display: flex;
+  flex-direction: column;
+  gap: 0.78rem;
+}
+
+.runningNote {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 0.78rem;
+  color: var(--signal);
+  background: var(--signal-tint);
+  border: 1px solid rgba(207, 74, 34, 0.25);
+  border-radius: var(--radius-sm);
+  padding: 0.44rem 0.68rem;
+}
+
+.islandList {
+  display: flex;
+  flex-direction: column;
+  gap: 0.52rem;
+}
+
+.islandCard {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.7rem;
+  padding: 0.68rem 0.78rem;
+  background-color: var(--paper-bright);
+  background-image: var(--paper-grain);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--tile-shadow);
+  transition: border-color 0.14s ease, box-shadow 0.14s ease, transform 0.12s ease;
+}
+.islandCard:hover {
+  border-color: var(--line-strong);
+}
+
+.islandCardActive {
+  border-color: rgba(207, 74, 34, 0.58);
+  box-shadow:
+    0 2px 0 rgba(207, 74, 34, 0.22),
+    inset 3px 0 0 var(--signal);
+}
+
+.cardMain {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 0;
+  flex: 1;
+}
+
+.cardRoman {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--ornament);
+  width: 20px;
+  text-align: center;
+  flex-shrink: 0;
+}
+
+.cardInfo {
+  display: flex;
+  flex-direction: column;
+  gap: 0.18rem;
+  min-width: 0;
+  flex: 1;
+}
+
+.cardTitleRow {
+  display: flex;
+  align-items: baseline;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+}
+
+.cardNameBtn {
+  background: transparent;
+  border: none;
+  padding: 0;
+  font-family: var(--font-display);
+  font-variation-settings: "SOFT" 75, "opsz" 22;
+  font-size: 1.02rem;
+  font-weight: 600;
+  color: var(--ink);
+  text-align: left;
+  transition: color 0.14s ease;
+}
+.cardNameBtn:hover:not(:disabled) {
+  color: var(--signal);
+}
+.cardNameBtn:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.scaleTag {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 0.74rem;
+  color: var(--ink-faint);
+}
+
+.activeTag {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: var(--signal);
+  background: var(--signal-tint);
+  padding: 0.04rem 0.38rem;
+  border-radius: 3px;
+}
+
+.inlineEditRow {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.inlineInput {
+  flex: 1;
+  min-width: 110px;
+  border: none;
+  border-bottom: 1.5px solid var(--signal);
+  background: transparent;
+  font-family: var(--font-display);
+  font-size: 0.98rem;
+  font-weight: 600;
+  color: var(--ink);
+  outline: none;
+  padding: 0.06rem 0.1rem;
+}
+
+.cardMeta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  font-size: 0.71rem;
+  color: var(--ink-soft);
+}
+
+.rankText {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 0.76rem;
+  color: var(--signal);
+}
+
+.dot {
+  color: var(--ornament);
+}
+
+.harmonyWrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 1.5px;
+}
+
+.pipLeaf {
+  display: inline-flex;
+  align-items: center;
+}
+.pipEmpty {
+  color: var(--line-strong);
+  opacity: 0.45;
+}
+.pipFilled {
+  color: var(--sage);
+}
+.pipStrained {
+  color: var(--danger);
+}
+.pipIdyllic {
+  color: var(--brass);
+}
+
+.cardActions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
+  flex-shrink: 0;
+}
+
+.tinyIconBtn {
+  width: 26px;
+  height: 26px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--ink-faint);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+}
+.tinyIconBtn:hover:not(:disabled) {
+  background: var(--paper-alt);
+  border-color: var(--line);
+  color: var(--ink);
+}
+.tinyIconBtn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.tinyDangerBtn:hover:not(:disabled) {
+  background: var(--danger-tint);
+  border-color: rgba(176, 54, 42, 0.32);
+  color: var(--danger);
+}
+
+.enterBtn,
+.enterActiveBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.34rem 0.66rem;
+  border-radius: var(--radius-btn);
+  font-family: var(--font-display);
+  font-size: 0.78rem;
+  font-weight: 600;
+  transition: background-color 0.14s ease, border-color 0.14s ease, transform 0.1s ease;
+}
+
+.enterBtn {
+  background: var(--paper);
+  border: 1px solid var(--line-strong);
+  color: var(--ink);
+  box-shadow: var(--tile-shadow);
+}
+.enterBtn:hover:not(:disabled) {
+  border-color: var(--signal);
+  color: var(--signal);
+}
+.enterBtn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.enterActiveBtn {
+  background-color: var(--signal);
+  background-image: var(--paper-grain);
+  border: 1px solid var(--signal-deep);
+  color: #fffdf8;
+  box-shadow: 0 2px 0 var(--signal-deep), inset 0 0 0 1.5px rgba(255, 250, 240, 0.2);
+}
+.enterActiveBtn:hover {
+  background-color: var(--signal-hover);
+}
+
+.confirmRow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.confirmDelBtn,
+.cancelDelBtn {
+  padding: 0.28rem 0.54rem;
+  border-radius: var(--radius-sm);
+  font-family: var(--font-display);
+  font-size: 0.74rem;
+  font-weight: 600;
+}
+
+.confirmDelBtn {
+  background: var(--danger);
+  border: 1px solid #8c281e;
+  color: #fffdf8;
+}
+
+.cancelDelBtn {
+  background: var(--paper);
+  border: 1px solid var(--line-strong);
+  color: var(--ink-soft);
+}
+
+/* ── Found New Island Row ────────────────────────── */
+.createRow {
+  display: flex;
+  flex-direction: column;
+  gap: 0.48rem;
+}
+
+.createHeader {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.createTitle {
+  font-family: var(--font-display);
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.slotsLeft {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 0.74rem;
+  color: var(--ink-faint);
+}
+
+.createControls {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.65rem;
+}
+
+.createBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.34rem;
+  padding: 0.48rem 0.88rem;
+  border-radius: var(--radius-btn);
+  background-color: var(--sage);
+  background-image: var(--paper-grain);
+  border: 1px solid var(--sage-deep);
+  color: #fffdf8;
+  box-shadow: 0 2px 0 var(--sage-deep), inset 0 0 0 1.5px rgba(255, 252, 244, 0.18);
+  font-family: var(--font-display);
+  font-size: 0.84rem;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background-color 0.14s ease, transform 0.1s ease;
+}
+.createBtn:hover:not(:disabled) {
+  background-color: var(--sage-hover);
+}
+.createBtn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+.createBtn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.limitNote {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 0.78rem;
+  color: var(--ink-soft);
+  text-align: center;
+  padding: 0.15rem 0;
+}
+
+@media (max-width: 560px) {
+  .folio {
+    padding: 1rem 0.95rem 1.05rem;
+  }
+  .islandCard {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .cardActions {
+    justify-content: flex-end;
+  }
+  .createControls {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .createBtn {
+    justify-content: center;
+  }
+}

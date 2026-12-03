@@ -512,6 +512,8 @@ export const UI_STRINGS = {
     settingsTip: "Settings, Language & Tiers",
     guideTip: "Urban Field Guide — Rules, Synergies & 40 Neighborhoods",
     guideLabel: "Guide",
+    islandsTip: "Island Atlas — switch or create up to 5 islands",
+    islandsLabel: "Islands",
     langTip: "Switch language (EN / ES)",
 
     audioHeader: "Ambient Soundscape",
@@ -650,6 +652,8 @@ export const UI_STRINGS = {
     settingsTip: "Ajustes, idioma y niveles",
     guideTip: "Guía Urbana — Reglas, Sinergias y los 40 Barrios",
     guideLabel: "Guía",
+    islandsTip: "Atlas de islas — cambia o crea hasta 5 islas",
+    islandsLabel: "Islas",
     langTip: "Cambiar idioma (ES / EN)",
 
     audioHeader: "Sonido ambiente",

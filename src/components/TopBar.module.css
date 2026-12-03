@@ -56,12 +56,20 @@
 }
 
 .crestStamp {
+  background: transparent;
+  border: none;
+  padding: 0;
   color: var(--signal);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
   margin-left: -0.1rem;
+  transition: transform 0.14s ease, color 0.14s ease;
+}
+.crestStamp:hover {
+  transform: scale(1.08) rotate(-4deg);
+  color: var(--signal-hover);
 }
 
 .cityNameBtn {
@@ -218,6 +226,8 @@
   align-items: center;
   gap: 0.4rem;
   padding: 0.48rem 0.84rem;
+  white-space: nowrap;
+  flex-shrink: 0;
   background-color: var(--sage);
   background-image: var(--paper-grain);
   color: #fffdf8;
@@ -245,8 +255,9 @@
 .switchBar {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
-  padding: 5px 7px;
+  flex-shrink: 0;
+  gap: 2px;
+  padding: 5px 6px;
   background-color: var(--paper);
   background-image: var(--paper-grain);
   border: 1px solid var(--line-strong);
@@ -333,10 +344,11 @@
 .keyPrint {
   font-family: var(--font-display);
   font-variation-settings: "SOFT" 75, "opsz" 16;
-  font-size: 0.8rem;
+  font-size: 0.79rem;
   font-weight: 600;
   color: var(--ink);
-  padding: 0 0.56rem;
+  padding: 0 0.5rem;
+  white-space: nowrap;
 }
 
 .sep {

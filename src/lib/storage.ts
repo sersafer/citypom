@@ -1,12 +1,49 @@
-import { AppState, Building, BuildingTypeId, GridSize } from "./types";
+import { AppState, Building, BuildingTypeId, GridSize, IslandSlot, Locale } from "./types";
 import { getBuildingDef } from "./buildings";
 
 const STORAGE_KEY = "citypom_state_v2";
 const LEGACY_STORAGE_KEY = "citypom_state";
-export const STATE_VERSION = 2;
+export const STATE_VERSION = 3;
+export const MAX_ISLANDS = 5;
+
+const DEFAULT_ISLAND_ID = "island-primary";
+
+export function createEmptyIsland(name: string, id?: string): IslandSlot {
+  const now = Date.now();
+  return {
+    id: id ?? `island-${now}-${Math.random().toString(36).slice(2, 7)}`,
+    name: name.trim().slice(0, 32) || "Solis Isle",
+    createdAt: now,
+    updatedAt: now,
+    grid: {
+      size: 3,
+      cells: {},
+    },
+    sessions: [],
+    pendingDraft: null,
+    constructionSite: null,
+  };
+}
+
+const DEFAULT_ISLAND: IslandSlot = {
+  id: DEFAULT_ISLAND_ID,
+  name: "Solis Isle",
+  createdAt: 0,
+  updatedAt: 0,
+  grid: {
+    size: 3,
+    cells: {},
+  },
+  sessions: [],
+  pendingDraft: null,
+  constructionSite: null,
+};
 
 export const DEFAULT_STATE: AppState = {
   version: STATE_VERSION,
+  activeIslandId: DEFAULT_ISLAND_ID,
+  islands: [DEFAULT_ISLAND],
+  hasNamedFirstIsland: false,
   timer: {
     mode: "focus",
     status: "idle",
@@ -32,6 +69,59 @@ export const DEFAULT_STATE: AppState = {
     demoMode: false, // Real Pomodoro by default!
   },
 };
+
+function syncGridCells(cells: Record<string, Building> | undefined): Record<string, Building> {
+  const synced: Record<string, Building> = {};
+  for (const [k, cell] of Object.entries(cells ?? {})) {
+    const def = getBuildingDef(cell.type);
+    synced[k] = def
+      ? { ...cell, buildingName: def.name, category: def.category }
+      : cell;
+  }
+  return synced;
+}
+
+/** Keeps the active IslandSlot inside state.islands synchronized with top-level state fields. */
+export function syncActiveIsland(state: AppState): AppState {
+  const now = Date.now();
+  const activeId = state.activeIslandId || state.islands[0]?.id || DEFAULT_ISLAND_ID;
+  const exists = state.islands.some((i) => i.id === activeId);
+
+  const syncedIslands: IslandSlot[] = exists
+    ? state.islands.map((island) =>
+        island.id === activeId
+          ? {
+              ...island,
+              name: state.preferences.cityName,
+              updatedAt: now,
+              grid: state.grid,
+              sessions: state.sessions,
+              pendingDraft: state.pendingDraft,
+              constructionSite: state.constructionSite,
+            }
+          : island
+      )
+    : [
+        {
+          id: activeId,
+          name: state.preferences.cityName,
+          createdAt: now,
+          updatedAt: now,
+          grid: state.grid,
+          sessions: state.sessions,
+          pendingDraft: state.pendingDraft,
+          constructionSite: state.constructionSite,
+        },
+        ...state.islands,
+      ].slice(0, MAX_ISLANDS);
+
+  return {
+    ...state,
+    version: STATE_VERSION,
+    activeIslandId: activeId,
+    islands: syncedIslands,
+  };
+}
 
 /** Maps legacy v1 emoji building names to v2 3D architectural BuildingTypeIds. */
 function mapLegacyBuildingType(name: string | undefined, emoji: string | undefined): BuildingTypeId {
@@ -105,12 +195,29 @@ function migrateLegacyV1(raw: string): AppState | null {
       idx++;
     }
 
+    const migratedGrid = {
+      size: Object.keys(migratedCells).length > 0 ? size : (3 as GridSize),
+      cells: migratedCells,
+    };
+
+    const now = Date.now();
+    const slot: IslandSlot = {
+      id: DEFAULT_ISLAND_ID,
+      name: DEFAULT_STATE.preferences.cityName,
+      createdAt: now,
+      updatedAt: now,
+      grid: migratedGrid,
+      sessions: [],
+      pendingDraft: null,
+      constructionSite: null,
+    };
+
     return {
       ...DEFAULT_STATE,
-      grid: {
-        size: Object.keys(migratedCells).length > 0 ? size : 3,
-        cells: migratedCells,
-      },
+      activeIslandId: slot.id,
+      islands: [slot],
+      hasNamedFirstIsland: Object.keys(migratedCells).length > 0,
+      grid: migratedGrid,
     };
   } catch {
     return null;
@@ -119,34 +226,98 @@ function migrateLegacyV1(raw: string): AppState | null {
 
 export function loadState(): AppState {
   if (typeof window === "undefined") return DEFAULT_STATE;
-  const detectedLocale =
+  const detectedLocale: Locale =
     typeof navigator !== "undefined" && navigator.language?.toLowerCase().startsWith("es")
       ? "es"
       : "en";
+  const defaultCityName = detectedLocale === "es" ? "Isla Solecito" : "Solis Isle";
+
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw) as Partial<AppState>;
-      // Sync display names & categories to current 1:500 neighborhood catalog
-      const syncedCells: Record<string, Building> = {};
-      for (const [k, cell] of Object.entries(parsed.grid?.cells ?? {})) {
-        const def = getBuildingDef(cell.type);
-        syncedCells[k] = def
-          ? { ...cell, buildingName: def.name, category: def.category }
-          : cell;
+      const mergedPrefs = {
+        ...DEFAULT_STATE.preferences,
+        locale: detectedLocale,
+        ...parsed.preferences,
+      };
+
+      // v3 multi-island state
+      if (Array.isArray(parsed.islands) && parsed.islands.length > 0) {
+        const syncedIslands: IslandSlot[] = parsed.islands.slice(0, MAX_ISLANDS).map((isl) => ({
+          ...isl,
+          grid: {
+            size: ([3, 5, 7].includes(isl.grid?.size) ? isl.grid.size : 3) as GridSize,
+            cells: syncGridCells(isl.grid?.cells),
+          },
+          sessions: Array.isArray(isl.sessions) ? isl.sessions : [],
+          pendingDraft: isl.pendingDraft ?? null,
+          constructionSite: isl.constructionSite ?? null,
+        }));
+
+        const active =
+          syncedIslands.find((i) => i.id === parsed.activeIslandId) ?? syncedIslands[0];
+
+        return {
+          ...DEFAULT_STATE,
+          ...parsed,
+          version: STATE_VERSION,
+          activeIslandId: active.id,
+          islands: syncedIslands,
+          hasNamedFirstIsland: parsed.hasNamedFirstIsland ?? true,
+          timer: { ...DEFAULT_STATE.timer, ...parsed.timer },
+          grid: active.grid,
+          sessions: active.sessions,
+          pendingDraft: active.pendingDraft,
+          constructionSite: active.constructionSite,
+          preferences: {
+            ...mergedPrefs,
+            cityName: active.name,
+          },
+        };
       }
-      return {
+
+      // Seamless v2 → v3 migration (preserves existing island 100% intact!)
+      const syncedCells = syncGridCells(parsed.grid?.cells);
+      const grid = { ...DEFAULT_STATE.grid, ...parsed.grid, cells: syncedCells };
+      const sessions = Array.isArray(parsed.sessions) ? parsed.sessions : [];
+      const now = Date.now();
+      const hadExistingProgress =
+        Object.keys(syncedCells).length > 0 ||
+        sessions.length > 0 ||
+        (Boolean(parsed.preferences?.cityName) &&
+          parsed.preferences?.cityName !== "Solis Isle");
+
+      const migratedSlot: IslandSlot = {
+        id: DEFAULT_ISLAND_ID,
+        name: mergedPrefs.cityName || defaultCityName,
+        createdAt: now,
+        updatedAt: now,
+        grid,
+        sessions,
+        pendingDraft: parsed.pendingDraft ?? null,
+        constructionSite: parsed.constructionSite ?? null,
+      };
+
+      const upgraded: AppState = {
         ...DEFAULT_STATE,
         ...parsed,
         version: STATE_VERSION,
+        activeIslandId: migratedSlot.id,
+        islands: [migratedSlot],
+        hasNamedFirstIsland: hadExistingProgress,
         timer: { ...DEFAULT_STATE.timer, ...parsed.timer },
-        grid: { ...DEFAULT_STATE.grid, ...parsed.grid, cells: syncedCells },
+        grid,
+        sessions,
+        pendingDraft: migratedSlot.pendingDraft,
+        constructionSite: migratedSlot.constructionSite,
         preferences: {
-          ...DEFAULT_STATE.preferences,
-          locale: detectedLocale,
-          ...parsed.preferences,
+          ...mergedPrefs,
+          cityName: migratedSlot.name,
         },
       };
+      saveState(upgraded);
+      return upgraded;
     }
 
     // Attempt one-time seamless migration from v1 storage
@@ -160,9 +331,17 @@ export function loadState(): AppState {
       }
     }
 
+    const firstIsland = createEmptyIsland(defaultCityName, DEFAULT_ISLAND_ID);
     return {
       ...DEFAULT_STATE,
-      preferences: { ...DEFAULT_STATE.preferences, locale: detectedLocale },
+      activeIslandId: firstIsland.id,
+      islands: [firstIsland],
+      hasNamedFirstIsland: false,
+      preferences: {
+        ...DEFAULT_STATE.preferences,
+        cityName: defaultCityName,
+        locale: detectedLocale,
+      },
     };
   } catch {
     return DEFAULT_STATE;

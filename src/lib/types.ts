@@ -208,10 +208,27 @@ export interface AppPreferences {
   demoMode: boolean;
 }
 
+// ─── Multi-Island Atlas (up to 5 islands) ─────────────────────────────────────
+
+export interface IslandSlot {
+  id: string;
+  name: string;
+  createdAt: number;
+  updatedAt: number;
+  grid: GridState;
+  sessions: SessionRecord[];
+  pendingDraft: PendingDraft | null;
+  constructionSite: Position | null;
+}
+
 // ─── App state ────────────────────────────────────────────────────────────────
 
 export interface AppState {
   version: number;
+  activeIslandId: string;
+  islands: IslandSlot[];
+  /** True once the player has named or entered an island via the opening menu */
+  hasNamedFirstIsland?: boolean;
   timer: ActiveTimer;
   sessions: SessionRecord[];
   grid: GridState;

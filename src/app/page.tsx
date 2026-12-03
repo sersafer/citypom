@@ -16,6 +16,7 @@ import { BuildingPlaque } from "@/components/BuildingPlaque";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { PostcardStudioModal } from "@/components/PostcardStudioModal";
 import { FieldGuideModal, GuideTab } from "@/components/FieldGuideModal";
+import { IslandMenuModal } from "@/components/IslandMenuModal";
 import { Eye, Camera } from "lucide-react";
 import styles from "./page.module.css";
 
@@ -39,7 +40,9 @@ export default function HomePage() {
   });
   const [showPostcardModal, setShowPostcardModal] = useState(false);
   const [guideTab, setGuideTab] = useState<GuideTab | null>(null);
+  const [islandMenuMode, setIslandMenuMode] = useState<"startup" | "atlas" | null>(null);
   const [photoMode, setPhotoMode] = useState(false);
+  const didCheckStartupRef = useRef(false);
 
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const clearToast = useCallback(() => {
@@ -76,6 +79,15 @@ export default function HomePage() {
   const locale = state.preferences.locale;
   localeRef.current = locale;
   const t = UI_STRINGS[locale];
+
+  // Open the Island Atlas / Welcome menu automatically on startup (unless a focus session is already running)
+  useEffect(() => {
+    if (!app.hydrated || didCheckStartupRef.current) return;
+    didCheckStartupRef.current = true;
+    if (state.timer.status !== "running") {
+      setIslandMenuMode("startup");
+    }
+  }, [app.hydrated, state.timer.status]);
 
   // Escape exits Photo Mode; R rotates active blueprint 90°
   useEffect(() => {
@@ -236,6 +248,7 @@ export default function HomePage() {
             totalFocusMs={app.totalFocusMs}
             streak={app.streak}
             hasBuildings={!isEmptyIsland}
+            islandCount={state.islands.length}
             onRenameCity={app.setCityName}
             onSetLocale={app.setLocale}
             onSetTimeOfDay={app.setTimeOfDay}
@@ -244,6 +257,11 @@ export default function HomePage() {
             onSetAmbientVolume={app.setAmbientVolume}
             onSetDemoMode={app.setDemoMode}
             onExpandIsland={handleExpandIsland}
+            onOpenIslands={() => {
+              setSelectedPlot(null);
+              clearToast();
+              setIslandMenuMode("atlas");
+            }}
             onOpenGuide={(tab) => setGuideTab(tab)}
             onOpenPostcard={handleOpenPostcard}
             onEnterPhotoMode={() => {
@@ -379,6 +397,46 @@ export default function HomePage() {
           metrics={metrics}
           demoMode={state.preferences.demoMode}
           onClose={() => setGuideTab(null)}
+        />
+      )}
+
+      {islandMenuMode && (
+        <IslandMenuModal
+          islands={state.islands}
+          activeIslandId={state.activeIslandId}
+          hasNamedFirstIsland={Boolean(state.hasNamedFirstIsland)}
+          isStartup={islandMenuMode === "startup"}
+          isTimerRunning={state.timer.status === "running"}
+          locale={locale}
+          demoMode={state.preferences.demoMode}
+          onSetLocale={app.setLocale}
+          onNameFirstIsland={(name) => {
+            app.markFirstIslandNamed(name);
+            setIslandMenuMode(null);
+          }}
+          onSelectIsland={(id) => {
+            app.selectIsland(id);
+            setSelectedPlot(null);
+            clearToast();
+            setIslandMenuMode(null);
+            setTimeout(() => dioramaRef.current?.resetCamera(), 40);
+          }}
+          onCreateIsland={(name) => {
+            const created = app.createIsland(name);
+            if (created) {
+              setSelectedPlot(null);
+              clearToast();
+              setIslandMenuMode(null);
+              setTimeout(() => dioramaRef.current?.resetCamera(), 40);
+            }
+          }}
+          onRenameIsland={app.renameIsland}
+          onDeleteIsland={(id) => {
+            app.deleteIsland(id);
+            setSelectedPlot(null);
+          }}
+          onClose={() => setIslandMenuMode(null)}
+          onPlayClick={() => soundEngine.playClick()}
         />
       )}
 

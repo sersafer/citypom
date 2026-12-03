@@ -24,6 +24,7 @@ import {
   Maximize2,
   Trash2,
   BookOpen,
+  Map as MapIcon,
 } from "lucide-react";
 import {
   BookplateCorners,
@@ -41,6 +42,7 @@ interface Props {
   totalFocusMs: number;
   streak: number;
   hasBuildings: boolean;
+  islandCount: number;
   onRenameCity: (name: string) => void;
   onSetLocale: (locale: Locale) => void;
   onSetTimeOfDay: (tod: TimeOfDay) => void;
@@ -49,6 +51,7 @@ interface Props {
   onSetAmbientVolume: (vol: number) => void;
   onSetDemoMode: (val: boolean) => void;
   onExpandIsland: (size: GridSize) => void;
+  onOpenIslands: () => void;
   onOpenGuide: (tab: GuideTab) => void;
   onOpenPostcard: () => void;
   onEnterPhotoMode: () => void;
@@ -64,6 +67,7 @@ export function TopBar({
   totalFocusMs,
   streak,
   hasBuildings,
+  islandCount,
   onRenameCity,
   onSetLocale,
   onSetTimeOfDay,
@@ -72,6 +76,7 @@ export function TopBar({
   onSetAmbientVolume,
   onSetDemoMode,
   onExpandIsland,
+  onOpenIslands,
   onOpenGuide,
   onOpenPostcard,
   onEnterPhotoMode,
@@ -119,9 +124,18 @@ export function TopBar({
         <div className={styles.titleBlock}>
           <BookplateCorners className={styles.corners} />
           <div className={styles.titleRow}>
-            <span className={styles.crestStamp} aria-hidden>
+            <button
+              type="button"
+              className={styles.crestStamp}
+              onClick={() => {
+                onPlayClick();
+                onOpenIslands();
+              }}
+              title={t.islandsTip}
+              aria-label={t.islandsTip}
+            >
               <TownStampMark />
-            </span>
+            </button>
             {editingName ? (
               <input
                 className={styles.nameInput}
@@ -332,6 +346,22 @@ export function TopBar({
             aria-label={t.hideHudTip}
           >
             <EyeOff size={13} />
+          </button>
+
+          {/* Island Atlas (switch / create up to 5 islands) */}
+          <button
+            className={styles.keyPrint}
+            onClick={() => {
+              onPlayClick();
+              onOpenIslands();
+            }}
+            title={t.islandsTip}
+          >
+            <MapIcon size={13} />
+            <span className={styles.printLabel}>
+              {t.islandsLabel}
+              {islandCount > 1 ? ` (${islandCount})` : ""}
+            </span>
           </button>
 
           {/* Urban Field Guide (Synergies, Rules & 40 Blocks) */}
