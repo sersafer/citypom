@@ -1,51 +1,36 @@
 import * as THREE from "three";
-import { BuildingTypeId } from "@/lib/types";
-import { MATERIALS } from "./palette";
-import { getProceduralTextures, ProceduralTextureSet } from "./textures";
+import { BuildingTypeId, CityStyle } from "@/lib/types";
+import { FacadeTexturePair, getThemeTextures, ThemeTextureSet } from "./textures";
 
-// ─── Material Helpers ─────────────────────────────────────────────────────────
+// ─── Material Helpers (1:500 Architectural Scale) ─────────────────────────────
 
-function texMat(
-  map: THREE.Texture,
-  roughness = 0.86,
-  metalness = 0.03,
-  tint?: number
-): THREE.MeshStandardMaterial {
-  return new THREE.MeshStandardMaterial({
-    map,
-    color: tint ?? 0xffffff,
-    roughness,
-    metalness,
-  });
-}
-
-function matte(color: number, roughness = 0.85, metalness = 0.04): THREE.MeshStandardMaterial {
-  return new THREE.MeshStandardMaterial({
-    color,
-    roughness,
-    metalness,
-    flatShading: true,
-  });
-}
-
-function makeWindowMat(): THREE.MeshStandardMaterial {
+function facadeMat(pair: FacadeTexturePair, roughness = 0.85, metalness = 0.04): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({
-    color: MATERIALS.windowDay,
-    emissive: new THREE.Color(MATERIALS.windowGlow),
-    emissiveIntensity: 0.85,
-    roughness: 0.25,
-    metalness: 0.12,
+    map: pair.map,
+    emissive: new THREE.Color(0xffffff),
+    emissiveMap: pair.emissiveMap,
+    emissiveIntensity: 0.72,
+    roughness,
+    metalness,
   });
   m.userData.isWindow = true;
   return m;
 }
 
-function makeLanternMat(): THREE.MeshStandardMaterial {
+function texMat(map: THREE.Texture, roughness = 0.86, metalness = 0.04): THREE.MeshStandardMaterial {
+  return new THREE.MeshStandardMaterial({ map, roughness, metalness });
+}
+
+function matte(color: number, roughness = 0.86, metalness = 0.04): THREE.MeshStandardMaterial {
+  return new THREE.MeshStandardMaterial({ color, roughness, metalness, flatShading: true });
+}
+
+function makeLanternMat(glowColor: number): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({
-    color: 0xfff4d2,
-    emissive: new THREE.Color(MATERIALS.lanternGlow),
-    emissiveIntensity: 1.35,
-    roughness: 0.18,
+    color: 0xfff5dc,
+    emissive: new THREE.Color(glowColor),
+    emissiveIntensity: 1.2,
+    roughness: 0.2,
   });
   m.userData.isLantern = true;
   return m;
@@ -76,235 +61,198 @@ function addBox(
   return mesh;
 }
 
-/** Soft baked ambient-occlusion contact shadow beneath every building */
-function addContactAO(parent: THREE.Object3D, tex: ProceduralTextureSet, size = 0.92): void {
+/** Crisp urban sidewalk block slab (leaves clean 0.16 avenue strip around block!) */
+function addBlockBase(parent: THREE.Object3D, tex: ThemeTextureSet, grassTop = false): void {
+  const slabMat = grassTop ? texMat(tex.meadow, 0.92) : texMat(tex.plaza, 0.9);
+  addBox(parent, 0.88, 0.032, 0.88, 0, 0.016, 0, slabMat);
+  // Crisp stone sidewalk curb rim
+  const curbMat = texMat(tex.stone, 0.88);
+  addBox(parent, 0.9, 0.018, 0.9, 0, 0.009, 0, curbMat);
+}
+
+/** Soft baked ambient-occlusion contact shadow beneath building clusters */
+function addAO(parent: THREE.Object3D, tex: ThemeTextureSet, w: number, d: number, x = 0, z = 0, y = 0.034): void {
   const plane = new THREE.Mesh(
-    new THREE.PlaneGeometry(size, size),
+    new THREE.PlaneGeometry(w, d),
     new THREE.MeshBasicMaterial({
       map: tex.contactAO,
       transparent: true,
       depthWrite: false,
-      opacity: 0.72,
+      opacity: 0.55,
     })
   );
   plane.rotation.x = -Math.PI / 2;
-  plane.position.y = 0.008;
+  plane.position.set(x, y, z);
   plane.userData.noShadow = true;
   parent.add(plane);
 }
 
-/** Framed architectural window with wooden sill, optional shutters & tiny flowerbox */
-function addFramedWindow(
+/** Finely scaled 1:500 architectural pitched gable roof */
+function addMiniGable(
   parent: THREE.Object3D,
   w: number,
   h: number,
+  d: number,
   x: number,
   y: number,
   z: number,
-  face: "front" | "back" | "right" | "left",
-  winMat: THREE.Material,
-  opts?: { shutters?: number; flowerbox?: boolean }
-): void {
-  const g = new THREE.Group();
-  g.position.set(x, y, z);
-  if (face === "right") g.rotation.y = Math.PI / 2;
-  else if (face === "left") g.rotation.y = -Math.PI / 2;
-  else if (face === "back") g.rotation.y = Math.PI;
-
-  const frameMat = matte(MATERIALS.limestone, 0.8);
-  // Outer surround frame
-  addBox(g, w + 0.032, h + 0.032, 0.022, 0, 0, 0.006, frameMat);
-  // Glowing glass pane
-  addBox(g, w, h, 0.026, 0, 0, 0.009, winMat);
-  // Mullion crossbars
-  addBox(g, w + 0.005, 0.012, 0.03, 0, 0, 0.011, frameMat);
-  addBox(g, 0.012, h + 0.005, 0.03, 0, 0, 0.011, frameMat);
-  // Projecting stone sill
-  addBox(g, w + 0.052, 0.022, 0.045, 0, -h / 2 - 0.014, 0.018, frameMat);
-
-  if (opts?.shutters !== undefined) {
-    const shutMat = matte(opts.shutters, 0.82);
-    const sw = w * 0.42;
-    addBox(g, sw, h + 0.016, 0.018, -w / 2 - sw / 2 - 0.016, 0, 0.012, shutMat);
-    addBox(g, sw, h + 0.016, 0.018, w / 2 + sw / 2 + 0.016, 0, 0.012, shutMat);
-  }
-
-  if (opts?.flowerbox) {
-    addBox(g, w + 0.03, 0.028, 0.042, 0, -h / 2 - 0.035, 0.025, matte(MATERIALS.terracotta));
-    const foliage = new THREE.Mesh(
-      new THREE.DodecahedronGeometry(0.024, 0),
-      matte(MATERIALS.pineLight)
-    );
-    foliage.position.set(-w * 0.22, -h / 2 - 0.014, 0.028);
-    g.add(foliage);
-    const bloom = new THREE.Mesh(
-      new THREE.DodecahedronGeometry(0.02, 0),
-      matte(MATERIALS.blossom)
-    );
-    bloom.position.set(w * 0.2, -h / 2 - 0.012, 0.03);
-    g.add(bloom);
-  }
-
-  parent.add(g);
-}
-
-/** Textured pitched gable roof with crisp overhanging fascia eaves & ridge beam */
-function addGableRoof(
-  parent: THREE.Object3D,
-  width: number,
-  height: number,
-  depth: number,
-  y: number,
   roofMat: THREE.Material,
-  gableWallMat: THREE.Material,
-  x = 0,
-  z = 0
+  rotY = 0
 ): void {
-  // Triangular gable core
   const shape = new THREE.Shape();
-  shape.moveTo(-width / 2, 0);
-  shape.lineTo(0, height);
-  shape.lineTo(width / 2, 0);
+  shape.moveTo(-w / 2, 0);
+  shape.lineTo(0, h);
+  shape.lineTo(w / 2, 0);
   shape.closePath();
 
-  const gableGeo = new THREE.ExtrudeGeometry(shape, { depth: depth - 0.05, bevelEnabled: false });
-  gableGeo.translate(0, 0, -(depth - 0.05) / 2);
-  const gable = new THREE.Mesh(gableGeo, gableWallMat);
-  gable.position.set(x, y, z);
-  parent.add(gable);
-
-  // Two thick shingled roof slopes overhanging the gable cleanly
-  const slopeLen = Math.hypot(width / 2, height) + 0.075;
-  const slopeAngle = Math.atan2(height, width / 2);
-
-  const leftSlope = new THREE.Mesh(
-    new THREE.BoxGeometry(slopeLen, 0.048, depth + 0.07),
-    roofMat
-  );
-  leftSlope.position.set(x - width / 4 - 0.01, y + height / 2 + 0.018, z);
-  leftSlope.rotation.z = slopeAngle;
-  parent.add(leftSlope);
-
-  const rightSlope = new THREE.Mesh(
-    new THREE.BoxGeometry(slopeLen, 0.048, depth + 0.07),
-    roofMat
-  );
-  rightSlope.position.set(x + width / 4 + 0.01, y + height / 2 + 0.018, z);
-  rightSlope.rotation.z = -slopeAngle;
-  parent.add(rightSlope);
-
-  // Terracotta ridge cap along apex
-  addBox(parent, 0.062, 0.052, depth + 0.08, x, y + height + 0.025, z, roofMat);
+  const geo = new THREE.ExtrudeGeometry(shape, { depth: d, bevelEnabled: false });
+  geo.translate(0, 0, -d / 2);
+  const mesh = new THREE.Mesh(geo, roofMat);
+  mesh.position.set(x, y, z);
+  mesh.rotation.y = rotY;
+  parent.add(mesh);
 }
 
-export function addPineTree(
+/** 1:500 miniature architectural house/building block with faceted roof + optional flat parapet */
+function addMiniBuilding(
+  parent: THREE.Object3D,
+  w: number,
+  h: number,
+  d: number,
+  x: number,
+  z: number,
+  wallMat: THREE.Material,
+  roofMat: THREE.Material,
+  roofStyle: "gable" | "hip" | "flat" | "gableZ" = "gable",
+  baseY = 0.032
+): void {
+  // Body with multi-story facade on sides and plain roof cap
+  const body = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), wallMat);
+  body.position.set(x, baseY + h / 2, z);
+  parent.add(body);
+
+  const topY = baseY + h;
+  if (roofStyle === "gable") {
+    addMiniGable(parent, w + 0.016, Math.min(0.11, w * 0.45), d + 0.014, x, topY, z, roofMat, 0);
+  } else if (roofStyle === "gableZ") {
+    addMiniGable(parent, d + 0.016, Math.min(0.11, d * 0.45), w + 0.014, x, topY, z, roofMat, Math.PI / 2);
+  } else if (roofStyle === "hip") {
+    const hip = new THREE.Mesh(
+      new THREE.CylinderGeometry(Math.min(w, d) * 0.16, Math.max(w, d) * 0.72, Math.min(0.1, w * 0.4), 4),
+      roofMat
+    );
+    hip.rotation.y = Math.PI / 4;
+    hip.position.set(x, topY + Math.min(0.05, w * 0.2), z);
+    parent.add(hip);
+  } else {
+    // Architectural flat roof with recessed dark gravel terrace & parapet rim
+    addBox(parent, w + 0.01, 0.018, d + 0.01, x, topY + 0.009, z, roofMat);
+  }
+}
+
+/** True 1:500 scale miniature conifer (0.09–0.16 tall) */
+export function addMicroPine(
   parent: THREE.Object3D,
   x: number,
   y: number,
   z: number,
   scale = 1,
-  color: number = MATERIALS.pineMid
+  color: number = 0x4b6e50
 ): THREE.Group {
   const g = new THREE.Group();
   g.position.set(x, y, z);
   g.scale.setScalar(scale);
 
   const trunk = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.028, 0.042, 0.16, 6),
-    matte(MATERIALS.wood)
+    new THREE.CylinderGeometry(0.009, 0.013, 0.045, 5),
+    matte(0x6b503c)
   );
-  trunk.position.y = 0.08;
+  trunk.position.y = 0.022;
   g.add(trunk);
 
-  const foliageMat = matte(color, 0.88);
-  const c1 = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.25, 7), foliageMat);
-  c1.position.y = 0.24;
+  const mat = matte(color, 0.9);
+  const c1 = new THREE.Mesh(new THREE.ConeGeometry(0.045, 0.08, 6), mat);
+  c1.position.y = 0.07;
   g.add(c1);
 
-  const c2 = new THREE.Mesh(new THREE.ConeGeometry(0.125, 0.22, 7), foliageMat);
-  c2.position.y = 0.37;
+  const c2 = new THREE.Mesh(new THREE.ConeGeometry(0.032, 0.068, 6), mat);
+  c2.position.y = 0.115;
   g.add(c2);
 
-  const c3 = new THREE.Mesh(new THREE.ConeGeometry(0.082, 0.18, 7), foliageMat);
-  c3.position.y = 0.48;
-  g.add(c3);
-
   g.userData.animType = "sway";
-  g.userData.phase = x * 4 + z * 3;
+  g.userData.phase = x * 11 + z * 7;
   parent.add(g);
   return g;
 }
 
-export function addBlossomTree(
+/** True 1:500 scale miniature broadleaf street/park tree (0.09–0.14 tall) */
+export function addMicroTree(
   parent: THREE.Object3D,
   x: number,
   y: number,
   z: number,
   scale = 1,
-  foliageColor: number = MATERIALS.blossom
+  color: number = 0x62845e
 ): THREE.Group {
   const g = new THREE.Group();
   g.position.set(x, y, z);
   g.scale.setScalar(scale);
 
   const trunk = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.024, 0.038, 0.19, 6),
-    matte(MATERIALS.wood)
+    new THREE.CylinderGeometry(0.008, 0.011, 0.055, 5),
+    matte(0x6e5440)
   );
-  trunk.position.y = 0.095;
+  trunk.position.y = 0.027;
   g.add(trunk);
 
-  const puffMat = matte(foliageColor, 0.9);
-  const offsets: Array<[number, number, number, number]> = [
-    [0, 0.27, 0, 0.12],
-    [0.075, 0.23, 0.045, 0.088],
-    [-0.065, 0.24, -0.04, 0.092],
-    [0.02, 0.31, -0.05, 0.078],
-  ];
-  for (const [ox, oy, oz, r] of offsets) {
-    const puff = new THREE.Mesh(new THREE.DodecahedronGeometry(r, 0), puffMat);
-    puff.position.set(ox, oy, oz);
-    g.add(puff);
-  }
+  const crown = new THREE.Mesh(new THREE.DodecahedronGeometry(0.044, 0), matte(color, 0.92));
+  crown.position.y = 0.082;
+  crown.scale.set(1, 0.92, 1);
+  g.add(crown);
 
   g.userData.animType = "sway";
-  g.userData.phase = x * 5 - z * 2;
+  g.userData.phase = x * 9 - z * 6;
   parent.add(g);
   return g;
 }
 
-export function addLampPost(parent: THREE.Object3D, x: number, y: number, z: number): void {
-  const ironMat = matte(MATERIALS.iron, 0.55, 0.35);
-  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.032, 0.05, 6), ironMat);
-  base.position.set(x, y + 0.025, z);
-  parent.add(base);
-
-  const post = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.018, 0.27, 6), ironMat);
-  post.position.set(x, y + 0.16, z);
+/** True 1:500 scale slender miniature street lamp (0.11 tall) */
+export function addMicroLamp(
+  parent: THREE.Object3D,
+  x: number,
+  y: number,
+  z: number,
+  ironColor = 0x3b4046,
+  glowColor = 0xffe09c
+): void {
+  const post = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.005, 0.007, 0.105, 5),
+    matte(ironColor, 0.6, 0.3)
+  );
+  post.position.set(x, y + 0.052, z);
   parent.add(post);
 
-  const cap = new THREE.Mesh(new THREE.ConeGeometry(0.048, 0.035, 6), ironMat);
-  cap.position.set(x, y + 0.335, z);
-  parent.add(cap);
-
-  const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.034, 8, 8), makeLanternMat());
-  bulb.position.set(x, y + 0.3, z);
+  const bulb = new THREE.Mesh(
+    new THREE.SphereGeometry(0.014, 6, 6),
+    makeLanternMat(glowColor)
+  );
+  bulb.position.set(x, y + 0.108, z);
+  bulb.userData.noShadow = true;
   parent.add(bulb);
 }
 
-function addSmokeStackPuffs(parent: THREE.Object3D, x: number, y: number, z: number): void {
+function addWispySmoke(parent: THREE.Object3D, x: number, y: number, z: number): void {
   const smokeGroup = new THREE.Group();
   smokeGroup.position.set(x, y, z);
   smokeGroup.userData.animType = "smoke";
-  const smokeMat = new THREE.MeshStandardMaterial({
+  const mat = new THREE.MeshStandardMaterial({
     color: 0xffffff,
     transparent: true,
-    opacity: 0.52,
+    opacity: 0.42,
     roughness: 1,
   });
   for (let i = 0; i < 3; i++) {
-    const puff = new THREE.Mesh(new THREE.DodecahedronGeometry(0.038 + i * 0.012, 0), smokeMat);
-    puff.position.set(0, i * 0.11, 0);
+    const puff = new THREE.Mesh(new THREE.DodecahedronGeometry(0.016 + i * 0.005, 0), mat);
     puff.userData.smokeIndex = i;
     puff.userData.noShadow = true;
     smokeGroup.add(puff);
@@ -312,789 +260,784 @@ function addSmokeStackPuffs(parent: THREE.Object3D, x: number, y: number, z: num
   parent.add(smokeGroup);
 }
 
-// ─── Individual Handcrafted Architectural Models ──────────────────────────────
+// ─── TIER 1: MICRO (10–15m) — Public Spaces & Green Lungs ─────────────────────
 
-function buildPark(tex: ProceduralTextureSet): THREE.Group {
+function buildUrbanArboretum(tex: ThemeTextureSet): THREE.Group {
   const g = new THREE.Group();
-  const cobbleMat = texMat(tex.cobblestone, 0.9);
-  const stoneMat = texMat(tex.ashlarStone, 0.88);
-  const woodMat = texMat(tex.woodPlanks, 0.85);
+  const pal = tex.palette;
+  addBlockBase(g, tex, true);
 
-  // Subtle low garden wall border along two back sides
-  addBox(g, 0.84, 0.075, 0.055, 0, 0.04, -0.4, stoneMat);
-  addBox(g, 0.055, 0.075, 0.84, -0.4, 0.04, 0, stoneMat);
+  // Intersecting diagonal gravel park footpaths
+  const pathMat = texMat(tex.plaza, 0.92);
+  const pathA = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.008, 0.86), pathMat);
+  pathA.position.set(0, 0.035, 0);
+  pathA.rotation.y = Math.PI / 4;
+  const pathB = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.008, 0.86), pathMat);
+  pathB.position.set(0, 0.035, 0);
+  pathB.rotation.y = -Math.PI / 4;
+  g.add(pathA, pathB);
 
-  // Winding stepping-stone path
-  addBox(g, 0.22, 0.025, 0.78, 0.02, 0.015, 0.04, cobbleMat);
-  addBox(g, 0.42, 0.025, 0.2, 0.18, 0.015, 0.04, cobbleMat);
+  // Serene miniature stone-rimmed pond in one quadrant
+  const pondRim = new THREE.Mesh(new THREE.CylinderGeometry(0.145, 0.155, 0.022, 10), texMat(tex.stone));
+  pondRim.position.set(0.17, 0.038, 0.14);
+  g.add(pondRim);
+  const pondWater = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.125, 0.125, 0.025, 10),
+    new THREE.MeshStandardMaterial({ color: pal.water, roughness: 0.14, metalness: 0.15 })
+  );
+  pondWater.position.set(0.17, 0.039, 0.14);
+  g.add(pondWater);
 
-  // Clustered multi-tone conifers + flowering shrub
-  addPineTree(g, -0.23, 0.01, -0.22, 1.15, MATERIALS.pineDark);
-  addPineTree(g, -0.24, 0.01, 0.18, 0.86, MATERIALS.pineMid);
-  addPineTree(g, 0.24, 0.01, -0.22, 1.0, MATERIALS.pineLight);
-  addBlossomTree(g, 0.26, 0.01, 0.25, 0.65, MATERIALS.pineLight);
+  // 18 delicate 1:500 varied trees creating a lush miniature city park!
+  const treeSpots: Array<[number, number, number, "pine" | "leaf" | "blossom"]> = [
+    [-0.31, -0.31, 1.15, "pine"],
+    [-0.22, -0.34, 0.9, "leaf"],
+    [-0.34, -0.18, 1.0, "leaf"],
+    [-0.14, -0.24, 0.82, "blossom"],
+    [0.08, -0.32, 1.1, "pine"],
+    [0.24, -0.28, 1.05, "leaf"],
+    [0.34, -0.18, 0.85, "pine"],
+    [0.32, -0.33, 0.78, "blossom"],
+    [-0.33, 0.08, 0.95, "pine"],
+    [-0.26, 0.24, 1.12, "leaf"],
+    [-0.15, 0.34, 0.88, "pine"],
+    [-0.34, 0.32, 0.8, "leaf"],
+    [-0.04, 0.22, 0.75, "blossom"],
+    [0.34, 0.08, 0.9, "leaf"],
+    [0.33, 0.31, 1.02, "pine"],
+    [0.14, 0.35, 0.82, "leaf"],
+    [-0.18, -0.05, 0.85, "pine"],
+    [0.12, -0.12, 0.78, "leaf"],
+  ];
+  for (const [tx, tz, sc, kind] of treeSpots) {
+    if (kind === "pine") addMicroPine(g, tx, 0.032, tz, sc, pal.treeDark);
+    else if (kind === "blossom") addMicroTree(g, tx, 0.032, tz, sc, pal.blossom);
+    else addMicroTree(g, tx, 0.032, tz, sc, pal.treeMid);
+  }
 
-  // Wooden bench with armrests
-  addBox(g, 0.2, 0.026, 0.075, -0.1, 0.07, 0.06, woodMat);
-  addBox(g, 0.2, 0.055, 0.02, -0.1, 0.105, 0.025, woodMat);
-  addBox(g, 0.025, 0.06, 0.07, -0.18, 0.04, 0.06, matte(MATERIALS.iron));
-  addBox(g, 0.025, 0.06, 0.07, -0.02, 0.04, 0.06, matte(MATERIALS.iron));
-
-  addLampPost(g, 0.15, 0.01, -0.07);
+  // 4 fine park lamps framing the crossing
+  for (const [lx, lz] of [[-0.09, -0.09], [0.09, -0.09], [-0.09, 0.09], [0.09, 0.09]]) {
+    addMicroLamp(g, lx, 0.032, lz, pal.iron, pal.lanternGlow);
+  }
   return g;
 }
 
-function buildFountain(tex: ProceduralTextureSet): THREE.Group {
+function buildPorticoSquare(tex: ThemeTextureSet): THREE.Group {
   const g = new THREE.Group();
-  const cobbleMat = texMat(tex.cobblestone, 0.9);
-  const stoneMat = texMat(tex.ashlarStone, 0.84);
+  const pal = tex.palette;
+  const stoneMat = texMat(tex.stone, 0.86);
+  const copperMat = texMat(tex.roofCopper, 0.65, 0.18);
+  addBlockBase(g, tex, false);
 
-  addContactAO(g, tex, 0.96);
-  // Paved limestone square plaza
-  addBox(g, 0.92, 0.045, 0.92, 0, 0.024, 0, cobbleMat);
-  addBox(g, 0.72, 0.025, 0.72, 0, 0.055, 0, stoneMat);
+  // Subtle recessed inner plaza apron
+  addBox(g, 0.68, 0.012, 0.68, 0, 0.036, 0, stoneMat);
 
-  // Sculpted octagonal limestone basin
-  const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.36, 0.15, 8), stoneMat);
-  rim.position.y = 0.135;
-  g.add(rim);
-
-  const waterMat = new THREE.MeshStandardMaterial({
-    color: MATERIALS.water,
-    roughness: 0.12,
-    metalness: 0.15,
-  });
-  const pool = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.03, 8), waterMat);
-  pool.position.y = 0.205;
-  g.add(pool);
-
-  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.08, 0.26, 8), stoneMat);
-  stem.position.y = 0.29;
-  g.add(stem);
-
-  const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.07, 0.07, 8), stoneMat);
-  bowl.position.y = 0.41;
-  g.add(bowl);
-
-  const jet = new THREE.Mesh(
-    new THREE.ConeGeometry(0.055, 0.22, 7),
-    new THREE.MeshStandardMaterial({
-      color: MATERIALS.waterFoam,
-      transparent: true,
-      opacity: 0.8,
-      roughness: 0.1,
-    })
+  // Slender architectural tiered fountain at plaza center
+  const basin = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 0.045, 8), stoneMat);
+  basin.position.y = 0.062;
+  g.add(basin);
+  const water = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.115, 0.115, 0.018, 8),
+    new THREE.MeshStandardMaterial({ color: pal.water, roughness: 0.12, metalness: 0.15 })
   );
-  jet.position.y = 0.54;
+  water.position.y = 0.082;
+  g.add(water);
+  const spire = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.035, 0.11, 8), stoneMat);
+  spire.position.y = 0.12;
+  g.add(spire);
+  const jet = new THREE.Mesh(
+    new THREE.ConeGeometry(0.022, 0.09, 6),
+    new THREE.MeshStandardMaterial({ color: pal.waterFoam, transparent: true, opacity: 0.8 })
+  );
+  jet.position.y = 0.19;
   jet.rotation.x = Math.PI;
   jet.userData.animType = "water";
   g.add(jet);
 
-  // Corner boxwood planters + twin lamps
-  const hedgeMat = matte(MATERIALS.pineMid);
-  for (const [sx, sz] of [[-0.34, -0.34], [0.34, 0.34]]) {
-    addBox(g, 0.13, 0.08, 0.13, sx, 0.08, sz, stoneMat);
-    const bush = new THREE.Mesh(new THREE.DodecahedronGeometry(0.072, 0), hedgeMat);
-    bush.position.set(sx, 0.155, sz);
-    g.add(bush);
-  }
-  addLampPost(g, 0.34, 0.045, -0.34);
-  addLampPost(g, -0.34, 0.045, 0.34);
-  return g;
-}
-
-function buildGazebo(tex: ProceduralTextureSet): THREE.Group {
-  const g = new THREE.Group();
-  const stoneMat = texMat(tex.ashlarStone, 0.86);
-  const woodMat = texMat(tex.woodPlanks, 0.84);
-  const roofMat = texMat(tex.terracottaRoof, 0.78);
-
-  addContactAO(g, tex, 0.85);
-  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.29, 0.34, 0.09, 6), stoneMat);
-  base.position.y = 0.048;
-  g.add(base);
-
-  // 6 cedar pillars + railings
-  for (let i = 0; i < 6; i++) {
-    const a = (i / 6) * Math.PI * 2;
-    const p = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.022, 0.3, 6), woodMat);
-    p.position.set(Math.cos(a) * 0.22, 0.24, Math.sin(a) * 0.22);
-    g.add(p);
-  }
-
-  // Tiered shingled pagoda-style roof
-  const lowerRoof = new THREE.Mesh(new THREE.ConeGeometry(0.39, 0.16, 6), roofMat);
-  lowerRoof.position.y = 0.45;
-  g.add(lowerRoof);
-
-  const upperRoof = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.15, 6), roofMat);
-  upperRoof.position.y = 0.56;
-  g.add(upperRoof);
-
-  const finial = new THREE.Mesh(new THREE.SphereGeometry(0.032, 8, 8), matte(MATERIALS.brass, 0.4, 0.4));
-  finial.position.y = 0.65;
-  g.add(finial);
-
-  const lantern = new THREE.Mesh(new THREE.SphereGeometry(0.048, 8, 8), makeLanternMat());
-  lantern.position.y = 0.32;
-  g.add(lantern);
-
-  addBlossomTree(g, -0.31, 0.01, -0.27, 1.08);
-  addBlossomTree(g, 0.32, 0.01, 0.26, 0.9);
-  return g;
-}
-
-function buildCottage(tex: ProceduralTextureSet): THREE.Group {
-  const g = new THREE.Group();
-  const winMat = makeWindowMat();
-  const wallMat = texMat(tex.plasterCream, 0.88);
-  const roofMat = texMat(tex.terracottaRoof, 0.78);
-  const stoneMat = texMat(tex.ashlarStone, 0.9);
-  const cobbleMat = texMat(tex.cobblestone, 0.9);
-  const woodMat = texMat(tex.woodPlanks, 0.85);
-
-  addContactAO(g, tex, 0.94);
-  // Warm stone terrace yard
-  addBox(g, 0.88, 0.04, 0.88, 0, 0.02, 0, cobbleMat);
-  // Dressed stone foundation plinth
-  addBox(g, 0.58, 0.09, 0.5, -0.02, 0.085, -0.02, stoneMat);
-  // Cream plaster house body
-  addBox(g, 0.54, 0.36, 0.46, -0.02, 0.31, -0.02, wallMat);
-  // Textured overhanging pitched shingle roof
-  addGableRoof(g, 0.58, 0.3, 0.5, 0.49, roofMat, wallMat, -0.02, -0.02);
-
-  // Recessed timber front door + stone entry step
-  addBox(g, 0.14, 0.04, 0.08, -0.02, 0.06, 0.24, stoneMat);
-  addBox(g, 0.11, 0.2, 0.03, -0.02, 0.21, 0.21, woodMat);
-  addBox(g, 0.16, 0.025, 0.09, -0.02, 0.32, 0.24, roofMat); // Porch overhang
-
-  // Framed windows with painted sage shutters & flowerboxes
-  addFramedWindow(g, 0.09, 0.1, -0.17, 0.3, 0.212, "front", winMat, {
-    shutters: MATERIALS.sageWall,
-    flowerbox: true,
-  });
-  addFramedWindow(g, 0.09, 0.1, 0.13, 0.3, 0.212, "front", winMat, {
-    shutters: MATERIALS.sageWall,
-    flowerbox: true,
-  });
-  addFramedWindow(g, 0.11, 0.11, 0.252, 0.31, -0.02, "right", winMat, {
-    shutters: MATERIALS.sageWall,
-  });
-  addFramedWindow(g, 0.08, 0.08, -0.02, 0.58, 0.212, "front", winMat); // Attic gable window
-
-  // Stone chimney + rising hearth smoke
-  addBox(g, 0.1, 0.28, 0.1, 0.14, 0.66, -0.11, stoneMat);
-  addBox(g, 0.125, 0.03, 0.125, 0.14, 0.81, -0.11, matte(MATERIALS.terracottaDark));
-  addSmokeStackPuffs(g, 0.14, 0.86, -0.11);
-
-  // Cozy yard cypress & low wooden garden fence
-  addPineTree(g, 0.33, 0.04, 0.26, 0.72, MATERIALS.pineMid);
-  addBox(g, 0.24, 0.06, 0.025, -0.26, 0.07, 0.36, woodMat);
-  return g;
-}
-
-function buildCafe(tex: ProceduralTextureSet): THREE.Group {
-  const g = new THREE.Group();
-  const winMat = makeWindowMat();
-  const wallMat = texMat(tex.plasterWarm, 0.86);
-  const roofMat = texMat(tex.terracottaRoof, 0.78);
-  const cobbleMat = texMat(tex.cobblestone, 0.9);
-  const stoneMat = texMat(tex.ashlarStone, 0.88);
-  const woodMat = texMat(tex.woodPlanks, 0.84);
-
-  addContactAO(g, tex, 0.96);
-  addBox(g, 0.92, 0.045, 0.92, 0, 0.024, 0, cobbleMat);
-  addBox(g, 0.62, 0.07, 0.5, -0.04, 0.08, -0.08, stoneMat);
-  addBox(g, 0.6, 0.52, 0.48, -0.04, 0.37, -0.08, wallMat);
-  addGableRoof(g, 0.64, 0.24, 0.52, 0.63, roofMat, wallMat, -0.04, -0.08);
-
-  // Ground floor timber shopfront with warm glowing glass
-  addBox(g, 0.44, 0.22, 0.04, -0.08, 0.21, 0.165, woodMat);
-  addBox(g, 0.36, 0.16, 0.045, -0.08, 0.21, 0.17, winMat);
-  // Door on right
-  addBox(g, 0.11, 0.21, 0.04, 0.17, 0.2, 0.165, woodMat);
-
-  // Upper framed windows with wrought iron balcony rail
-  addFramedWindow(g, 0.1, 0.12, -0.18, 0.48, 0.165, "front", winMat, {
-    shutters: MATERIALS.slateBlue,
-    flowerbox: true,
-  });
-  addFramedWindow(g, 0.1, 0.12, 0.09, 0.48, 0.165, "front", winMat, {
-    shutters: MATERIALS.slateBlue,
-    flowerbox: true,
-  });
-  addFramedWindow(g, 0.1, 0.12, 0.265, 0.48, -0.08, "right", winMat);
-
-  // Striped café awning slats
-  for (let i = 0; i < 6; i++) {
-    const stripe = new THREE.Mesh(
-      new THREE.BoxGeometry(0.082, 0.026, 0.22),
-      matte(i % 2 === 0 ? MATERIALS.ochre : MATERIALS.plasterCream)
-    );
-    stripe.position.set(-0.26 + i * 0.082, 0.34, 0.25);
-    stripe.rotation.x = 0.28;
-    g.add(stripe);
-  }
-
-  // Two cozy terrace bistro tables with tiny chairs & espresso mugs
-  for (const tx of [-0.2, 0.1]) {
-    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.016, 0.1, 6), matte(MATERIALS.iron));
-    leg.position.set(tx, 0.095, 0.32);
-    g.add(leg);
-    const top = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.068, 0.016, 8), matte(MATERIALS.plasterCream));
-    top.position.set(tx, 0.15, 0.32);
-    g.add(top);
-    // Tiny chairs
-    addBox(g, 0.042, 0.06, 0.042, tx - 0.08, 0.075, 0.32, woodMat);
-    addBox(g, 0.042, 0.06, 0.042, tx + 0.08, 0.075, 0.32, woodMat);
-  }
-
-  addLampPost(g, 0.33, 0.045, 0.26);
-  return g;
-}
-
-function buildBookshop(tex: ProceduralTextureSet): THREE.Group {
-  const g = new THREE.Group();
-  const winMat = makeWindowMat();
-  const wallMat = texMat(tex.plasterSlate, 0.86);
-  const roofMat = texMat(tex.slateRoof, 0.78);
-  const cobbleMat = texMat(tex.cobblestone, 0.9);
-  const stoneMat = texMat(tex.ashlarStone, 0.88);
-  const woodMat = texMat(tex.woodPlanks, 0.82);
-
-  addContactAO(g, tex, 0.96);
-  addBox(g, 0.92, 0.045, 0.92, 0, 0.024, 0, cobbleMat);
-  addBox(g, 0.58, 0.08, 0.52, 0, 0.085, -0.04, stoneMat);
-  addBox(g, 0.56, 0.54, 0.48, 0, 0.39, -0.04, wallMat);
-
-  // Mansard slate roof with ridge cap & tiny dormer
-  const roof = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.43, 0.25, 4), roofMat);
-  roof.rotation.y = Math.PI / 4;
-  roof.position.set(0, 0.785, -0.04);
-  g.add(roof);
-  addBox(g, 0.32, 0.03, 0.32, 0, 0.915, -0.04, matte(MATERIALS.iron));
-
-  // Dormer sticking out of mansard roof
-  addBox(g, 0.14, 0.13, 0.12, 0, 0.74, 0.16, matte(MATERIALS.plasterCream));
-  addBox(g, 0.09, 0.08, 0.03, 0, 0.74, 0.222, winMat);
-  addBox(g, 0.17, 0.03, 0.15, 0, 0.82, 0.16, roofMat);
-
-  // Projecting warm reading bay window
-  addBox(g, 0.31, 0.22, 0.11, -0.08, 0.22, 0.23, woodMat);
-  addBox(g, 0.25, 0.15, 0.04, -0.08, 0.22, 0.28, winMat);
-  addBox(g, 0.34, 0.03, 0.13, -0.08, 0.34, 0.23, roofMat);
-
-  addBox(g, 0.11, 0.22, 0.03, 0.17, 0.21, 0.205, woodMat);
-  addFramedWindow(g, 0.1, 0.12, -0.12, 0.52, 0.205, "front", winMat);
-  addFramedWindow(g, 0.1, 0.12, 0.13, 0.52, 0.205, "front", winMat);
-  addFramedWindow(g, 0.11, 0.12, 0.285, 0.48, -0.04, "right", winMat);
-
-  // Hanging lantern sign bracket
-  addBox(g, 0.09, 0.015, 0.015, 0.29, 0.37, 0.21, matte(MATERIALS.iron));
-  const lantern = new THREE.Mesh(new THREE.SphereGeometry(0.034, 8, 8), makeLanternMat());
-  lantern.position.set(0.32, 0.34, 0.21);
-  g.add(lantern);
-
-  addBlossomTree(g, -0.35, 0.045, 0.26, 0.72);
-  return g;
-}
-
-function buildTownhouse(tex: ProceduralTextureSet): THREE.Group {
-  const g = new THREE.Group();
-  const winMat = makeWindowMat();
-  const sageMat = texMat(tex.plasterSage, 0.88);
-  const ochreMat = texMat(tex.plasterOchre, 0.86);
-  const terraRoof = texMat(tex.terracottaRoof, 0.78);
-  const slateRoof = texMat(tex.slateRoof, 0.78);
-  const cobbleMat = texMat(tex.cobblestone, 0.9);
-  const stoneMat = texMat(tex.ashlarStone, 0.88);
-
-  addContactAO(g, tex, 0.98);
-  addBox(g, 0.94, 0.045, 0.94, 0, 0.024, 0, cobbleMat);
-
-  // Left sage tall European townhouse
-  addBox(g, 0.36, 0.08, 0.52, -0.19, 0.08, -0.02, stoneMat);
-  addBox(g, 0.35, 0.78, 0.5, -0.19, 0.5, -0.02, sageMat);
-  addGableRoof(g, 0.37, 0.26, 0.52, 0.89, terraRoof, sageMat, -0.19, -0.02);
-  for (const wy of [0.27, 0.5, 0.73]) {
-    addFramedWindow(g, 0.08, 0.11, -0.27, wy, 0.232, "front", winMat);
-    addFramedWindow(g, 0.08, 0.11, -0.11, wy, 0.232, "front", winMat);
-  }
-
-  // Right warm ochre stepped-gable canal townhouse
-  addBox(g, 0.36, 0.08, 0.48, 0.18, 0.08, 0.03, stoneMat);
-  addBox(g, 0.35, 0.94, 0.46, 0.18, 0.58, 0.03, ochreMat);
-  addGableRoof(g, 0.37, 0.26, 0.48, 1.05, slateRoof, ochreMat, 0.18, 0.03);
-  // Iconic Dutch/Townscaper stepped facade parapet!
-  addBox(g, 0.28, 0.09, 0.055, 0.18, 1.09, 0.26, ochreMat);
-  addBox(g, 0.17, 0.09, 0.055, 0.18, 1.18, 0.26, ochreMat);
-  addBox(g, 0.08, 0.07, 0.055, 0.18, 1.26, 0.26, stoneMat);
-  for (const wy of [0.28, 0.54, 0.8]) {
-    addFramedWindow(g, 0.08, 0.11, 0.1, wy, 0.262, "front", winMat, {
-      flowerbox: wy === 0.54,
-    });
-    addFramedWindow(g, 0.08, 0.11, 0.26, wy, 0.262, "front", winMat);
-  }
-  addFramedWindow(g, 0.09, 0.11, 0.358, 0.54, 0.03, "right", winMat);
-  addFramedWindow(g, 0.09, 0.11, 0.358, 0.8, 0.03, "right", winMat);
-
-  addBox(g, 0.08, 0.24, 0.08, -0.26, 1.06, -0.12, stoneMat);
-  addSmokeStackPuffs(g, -0.26, 1.2, -0.12);
-  addLampPost(g, -0.35, 0.045, 0.34);
-  return g;
-}
-
-function buildBakery(tex: ProceduralTextureSet): THREE.Group {
-  const g = new THREE.Group();
-  const winMat = makeWindowMat();
-  const stoneMat = texMat(tex.ashlarStone, 0.88);
-  const roofMat = texMat(tex.terracottaRoof, 0.78);
-  const wallMat = texMat(tex.plasterWarm, 0.88);
-  const cobbleMat = texMat(tex.cobblestone, 0.9);
-  const woodMat = texMat(tex.woodPlanks, 0.84);
-
-  addContactAO(g, tex, 0.96);
-  addBox(g, 0.92, 0.045, 0.92, 0, 0.024, 0, cobbleMat);
-
-  // Tapered dressed-stone mill tower + wooden walkway ring
-  const tower = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.28, 0.84, 12), stoneMat);
-  tower.position.set(-0.08, 0.46, -0.05);
-  g.add(tower);
-
-  const balcony = new THREE.Mesh(new THREE.CylinderGeometry(0.29, 0.28, 0.04, 12), woodMat);
-  balcony.position.set(-0.08, 0.42, -0.05);
-  g.add(balcony);
-
-  const cap = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.29, 12), roofMat);
-  cap.position.set(-0.08, 1.02, -0.05);
-  g.add(cap);
-
-  // Warm bakery annex with glowing oven hearth window
-  addBox(g, 0.35, 0.34, 0.38, 0.22, 0.21, 0.08, wallMat);
-  addGableRoof(g, 0.38, 0.17, 0.4, 0.38, roofMat, wallMat, 0.22, 0.08);
-  addFramedWindow(g, 0.13, 0.12, 0.22, 0.22, 0.272, "front", winMat, { flowerbox: true });
-  addSmokeStackPuffs(g, 0.32, 0.56, -0.04);
-
-  // Rotating wooden lattice windmill sails
-  const sailHub = new THREE.Group();
-  sailHub.position.set(-0.08, 0.78, 0.18);
-  sailHub.userData.animType = "windmill";
-
-  const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, 0.09, 8), woodMat);
-  hub.rotation.x = Math.PI / 2;
-  sailHub.add(hub);
-
-  const clothMat = texMat(tex.plasterCream, 0.95);
-  for (let i = 0; i < 4; i++) {
-    const blade = new THREE.Group();
-    blade.rotation.z = (i * Math.PI) / 2;
-    const spar = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.44, 0.02), woodMat);
-    spar.position.y = 0.22;
-    blade.add(spar);
-    const sail = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.3, 0.01), clothMat);
-    sail.position.set(0.055, 0.26, 0.008);
-    blade.add(sail);
-    sailHub.add(blade);
-  }
-  g.add(sailHub);
-  return g;
-}
-
-function buildLibrary(tex: ProceduralTextureSet): THREE.Group {
-  const g = new THREE.Group();
-  const winMat = makeWindowMat();
-  const stoneMat = texMat(tex.ashlarStone, 0.86);
-  const creamMat = texMat(tex.plasterCream, 0.85);
-  const copperMat = texMat(tex.copperRoof, 0.62, 0.22);
-  const cobbleMat = texMat(tex.cobblestone, 0.9);
-
-  addContactAO(g, tex, 0.98);
-  addBox(g, 0.94, 0.045, 0.94, 0, 0.024, 0, cobbleMat);
-  // Stepped classical podium
-  addBox(g, 0.78, 0.06, 0.68, 0, 0.075, 0, stoneMat);
-  addBox(g, 0.72, 0.06, 0.62, 0, 0.135, -0.02, stoneMat);
-  // Sandstone reading hall
-  addBox(g, 0.64, 0.48, 0.5, 0, 0.4, -0.05, stoneMat);
-  // Entablature cornice
-  addBox(g, 0.72, 0.075, 0.62, 0, 0.67, -0.02, creamMat);
-
-  // 4 fluted classical columns
-  for (const cx of [-0.25, -0.085, 0.085, 0.25]) {
-    const col = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.034, 0.48, 8), creamMat);
-    col.position.set(cx, 0.4, 0.24);
+  // Delicate open colonnade pavilion along the back edge
+  addBox(g, 0.42, 0.025, 0.13, 0, 0.052, -0.31, stoneMat);
+  for (const cx of [-0.17, -0.055, 0.055, 0.17]) {
+    const col = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.012, 0.11, 6), stoneMat);
+    col.position.set(cx, 0.115, -0.31);
     g.add(col);
   }
+  addBox(g, 0.44, 0.022, 0.15, 0, 0.175, -0.31, copperMat);
 
-  for (const wx of [-0.19, 0, 0.19]) {
-    addFramedWindow(g, 0.11, 0.24, wx, 0.41, 0.202, "front", winMat);
-  }
-  addFramedWindow(g, 0.12, 0.22, 0.322, 0.41, -0.05, "right", winMat);
-  addFramedWindow(g, 0.12, 0.22, -0.322, 0.41, -0.05, "left", winMat);
-
-  // Rotunda drum + patinated copper dome + lantern cupola
-  const drum = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.24, 0.13, 14), creamMat);
-  drum.position.set(0, 0.77, -0.04);
-  g.add(drum);
-
-  const dome = new THREE.Mesh(
-    new THREE.SphereGeometry(0.22, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2),
-    copperMat
-  );
-  dome.position.set(0, 0.83, -0.04);
-  g.add(dome);
-
-  const finial = new THREE.Mesh(new THREE.SphereGeometry(0.036, 8, 8), makeLanternMat());
-  finial.position.set(0, 1.08, -0.04);
-  g.add(finial);
-
-  addLampPost(g, -0.36, 0.045, 0.36);
-  addLampPost(g, 0.36, 0.045, 0.36);
-  return g;
-}
-
-function buildClocktower(tex: ProceduralTextureSet): THREE.Group {
-  const g = new THREE.Group();
-  const winMat = makeWindowMat();
-  const stoneMat = texMat(tex.ashlarStone, 0.86);
-  const creamMat = texMat(tex.plasterCream, 0.86);
-  const copperMat = texMat(tex.copperRoof, 0.58, 0.25);
-  const cobbleMat = texMat(tex.cobblestone, 0.9);
-
-  addContactAO(g, tex, 0.94);
-  addBox(g, 0.92, 0.045, 0.92, 0, 0.024, 0, cobbleMat);
-  addBox(g, 0.52, 0.16, 0.52, 0, 0.12, 0, stoneMat);
-  addBox(g, 0.38, 0.9, 0.38, 0, 0.65, 0, stoneMat);
-  // Corner buttress strips
-  for (const bx of [-0.19, 0.19]) {
-    for (const bz of [-0.19, 0.19]) {
-      addBox(g, 0.055, 0.9, 0.055, bx, 0.65, bz, creamMat);
+  // Symmetrical linden street trees in stone planters
+  for (const sx of [-0.33, 0.33]) {
+    for (const sz of [-0.33, 0.06, 0.33]) {
+      addBox(g, 0.08, 0.025, 0.08, sx, 0.044, sz, stoneMat);
+      addMicroTree(g, sx, 0.05, sz, 0.85, pal.treeLight);
     }
   }
-  addBox(g, 0.45, 0.075, 0.45, 0, 1.12, 0, creamMat);
-
-  // Glowing golden clock dials with dark clock hands on all 4 sides!
-  const dialGeo = new THREE.CylinderGeometry(0.115, 0.115, 0.026, 14);
-  const rimGeo = new THREE.TorusGeometry(0.118, 0.012, 6, 16);
-  const brassMat = matte(MATERIALS.brass, 0.4, 0.45);
-  const handMat = matte(MATERIALS.iron);
-
-  const sides: Array<{ pos: [number, number, number]; rot: [number, number, number] }> = [
-    { pos: [0, 0.9, 0.195], rot: [Math.PI / 2, 0, 0] },
-    { pos: [0, 0.9, -0.195], rot: [Math.PI / 2, 0, Math.PI] },
-    { pos: [0.195, 0.9, 0], rot: [0, 0, Math.PI / 2] },
-    { pos: [-0.195, 0.9, 0], rot: [0, 0, Math.PI / 2] },
-  ];
-  for (const s of sides) {
-    const dial = new THREE.Mesh(dialGeo, makeLanternMat());
-    dial.position.set(...s.pos);
-    dial.rotation.set(...s.rot);
-    g.add(dial);
-  }
-  const frontRim = new THREE.Mesh(rimGeo, brassMat);
-  frontRim.position.set(0, 0.9, 0.21);
-  g.add(frontRim);
-  addBox(g, 0.014, 0.075, 0.01, 0, 0.925, 0.215, handMat);
-  addBox(g, 0.055, 0.014, 0.01, 0.022, 0.9, 0.215, handMat);
-
-  addFramedWindow(g, 0.08, 0.22, 0, 0.48, 0.192, "front", winMat);
-  addFramedWindow(g, 0.08, 0.22, 0.192, 0.48, 0, "right", winMat);
-
-  // Open belfry lantern & copper spire
-  addBox(g, 0.26, 0.2, 0.26, 0, 1.25, 0, creamMat);
-  const bellGlow = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 8), makeLanternMat());
-  bellGlow.position.set(0, 1.25, 0);
-  g.add(bellGlow);
-
-  const spire = new THREE.Mesh(new THREE.ConeGeometry(0.23, 0.48, 4), copperMat);
-  spire.rotation.y = Math.PI / 4;
-  spire.position.y = 1.59;
-  g.add(spire);
-
-  addPineTree(g, -0.32, 0.045, 0.3, 0.72, MATERIALS.pineDark);
-  addLampPost(g, 0.32, 0.045, 0.3);
+  addMicroLamp(g, -0.2, 0.04, 0.22, pal.iron, pal.lanternGlow);
+  addMicroLamp(g, 0.2, 0.04, 0.22, pal.iron, pal.lanternGlow);
   return g;
 }
 
-function buildObservatory(tex: ProceduralTextureSet): THREE.Group {
+function buildTerracedGardens(tex: ThemeTextureSet): THREE.Group {
   const g = new THREE.Group();
-  const winMat = makeWindowMat();
-  const stoneMat = texMat(tex.ashlarStone, 0.86);
-  const creamMat = texMat(tex.plasterCream, 0.85);
-  const copperMat = texMat(tex.copperRoof, 0.55, 0.25);
-  const cobbleMat = texMat(tex.cobblestone, 0.9);
+  const pal = tex.palette;
+  const stoneMat = texMat(tex.stone, 0.88);
+  addBlockBase(g, tex, true);
 
-  addContactAO(g, tex, 0.98);
-  addBox(g, 0.94, 0.045, 0.94, 0, 0.024, 0, cobbleMat);
-  const terrace = new THREE.Mesh(new THREE.CylinderGeometry(0.43, 0.47, 0.15, 14), stoneMat);
-  terrace.position.y = 0.115;
-  g.add(terrace);
+  // Two-stepped stone retaining terraces
+  addBox(g, 0.72, 0.04, 0.44, 0, 0.052, -0.14, stoneMat);
+  addBox(g, 0.68, 0.015, 0.4, 0, 0.075, -0.14, texMat(tex.meadow, 0.9));
+  // Central stone stair connecting lower and upper gardens
+  addBox(g, 0.12, 0.03, 0.1, 0, 0.048, 0.1, stoneMat);
 
-  const drum = new THREE.Mesh(new THREE.CylinderGeometry(0.33, 0.36, 0.58, 16), creamMat);
-  drum.position.y = 0.48;
-  g.add(drum);
+  // Miniature Victorian glass greenhouse on upper terrace
+  const glassMat = new THREE.MeshStandardMaterial({
+    color: 0xaad2d9,
+    transparent: true,
+    opacity: 0.46,
+    roughness: 0.12,
+    metalness: 0.15,
+  });
+  addBox(g, 0.28, 0.04, 0.16, 0, 0.1, -0.18, stoneMat);
+  addBox(g, 0.26, 0.07, 0.14, 0, 0.15, -0.18, glassMat);
+  addMiniGable(g, 0.27, 0.06, 0.15, 0, 0.185, -0.18, glassMat, 0);
+  const core = new THREE.Mesh(new THREE.SphereGeometry(0.022, 6, 6), makeLanternMat(pal.lanternGlow));
+  core.position.set(0, 0.13, -0.18);
+  core.userData.noShadow = true;
+  g.add(core);
 
-  for (let i = 0; i < 6; i++) {
-    const a = (i / 6) * Math.PI * 2;
-    const w = new THREE.Mesh(new THREE.BoxGeometry(0.095, 0.15, 0.04), winMat);
-    w.position.set(Math.cos(a) * 0.34, 0.49, Math.sin(a) * 0.34);
-    w.rotation.y = -a + Math.PI / 2;
-    g.add(w);
+  // Formal hedgerows & slender cypresses
+  const hedgeMat = matte(pal.treeDark, 0.9);
+  for (const hx of [-0.24, 0.24]) {
+    addBox(g, 0.22, 0.035, 0.05, hx, 0.05, 0.24, hedgeMat);
+    addBox(g, 0.22, 0.035, 0.05, hx, 0.05, 0.34, hedgeMat);
+    addMicroPine(g, hx - 0.06, 0.082, -0.22, 0.9, pal.treeDark);
+    addMicroPine(g, hx + 0.06, 0.082, -0.06, 0.78, pal.treeMid);
+  }
+  addMicroTree(g, -0.32, 0.032, 0.18, 0.8, pal.blossom);
+  addMicroTree(g, 0.32, 0.032, 0.18, 0.8, pal.blossom);
+  addMicroLamp(g, -0.1, 0.032, 0.28, pal.iron, pal.lanternGlow);
+  addMicroLamp(g, 0.1, 0.032, 0.28, pal.iron, pal.lanternGlow);
+  return g;
+}
+
+// ─── TIER 2: STANDARD (25–30m) — Residential & Local Street Fabric ────────────
+
+function buildOldTownQuarter(tex: ThemeTextureSet): THREE.Group {
+  const g = new THREE.Group();
+  const pal = tex.palette;
+  const wallA = facadeMat(tex.facadeLowA);
+  const wallB = facadeMat(tex.facadeLowB);
+  const roofA = texMat(tex.roofPrimary, 0.8);
+  const roofB = texMat(tex.roofSecondary, 0.8);
+  addBlockBase(g, tex, false);
+
+  // 8 narrow attached rowhouses in two rows framing a cozy pedestrian alley!
+  const northRow: Array<[number, number, number, number, boolean, boolean]> = [
+    [-0.3, 0.16, 0.24, 0.24, true, true],
+    [-0.12, 0.17, 0.2, 0.22, false, false],
+    [0.06, 0.16, 0.27, 0.25, true, true],
+    [0.25, 0.18, 0.22, 0.23, false, true],
+  ];
+  for (const [x, w, h, d, useA, useRoofA] of northRow) {
+    addAO(g, tex, w + 0.06, d + 0.06, x, -0.22);
+    addMiniBuilding(g, w, h, d, x, -0.22, useA ? wallA : wallB, useRoofA ? roofA : roofB, "gable");
   }
 
+  const southRow: Array<[number, number, number, number, boolean, boolean]> = [
+    [-0.29, 0.17, 0.21, 0.23, false, true],
+    [-0.1, 0.16, 0.26, 0.24, true, false],
+    [0.14, 0.18, 0.23, 0.22, true, true],
+    [0.31, 0.14, 0.19, 0.23, false, true],
+  ];
+  for (const [x, w, h, d, useA, useRoofA] of southRow) {
+    addAO(g, tex, w + 0.06, d + 0.06, x, 0.23);
+    addMiniBuilding(g, w, h, d, x, 0.23, useA ? wallA : wallB, useRoofA ? roofA : roofB, "gable");
+  }
+
+  // Tiny slender chimney + subtle smoke on one roof
+  addBox(g, 0.028, 0.08, 0.028, 0.08, 0.36, -0.25, texMat(tex.stone));
+  addWispySmoke(g, 0.08, 0.41, -0.25);
+
+  // Courtyard pocket tree + alley street lamps
+  addMicroTree(g, 0.02, 0.032, 0.01, 0.85, pal.treeMid);
+  addMicroTree(g, -0.34, 0.032, 0.02, 0.72, pal.treeLight);
+  addMicroLamp(g, -0.18, 0.032, 0.0, pal.iron, pal.lanternGlow);
+  addMicroLamp(g, 0.24, 0.032, 0.01, pal.iron, pal.lanternGlow);
+  return g;
+}
+
+function buildMarketStreet(tex: ThemeTextureSet): THREE.Group {
+  const g = new THREE.Group();
+  const pal = tex.palette;
+  const wallA = facadeMat(tex.facadeLowA);
+  const wallB = facadeMat(tex.facadeLowB);
+  const roofA = texMat(tex.roofPrimary, 0.8);
+  const roofB = texMat(tex.roofSecondary, 0.8);
+  const awningA = matte(pal.wood, 0.88);
+  const awningB = matte(0xece4d5, 0.9);
+  addBlockBase(g, tex, false);
+
+  // West & East shopfront rows facing a central market lane
+  const westShops: Array<[number, number, number]> = [
+    [-0.28, 0.22, 0.24],
+    [-0.04, 0.21, 0.2],
+    [0.22, 0.24, 0.25],
+  ];
+  for (let i = 0; i < westShops.length; i++) {
+    const [z, d, h] = westShops[i];
+    addAO(g, tex, 0.26, d + 0.04, -0.28, z);
+    addMiniBuilding(g, 0.22, h, d, -0.28, z, i % 2 === 0 ? wallA : wallB, i % 2 === 0 ? roofA : roofB, "gableZ");
+    // Tiny shopfront awning facing the market lane
+    const aw = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.012, d * 0.78), i % 2 === 0 ? awningA : awningB);
+    aw.position.set(-0.15, 0.11, z);
+    aw.rotation.z = -0.25;
+    g.add(aw);
+  }
+
+  // East shopfront row
+  for (let i = 0; i < 3; i++) {
+    const z = -0.27 + i * 0.27;
+    const h = i === 1 ? 0.27 : 0.21;
+    addAO(g, tex, 0.25, 0.24, 0.28, z);
+    addMiniBuilding(g, 0.21, h, 0.22, 0.28, z, i % 2 === 1 ? wallA : wallB, i === 1 ? roofB : roofA, "gableZ");
+  }
+
+  // 4 miniature covered market stalls in the central pedestrian square
+  for (const sz of [-0.26, -0.09, 0.09, 0.26]) {
+    addBox(g, 0.075, 0.04, 0.11, 0, 0.052, sz, matte(pal.wood));
+    addBox(g, 0.095, 0.015, 0.125, 0, 0.088, sz, sz > 0 ? awningB : roofA);
+  }
+
+  addMicroTree(g, 0, 0.032, 0, 0.85, pal.treeMid);
+  addMicroLamp(g, -0.1, 0.032, -0.35, pal.iron, pal.lanternGlow);
+  addMicroLamp(g, 0.1, 0.032, 0.35, pal.iron, pal.lanternGlow);
+  return g;
+}
+
+function buildGardenVillas(tex: ThemeTextureSet): THREE.Group {
+  const g = new THREE.Group();
+  const pal = tex.palette;
+  const wallA = facadeMat(tex.facadeLowA);
+  const wallB = facadeMat(tex.facadeMidB);
+  const roofA = texMat(tex.roofPrimary, 0.8);
+  const roofB = texMat(tex.roofSecondary, 0.8);
+  const hedgeMat = matte(pal.treeDark, 0.9);
+  addBlockBase(g, tex, true);
+
+  // Narrow stone footpaths quartering the garden block
+  const pathMat = texMat(tex.plaza, 0.92);
+  addBox(g, 0.075, 0.008, 0.86, 0, 0.035, 0, pathMat);
+  addBox(g, 0.86, 0.008, 0.075, 0, 0.035, 0, pathMat);
+
+  // 4 detached 1:500 town villas inside private hedged plots
+  const quads: Array<[number, number, number, boolean]> = [
+    [-0.22, -0.22, 0.2, true],
+    [0.22, -0.22, 0.23, false],
+    [-0.22, 0.22, 0.22, false],
+    [0.22, 0.22, 0.19, true],
+  ];
+  for (const [qx, qz, h, alt] of quads) {
+    addAO(g, tex, 0.24, 0.22, qx, qz);
+    addMiniBuilding(g, 0.19, h, 0.17, qx, qz, alt ? wallA : wallB, alt ? roofA : roofB, "hip");
+    // Garden boundary hedge & miniature tree per villa
+    addBox(g, 0.32, 0.025, 0.022, qx, 0.044, qz > 0 ? 0.4 : -0.4, hedgeMat);
+    addMicroTree(g, qx + (qx > 0 ? 0.13 : -0.13), 0.032, qz + (qz > 0 ? 0.11 : -0.11), 0.78, alt ? pal.blossom : pal.treeMid);
+  }
+  addMicroLamp(g, 0.055, 0.032, 0.055, pal.iron, pal.lanternGlow);
+  return g;
+}
+
+// ─── TIER 3: DEEP WORK (45–60m) — Mid-Rise Urban Districts ────────────────────
+
+function buildCourtyardBlock(tex: ThemeTextureSet): THREE.Group {
+  const g = new THREE.Group();
+  const pal = tex.palette;
+  const midA = facadeMat(tex.facadeMidA);
+  const midB = facadeMat(tex.facadeMidB);
+  const roofA = texMat(tex.roofPrimary, 0.8);
+  const roofB = texMat(tex.roofSecondary, 0.8);
+  addBlockBase(g, tex, false);
+
+  // Inner sunlit garden courtyard lawn!
+  addBox(g, 0.42, 0.01, 0.42, 0, 0.036, 0, texMat(tex.meadow, 0.92));
+
+  // Classic European perimeter courtyard block (Eixample / Berlin / Paris 4–5 stories!)
+  addAO(g, tex, 0.84, 0.84, 0, 0);
+  // North wing (2 articulated segments)
+  addMiniBuilding(g, 0.4, 0.39, 0.2, -0.19, -0.3, midA, roofA, "gable");
+  addMiniBuilding(g, 0.38, 0.43, 0.2, 0.2, -0.3, midB, roofB, "flat");
+  // South wing (with subtle central archway gap into the courtyard!)
+  addMiniBuilding(g, 0.32, 0.37, 0.2, -0.23, 0.3, midB, roofA, "gable");
+  addMiniBuilding(g, 0.32, 0.41, 0.2, 0.23, 0.3, midA, roofB, "gable");
+  // West & East closing wings
+  addMiniBuilding(g, 0.2, 0.4, 0.42, -0.29, 0, midA, roofB, "gableZ");
+  addMiniBuilding(g, 0.2, 0.36, 0.42, 0.29, 0, midB, roofA, "gableZ");
+
+  // Lush inner courtyard grove (6 tiny trees + central courtyard lamp!)
+  for (const [tx, tz, sc] of [
+    [-0.1, -0.09, 0.88],
+    [0.1, -0.1, 0.78],
+    [-0.11, 0.09, 0.82],
+    [0.11, 0.1, 0.92],
+    [0.0, -0.02, 0.72],
+  ]) {
+    addMicroTree(g, tx, 0.04, tz, sc, tx > 0 ? pal.treeLight : pal.treeMid);
+  }
+  addMicroLamp(g, 0, 0.04, 0.13, pal.iron, pal.lanternGlow);
+  return g;
+}
+
+function buildCanalQuarter(tex: ThemeTextureSet): THREE.Group {
+  const g = new THREE.Group();
+  const pal = tex.palette;
+  const midA = facadeMat(tex.facadeMidA);
+  const lowA = facadeMat(tex.facadeLowA);
+  const lowB = facadeMat(tex.facadeLowB);
+  const roofA = texMat(tex.roofPrimary, 0.8);
+  const roofB = texMat(tex.roofSecondary, 0.8);
+  const stoneMat = texMat(tex.stone, 0.88);
+  addBlockBase(g, tex, false);
+
+  // Recessed turquoise canal running across the entire block!
+  const canal = new THREE.Mesh(
+    new THREE.BoxGeometry(0.9, 0.022, 0.2),
+    new THREE.MeshStandardMaterial({ color: pal.water, roughness: 0.14, metalness: 0.16 })
+  );
+  canal.position.set(0, 0.026, 0);
+  g.add(canal);
+
+  // Stone canal quay embankments
+  addBox(g, 0.9, 0.036, 0.03, 0, 0.024, -0.11, stoneMat);
+  addBox(g, 0.9, 0.036, 0.03, 0, 0.024, 0.11, stoneMat);
+
+  // Arched miniature stone footbridge crossing the canal!
+  addBox(g, 0.12, 0.022, 0.26, 0, 0.06, 0, stoneMat);
+  addBox(g, 0.015, 0.032, 0.25, -0.055, 0.078, 0, stoneMat);
+  addBox(g, 0.015, 0.032, 0.25, 0.055, 0.078, 0, stoneMat);
+
+  // 6 tall narrow Amsterdam/Bruges canal houses flanking north & south embankments!
+  const specs: Array<[number, number, number, number, THREE.Material, THREE.Material]> = [
+    [-0.28, -0.27, 0.18, 0.42, midA, roofA],
+    [-0.08, -0.27, 0.17, 0.48, lowB, roofB],
+    [0.14, -0.27, 0.19, 0.38, lowA, roofA],
+    [0.32, -0.27, 0.14, 0.45, midA, roofB],
+    [-0.26, 0.27, 0.18, 0.44, lowB, roofB],
+    [0.24, 0.27, 0.2, 0.4, midA, roofA],
+  ];
+  for (const [x, z, w, h, wm, rm] of specs) {
+    addAO(g, tex, w + 0.04, 0.24, x, z);
+    addMiniBuilding(g, w, h, 0.21, x, z, wm, rm, "gable");
+  }
+
+  // Quay pocket trees & warm embankment lamps
+  addMicroTree(g, -0.04, 0.032, 0.27, 0.85, pal.treeMid);
+  addMicroTree(g, 0.07, 0.032, 0.29, 0.75, pal.blossom);
+  addMicroLamp(g, -0.24, 0.038, -0.115, pal.iron, pal.lanternGlow);
+  addMicroLamp(g, 0.24, 0.038, 0.115, pal.iron, pal.lanternGlow);
+  return g;
+}
+
+function buildUniversityQuad(tex: ThemeTextureSet): THREE.Group {
+  const g = new THREE.Group();
+  const pal = tex.palette;
+  const stoneMat = texMat(tex.stone, 0.86);
+  const midA = facadeMat(tex.facadeMidA);
+  const copperMat = texMat(tex.roofCopper, 0.62, 0.22);
+  const roofB = texMat(tex.roofSecondary, 0.8);
+  addBlockBase(g, tex, false);
+
+  // Manicured central academic quad lawn
+  addBox(g, 0.44, 0.01, 0.44, 0, 0.036, 0.08, texMat(tex.meadow, 0.92));
+
+  // U-shaped collegiate limestone cloister wings
+  addMiniBuilding(g, 0.72, 0.32, 0.2, 0, -0.28, midA, roofB, "gable");
+  addMiniBuilding(g, 0.18, 0.28, 0.44, -0.28, 0.05, midA, roofB, "gableZ");
+  addMiniBuilding(g, 0.18, 0.28, 0.44, 0.28, 0.05, midA, roofB, "gableZ");
+
+  // Patinated copper library rotunda rising cleanly from the central north hall
+  const drum = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.12, 0.1, 12), stoneMat);
+  drum.position.set(0, 0.39, -0.28);
+  g.add(drum);
   const dome = new THREE.Mesh(
-    new THREE.SphereGeometry(0.33, 16, 12, 0, Math.PI * 2, 0, Math.PI / 2),
+    new THREE.SphereGeometry(0.11, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2),
     copperMat
   );
-  dome.position.y = 0.77;
+  dome.position.set(0, 0.44, -0.28);
   g.add(dome);
 
-  // Brass telescope protruding through slit
-  const scope = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.055, 0.075, 0.48, 12),
-    matte(MATERIALS.brass, 0.35, 0.5)
+  // Quad walkways & formal trees
+  addBox(g, 0.055, 0.012, 0.48, 0, 0.038, 0.1, stoneMat);
+  for (const [tx, tz] of [[-0.12, 0.02], [0.12, 0.02], [-0.12, 0.22], [0.12, 0.22]]) {
+    addMicroTree(g, tx, 0.04, tz, 0.82, pal.treeMid);
+  }
+  addMicroLamp(g, -0.06, 0.038, 0.34, pal.iron, pal.lanternGlow);
+  addMicroLamp(g, 0.06, 0.038, 0.34, pal.iron, pal.lanternGlow);
+  return g;
+}
+
+function buildAtelierDistrict(tex: ThemeTextureSet): THREE.Group {
+  const g = new THREE.Group();
+  const pal = tex.palette;
+  const brickMat = facadeMat(tex.facadeBrick);
+  const roofMat = texMat(tex.roofSecondary, 0.8);
+  const skylightMat = new THREE.MeshStandardMaterial({
+    color: 0xaad0db,
+    emissive: new THREE.Color(pal.lanternGlow),
+    emissiveIntensity: 0.45,
+    roughness: 0.25,
+  });
+  skylightMat.userData.isWindow = true;
+  addBlockBase(g, tex, false);
+
+  // 3 restored craft workshop halls with authentic sawtooth skylight roofs!
+  for (let i = 0; i < 3; i++) {
+    const z = -0.26 + i * 0.17;
+    addBox(g, 0.48, 0.22, 0.16, -0.14, 0.142, z, brickMat);
+    // Sawtooth pitched ridge + skylight strip
+    addMiniGable(g, 0.16, 0.07, 0.48, -0.14, 0.252, z, roofMat, Math.PI / 2);
+    addBox(g, 0.44, 0.03, 0.02, -0.14, 0.28, z + 0.045, skylightMat);
+  }
+
+  // Adjacent studio loft block on east side
+  addMiniBuilding(g, 0.22, 0.36, 0.44, 0.27, -0.12, brickMat, roofMat, "flat");
+
+  // Slender historic brick chimney stack + subtle wispy smoke
+  const stack = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.028, 0.044, 0.62, 10),
+    texMat(tex.stone, 0.9)
   );
-  scope.position.set(0.19, 1.05, 0.14);
+  stack.position.set(0.27, 0.34, 0.24);
+  g.add(stack);
+  addWispySmoke(g, 0.27, 0.67, 0.24);
+
+  // Creative courtyard with trees & lamps
+  addMicroTree(g, -0.26, 0.032, 0.28, 0.86, pal.treeMid);
+  addMicroTree(g, -0.06, 0.032, 0.3, 0.78, pal.treeLight);
+  addMicroLamp(g, 0.08, 0.032, 0.25, pal.iron, pal.lanternGlow);
+  return g;
+}
+
+// ─── TIER 4: HYPER-FOCUS (90m+) — Metropolitan Core & Landmarks ───────────────
+
+function buildFinancialSkyline(tex: ThemeTextureSet): THREE.Group {
+  const g = new THREE.Group();
+  const pal = tex.palette;
+  const towerMat = facadeMat(tex.facadeTower, 0.42, 0.22);
+  const stoneMid = facadeMat(tex.facadeMidA, 0.82);
+  const stoneMat = texMat(tex.stone, 0.84);
+  const roofDark = texMat(tex.roofSecondary, 0.75);
+  addBlockBase(g, tex, false);
+
+  // Landscaped granite podium base
+  addBox(g, 0.76, 0.08, 0.76, 0, 0.072, 0, stoneMat);
+  addAO(g, tex, 0.86, 0.86, 0, 0);
+
+  // Cluster of 5 slender stepped towers at dramatically varied heights (true 1:500 Manhattan scale!)
+  const towers: Array<[number, number, number, number, number, boolean]> = [
+    [-0.18, -0.16, 0.22, 1.38, 0.22, true],  // Hero spire tower
+    [0.16, -0.18, 0.2, 1.04, 0.2, false],    // Tall limestone high-rise
+    [0.18, 0.14, 0.18, 0.78, 0.18, true],    // Mid glass tower
+    [-0.2, 0.18, 0.19, 0.62, 0.17, false],   // Secondary office tower
+    [0.0, 0.02, 0.16, 0.92, 0.16, true],     // Slender central shaft
+  ];
+  for (const [x, z, w, h, d, glass] of towers) {
+    addMiniBuilding(g, w, h, d, x, z, glass ? towerMat : stoneMid, roofDark, "flat", 0.112);
+    // Stepped crown setback on the two tallest towers
+    if (h > 1.0) {
+      addMiniBuilding(g, w * 0.68, 0.18, d * 0.68, x, z, glass ? towerMat : stoneMid, roofDark, "flat", 0.112 + h);
+    }
+  }
+
+  // Slender antenna mast + gentle beacon on tallest tower
+  const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.01, 0.22, 6), matte(pal.iron));
+  mast.position.set(-0.18, 1.78, -0.16);
+  g.add(mast);
+  const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.016, 6, 6), makeLanternMat(pal.lanternGlow));
+  beacon.position.set(-0.18, 1.9, -0.16);
+  beacon.userData.animType = "beacon";
+  beacon.userData.noShadow = true;
+  g.add(beacon);
+
+  // Tiny perimeter plaza trees that emphasize the soaring height!
+  for (const [tx, tz] of [[-0.36, 0.36], [0.36, 0.36], [0.36, -0.36], [-0.36, -0.36], [0, 0.37]]) {
+    addMicroTree(g, tx, 0.032, tz, 0.72, pal.treeMid);
+  }
+  return g;
+}
+
+function buildCathedralSquare(tex: ThemeTextureSet): THREE.Group {
+  const g = new THREE.Group();
+  const pal = tex.palette;
+  const stoneMat = texMat(tex.stone, 0.86);
+  const copperMat = texMat(tex.roofCopper, 0.6, 0.22);
+  const lowA = facadeMat(tex.facadeLowA);
+  const lowB = facadeMat(tex.facadeLowB);
+  const roofA = texMat(tex.roofPrimary, 0.8);
+  addBlockBase(g, tex, false);
+
+  // Monumental Cruciform Basilica (slender realistic Gothic/Romanesque proportions)
+  const cx = -0.06;
+  const cz = -0.08;
+  // Nave
+  addBox(g, 0.22, 0.34, 0.56, cx, 0.202, cz, stoneMat);
+  addMiniGable(g, 0.23, 0.12, 0.56, cx, 0.372, cz, copperMat, 0);
+  // Transept
+  addBox(g, 0.44, 0.3, 0.18, cx, 0.182, cz - 0.04, stoneMat);
+  addMiniGable(g, 0.19, 0.1, 0.44, cx, 0.332, cz - 0.04, copperMat, Math.PI / 2);
+
+  // Twin front bell towers + needle crossing spire
+  for (const sx of [-0.085, 0.085]) {
+    addBox(g, 0.085, 0.54, 0.085, cx + sx, 0.302, cz + 0.24, stoneMat);
+    const sp = new THREE.Mesh(new THREE.ConeGeometry(0.052, 0.26, 4), copperMat);
+    sp.rotation.y = Math.PI / 4;
+    sp.position.set(cx + sx, 0.7, cz + 0.24);
+    g.add(sp);
+  }
+  // Slender central crossing fleche rising to 1.05
+  const fleche = new THREE.Mesh(new THREE.ConeGeometry(0.036, 0.52, 6), copperMat);
+  fleche.position.set(cx, 0.74, cz - 0.04);
+  g.add(fleche);
+
+  // Warm rose window glow
+  const rose = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 0.015, 10), makeLanternMat(pal.lanternGlow));
+  rose.rotation.x = Math.PI / 2;
+  rose.position.set(cx, 0.3, cz + 0.285);
+  g.add(rose);
+
+  // 4 TINY 2-story Old-Town houses tucked along the eastern corner — creates breathtaking scale contrast!
+  addMiniBuilding(g, 0.13, 0.15, 0.14, 0.31, -0.3, lowA, roofA, "gable");
+  addMiniBuilding(g, 0.13, 0.13, 0.14, 0.31, -0.14, lowB, roofA, "gable");
+  addMiniBuilding(g, 0.13, 0.16, 0.14, 0.31, 0.03, lowA, roofA, "gable");
+  addMiniBuilding(g, 0.14, 0.14, 0.13, 0.3, 0.24, lowB, roofA, "gable");
+
+  // Trees & lamps framing the cathedral forecourt
+  addMicroTree(g, -0.34, 0.032, 0.28, 0.85, pal.treeMid);
+  addMicroTree(g, 0.14, 0.032, 0.34, 0.78, pal.treeLight);
+  addMicroLamp(g, -0.18, 0.032, 0.32, pal.iron, pal.lanternGlow);
+  addMicroLamp(g, 0.06, 0.032, 0.32, pal.iron, pal.lanternGlow);
+  return g;
+}
+
+function buildObservatoryPark(tex: ThemeTextureSet): THREE.Group {
+  const g = new THREE.Group();
+  const pal = tex.palette;
+  const stoneMat = texMat(tex.stone, 0.86);
+  const copperMat = texMat(tex.roofCopper, 0.56, 0.24);
+  const midA = facadeMat(tex.facadeMidA);
+  addBlockBase(g, tex, true);
+
+  // Stepped landscaped hilltop stone terraces
+  const hillA = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.4, 0.09, 10), stoneMat);
+  hillA.position.y = 0.075;
+  g.add(hillA);
+  const hillB = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.28, 0.08, 10), texMat(tex.meadow, 0.92));
+  hillB.position.y = 0.155;
+  g.add(hillB);
+
+  // Primary astronomical dome rotunda
+  const mainDrum = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.155, 0.22, 14), stoneMat);
+  mainDrum.position.set(-0.04, 0.3, -0.04);
+  g.add(mainDrum);
+  const mainDome = new THREE.Mesh(
+    new THREE.SphereGeometry(0.14, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2),
+    copperMat
+  );
+  mainDome.position.set(-0.04, 0.41, -0.04);
+  g.add(mainDome);
+  const scope = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.02, 0.028, 0.2, 8),
+    matte(pal.brass, 0.35, 0.48)
+  );
+  scope.position.set(0.05, 0.52, 0.02);
   scope.rotation.z = -0.58;
-  scope.rotation.x = 0.32;
+  scope.rotation.x = 0.3;
   g.add(scope);
 
-  const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.042, 8, 8), makeLanternMat());
-  beacon.position.set(-0.27, 0.87, 0.22);
-  beacon.userData.animType = "beacon";
-  g.add(beacon);
-
-  addPineTree(g, -0.35, 0.045, -0.34, 0.75, MATERIALS.pineDark);
-  return g;
-}
-
-function buildCathedral(tex: ProceduralTextureSet): THREE.Group {
-  const g = new THREE.Group();
-  const winMat = makeWindowMat();
-  const stoneMat = texMat(tex.ashlarStone, 0.86);
-  const creamMat = texMat(tex.plasterCream, 0.84);
-  const warmMat = texMat(tex.plasterWarm, 0.86);
-  const roofMat = texMat(tex.terracottaRoof, 0.76);
-  const cobbleMat = texMat(tex.cobblestone, 0.9);
-
-  addContactAO(g, tex, 0.98);
-  addBox(g, 0.94, 0.045, 0.94, 0, 0.024, 0, cobbleMat);
-  // Monument Valley stepped sanctuary plinth
-  addBox(g, 0.84, 0.12, 0.76, 0, 0.105, 0, stoneMat);
-  // Central sanctuary nave
-  addBox(g, 0.44, 0.74, 0.6, 0, 0.54, -0.02, creamMat);
-  addGableRoof(g, 0.48, 0.28, 0.62, 0.91, roofMat, creamMat, 0, -0.02);
-
-  // Glowing rose window with brass bezel
-  const rose = new THREE.Mesh(new THREE.CylinderGeometry(0.115, 0.115, 0.032, 16), makeLanternMat());
-  rose.rotation.x = Math.PI / 2;
-  rose.position.set(0, 0.7, 0.285);
-  g.add(rose);
-  const roseRim = new THREE.Mesh(
-    new THREE.TorusGeometry(0.12, 0.015, 6, 16),
-    matte(MATERIALS.brass, 0.4, 0.45)
+  // Auxiliary smaller telescope dome + stone research wing
+  const auxDrum = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.085, 0.15, 10), stoneMat);
+  auxDrum.position.set(0.16, 0.24, 0.1);
+  g.add(auxDrum);
+  const auxDome = new THREE.Mesh(
+    new THREE.SphereGeometry(0.075, 10, 8, 0, Math.PI * 2, 0, Math.PI / 2),
+    copperMat
   );
-  roseRim.position.set(0, 0.7, 0.302);
-  g.add(roseRim);
+  auxDome.position.set(0.16, 0.315, 0.1);
+  g.add(auxDome);
+  addMiniBuilding(g, 0.22, 0.14, 0.12, -0.1, 0.14, midA, copperMat, "flat", 0.12);
 
-  addFramedWindow(g, 0.15, 0.28, 0, 0.33, 0.282, "front", winMat);
-
-  // Twin slender Monument Valley spires
-  for (const sx of [-0.28, 0.28]) {
-    addBox(g, 0.19, 1.0, 0.21, sx, 0.66, 0.14, warmMat);
-    addFramedWindow(g, 0.065, 0.22, sx, 0.86, 0.246, "front", winMat);
-    const spire = new THREE.Mesh(new THREE.ConeGeometry(0.135, 0.46, 4), roofMat);
-    spire.rotation.y = Math.PI / 4;
-    spire.position.set(sx, 1.39, 0.14);
-    g.add(spire);
-    const tip = new THREE.Mesh(new THREE.SphereGeometry(0.032, 8, 8), makeLanternMat());
-    tip.position.set(sx, 1.64, 0.14);
-    g.add(tip);
+  // 12 surrounding miniature alpine pines
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2;
+    const r = 0.35 + (i % 2) * 0.05;
+    addMicroPine(g, Math.cos(a) * r, 0.032, Math.sin(a) * r, 0.8 + (i % 3) * 0.15, pal.treeDark);
   }
   return g;
 }
 
-function buildSpire(tex: ProceduralTextureSet): THREE.Group {
+function buildGrandStation(tex: ThemeTextureSet): THREE.Group {
   const g = new THREE.Group();
-  const winMat = makeWindowMat();
-  const stoneMat = texMat(tex.ashlarStone, 0.84);
-  const creamMat = texMat(tex.plasterCream, 0.82);
-  const slateMat = texMat(tex.plasterSlate, 0.5, 0.2);
-  const cobbleMat = texMat(tex.cobblestone, 0.9);
-
-  addContactAO(g, tex, 0.98);
-  addBox(g, 0.94, 0.045, 0.94, 0, 0.024, 0, cobbleMat);
-  addBox(g, 0.68, 0.36, 0.68, 0, 0.22, 0, stoneMat);
-  addBox(g, 0.5, 0.72, 0.5, 0, 0.76, 0, creamMat);
-  addBox(g, 0.34, 0.58, 0.34, 0, 1.41, 0, slateMat);
-
-  for (const offset of [-0.13, 0, 0.13]) {
-    addBox(g, 0.045, 0.58, 0.025, offset, 0.76, 0.255, winMat);
-    addBox(g, 0.025, 0.58, 0.045, 0.255, 0.76, offset, winMat);
-    addBox(g, 0.045, 0.58, 0.025, offset, 0.76, -0.255, winMat);
-    addBox(g, 0.025, 0.58, 0.045, -0.255, 0.76, offset, winMat);
-  }
-  for (const offset of [-0.075, 0.075]) {
-    addBox(g, 0.04, 0.44, 0.025, offset, 1.41, 0.175, winMat);
-    addBox(g, 0.025, 0.44, 0.04, 0.175, 1.41, offset, winMat);
-  }
-
-  const crown = new THREE.Mesh(
-    new THREE.ConeGeometry(0.19, 0.44, 4),
-    matte(MATERIALS.brass, 0.35, 0.5)
-  );
-  crown.rotation.y = Math.PI / 4;
-  crown.position.y = 1.92;
-  g.add(crown);
-
-  const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.056, 10, 10), makeLanternMat());
-  beacon.position.y = 2.17;
-  beacon.userData.animType = "beacon";
-  g.add(beacon);
-
-  return g;
-}
-
-function buildConservatory(tex: ProceduralTextureSet): THREE.Group {
-  const g = new THREE.Group();
-  const stoneMat = texMat(tex.ashlarStone, 0.86);
-
-  addContactAO(g, tex, 0.94);
-  const wall = new THREE.Mesh(new THREE.CylinderGeometry(0.39, 0.42, 0.18, 8), stoneMat);
-  wall.position.y = 0.095;
-  g.add(wall);
-
+  const pal = tex.palette;
+  const stoneMat = texMat(tex.stone, 0.86);
+  const midA = facadeMat(tex.facadeMidA);
+  const ironMat = matte(pal.iron, 0.5, 0.4);
   const glassMat = new THREE.MeshStandardMaterial({
-    color: MATERIALS.glassTint,
+    color: 0xaad2dd,
     transparent: true,
-    opacity: 0.42,
-    roughness: 0.12,
-    metalness: 0.18,
+    opacity: 0.48,
+    roughness: 0.15,
+    metalness: 0.2,
   });
-  const dome = new THREE.Mesh(
-    new THREE.SphereGeometry(0.38, 12, 10, 0, Math.PI * 2, 0, Math.PI / 2),
-    glassMat
-  );
-  dome.position.y = 0.185;
-  g.add(dome);
+  addBlockBase(g, tex, false);
 
-  const ribMat = matte(MATERIALS.iron, 0.45, 0.45);
-  for (let i = 0; i < 4; i++) {
-    const rib = new THREE.Mesh(new THREE.TorusGeometry(0.384, 0.012, 6, 20, Math.PI), ribMat);
-    rib.position.y = 0.185;
-    rib.rotation.y = (i * Math.PI) / 4;
+  // Vaulted iron-and-glass barrel-roof train shed!
+  const shedGeo = new THREE.CylinderGeometry(0.19, 0.19, 0.56, 14, 1, false, 0, Math.PI);
+  shedGeo.rotateZ(Math.PI / 2);
+  shedGeo.rotateY(Math.PI / 2);
+  const shed = new THREE.Mesh(shedGeo, glassMat);
+  shed.position.set(-0.08, 0.13, -0.14);
+  g.add(shed);
+
+  // Arched iron structural ribs over the glass vault
+  for (const rz of [-0.36, -0.22, -0.07, 0.08]) {
+    const rib = new THREE.Mesh(new THREE.TorusGeometry(0.194, 0.009, 6, 16, Math.PI), ironMat);
+    rib.position.set(-0.08, 0.13, rz);
     g.add(rib);
   }
+  // Glowing warm platform strip inside shed
+  addBox(g, 0.34, 0.03, 0.54, -0.08, 0.05, -0.14, makeLanternMat(pal.lanternGlow));
 
-  addPineTree(g, -0.09, 0.05, -0.05, 0.74, MATERIALS.pineLight);
-  addPineTree(g, 0.11, 0.05, 0.07, 0.64, MATERIALS.pineMid);
-  addBlossomTree(g, 0, 0.05, -0.1, 0.68);
+  // Classical station headhouse fronting the plaza
+  addMiniBuilding(g, 0.52, 0.26, 0.16, -0.04, 0.22, midA, texMat(tex.roofCopper), "flat");
 
-  const coreGlow = new THREE.Mesh(new THREE.SphereGeometry(0.058, 8, 8), makeLanternMat());
-  coreGlow.position.y = 0.4;
-  g.add(coreGlow);
+  // Slender station clocktower on corner
+  addBox(g, 0.11, 0.58, 0.11, 0.27, 0.32, 0.22, stoneMat);
+  const clockDial = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 0.014, 10), makeLanternMat(pal.lanternGlow));
+  clockDial.rotation.x = Math.PI / 2;
+  clockDial.position.set(0.27, 0.52, 0.278);
+  g.add(clockDial);
+  const cap = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.16, 4), texMat(tex.roofCopper));
+  cap.rotation.y = Math.PI / 4;
+  cap.position.set(0.27, 0.69, 0.22);
+  g.add(cap);
 
-  return g;
-}
-
-function buildScaffold(tex: ProceduralTextureSet): THREE.Group {
-  const g = new THREE.Group();
-  const stoneMat = texMat(tex.ashlarStone, 0.9);
-  const woodMat = texMat(tex.woodPlanks, 0.88);
-
-  addContactAO(g, tex, 0.88);
-  addBox(g, 0.46, 0.18, 0.38, -0.05, 0.09, -0.05, stoneMat);
-  addBox(g, 0.22, 0.12, 0.2, 0.19, 0.06, 0.15, stoneMat);
-
-  for (const px of [-0.28, 0.22]) {
-    for (const pz of [-0.26, 0.18]) {
-      addBox(g, 0.03, 0.5, 0.03, px, 0.25, pz, woodMat);
-    }
+  // Parallel miniature rail tracks leaving rear of shed
+  for (const rx of [-0.15, -0.01]) {
+    addBox(g, 0.018, 0.01, 0.24, rx, 0.038, -0.34, ironMat);
   }
-  addBox(g, 0.54, 0.025, 0.12, -0.03, 0.34, -0.26, woodMat);
-  addBox(g, 0.54, 0.025, 0.12, -0.03, 0.46, 0.18, woodMat);
+
+  addMicroTree(g, -0.34, 0.032, 0.35, 0.8, pal.treeMid);
+  addMicroTree(g, 0.08, 0.032, 0.35, 0.8, pal.treeLight);
+  addMicroLamp(g, -0.16, 0.032, 0.36, pal.iron, pal.lanternGlow);
   return g;
 }
 
-function buildRuins(tex: ProceduralTextureSet): THREE.Group {
+// ─── PENALTY / UNFINISHED BLOCKS (Restorable!) ───────────────────────────────
+
+function buildExcavationSite(tex: ThemeTextureSet): THREE.Group {
   const g = new THREE.Group();
-  const stoneMat = texMat(tex.ashlarStone, 0.92, 0.02, 0xcac0b3);
+  const pal = tex.palette;
+  const stoneMat = texMat(tex.stone, 0.92);
+  const ironMat = matte(pal.iron, 0.6, 0.35);
+  const craneMat = matte(pal.crane, 0.7);
+  addBlockBase(g, tex, false);
 
-  addContactAO(g, tex, 0.88);
-  addBox(g, 0.12, 0.44, 0.12, -0.2, 0.22, -0.14, stoneMat);
-  addBox(g, 0.12, 0.28, 0.12, 0.16, 0.14, -0.14, stoneMat);
-  addBox(g, 0.44, 0.09, 0.12, -0.04, 0.39, -0.14, stoneMat);
+  // Recessed earth excavation pit & retaining wall
+  addBox(g, 0.64, 0.02, 0.64, 0, 0.034, 0, matte(0x7c6754, 0.96));
+  // Partially poured concrete floor slab + stacked materials
+  addBox(g, 0.36, 0.05, 0.28, -0.06, 0.06, -0.06, stoneMat);
+  addBox(g, 0.16, 0.04, 0.12, 0.22, 0.052, 0.18, matte(pal.wood));
 
-  const rubble = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.1, 0.12), stoneMat);
-  rubble.position.set(0.08, 0.06, 0.16);
-  rubble.rotation.set(0.15, 0.5, 0.2);
-  g.add(rubble);
+  // Razor-thin realistic 1:500 tower crane!
+  addBox(g, 0.028, 0.64, 0.028, 0.2, 0.35, -0.2, craneMat);
+  addBox(g, 0.56, 0.024, 0.024, -0.02, 0.66, -0.2, craneMat);
+  addBox(g, 0.07, 0.045, 0.045, 0.24, 0.66, -0.2, stoneMat); // counterweight
+  // Perimeter site fence bars
+  addBox(g, 0.84, 0.03, 0.01, 0, 0.048, 0.41, ironMat);
+  addBox(g, 0.84, 0.03, 0.01, 0, 0.048, -0.41, ironMat);
+  return g;
+}
 
-  const mossMat = matte(MATERIALS.pineMid);
-  for (const [mx, my, mz, r] of [
-    [-0.18, 0.44, -0.13, 0.075],
-    [-0.08, 0.08, 0.1, 0.08],
-    [0.18, 0.29, -0.12, 0.068],
+function buildOvergrownBlock(tex: ThemeTextureSet): THREE.Group {
+  const g = new THREE.Group();
+  const pal = tex.palette;
+  const stoneMat = texMat(tex.stone, 0.95);
+  addBlockBase(g, tex, true);
+
+  // Weathered low stone foundation outlines of a former city block
+  addBox(g, 0.44, 0.07, 0.04, -0.1, 0.065, -0.22, stoneMat);
+  addBox(g, 0.04, 0.09, 0.34, -0.3, 0.075, -0.05, stoneMat);
+  addBox(g, 0.26, 0.06, 0.04, 0.16, 0.06, 0.18, stoneMat);
+  addBox(g, 0.04, 0.08, 0.22, 0.28, 0.07, 0.08, stoneMat);
+
+  // Wild saplings reclaiming the block
+  for (const [tx, tz, sc] of [
+    [-0.18, -0.1, 0.85],
+    [0.14, -0.18, 0.72],
+    [0.05, 0.12, 0.95],
+    [-0.22, 0.26, 0.78],
+    [0.24, 0.28, 0.68],
   ]) {
-    const m = new THREE.Mesh(new THREE.DodecahedronGeometry(r, 0), mossMat);
-    m.position.set(mx, my, mz);
-    g.add(m);
+    addMicroTree(g, tx, 0.032, tz, sc, pal.treeMid);
   }
   return g;
 }
 
 // ─── Public Factories ─────────────────────────────────────────────────────────
 
-export function createBuildingMesh(type: BuildingTypeId, variant = 0): THREE.Group {
-  const tex = getProceduralTextures();
+export function createBuildingMesh(
+  type: BuildingTypeId,
+  variant = 0,
+  cityStyle: CityStyle = "european"
+): THREE.Group {
+  const tex = getThemeTextures(cityStyle);
   let group: THREE.Group;
+
   switch (type) {
     case "park":
-      group = buildPark(tex);
+      group = buildUrbanArboretum(tex);
       break;
     case "fountain":
-      group = buildFountain(tex);
+      group = buildPorticoSquare(tex);
       break;
     case "gazebo":
-      group = buildGazebo(tex);
+      group = buildTerracedGardens(tex);
       break;
     case "cottage":
-      group = buildCottage(tex);
+      group = buildOldTownQuarter(tex);
       break;
     case "cafe":
-      group = buildCafe(tex);
+      group = buildMarketStreet(tex);
       break;
     case "bookshop":
-      group = buildBookshop(tex);
+      group = buildGardenVillas(tex);
       break;
     case "townhouse":
-      group = buildTownhouse(tex);
+      group = buildCourtyardBlock(tex);
       break;
     case "bakery":
-      group = buildBakery(tex);
+      group = buildCanalQuarter(tex);
       break;
     case "library":
-      group = buildLibrary(tex);
+      group = buildUniversityQuad(tex);
       break;
     case "clocktower":
-      group = buildClocktower(tex);
-      break;
-    case "observatory":
-      group = buildObservatory(tex);
-      break;
-    case "cathedral":
-      group = buildCathedral(tex);
+      group = buildAtelierDistrict(tex);
       break;
     case "spire":
-      group = buildSpire(tex);
+      group = buildFinancialSkyline(tex);
+      break;
+    case "cathedral":
+      group = buildCathedralSquare(tex);
+      break;
+    case "observatory":
+      group = buildObservatoryPark(tex);
       break;
     case "conservatory":
-      group = buildConservatory(tex);
+      group = buildGrandStation(tex);
       break;
     case "scaffold":
-      group = buildScaffold(tex);
+      group = buildExcavationSite(tex);
       break;
     case "ruins":
-      group = buildRuins(tex);
+      group = buildOvergrownBlock(tex);
       break;
   }
 
@@ -1103,9 +1046,13 @@ export function createBuildingMesh(type: BuildingTypeId, variant = 0): THREE.Gro
   return group;
 }
 
-export function createGhostMesh(type: BuildingTypeId, hasSynergy: boolean): THREE.Group {
-  const group = createBuildingMesh(type, 0);
-  const tint = hasSynergy ? 0x62d99b : 0xf4c869;
+export function createGhostMesh(
+  type: BuildingTypeId,
+  hasSynergy: boolean,
+  cityStyle: CityStyle = "european"
+): THREE.Group {
+  const group = createBuildingMesh(type, 0, cityStyle);
+  const tint = hasSynergy ? 0x52c788 : 0xe59c4d;
   group.traverse((child) => {
     if (child instanceof THREE.Mesh) {
       if (child.userData.noShadow) {
@@ -1117,47 +1064,59 @@ export function createGhostMesh(type: BuildingTypeId, hasSynergy: boolean): THRE
       child.material = new THREE.MeshStandardMaterial({
         color: tint,
         emissive: new THREE.Color(tint),
-        emissiveIntensity: 0.35,
+        emissiveIntensity: 0.3,
         transparent: true,
-        opacity: 0.62,
-        roughness: 0.45,
+        opacity: 0.58,
+        roughness: 0.5,
       });
     }
   });
   return group;
 }
 
-export function createConstructionSiteMesh(progress: number): THREE.Group {
-  const tex = getProceduralTextures();
+/** 1:500 live rising urban block construction site during active focus */
+export function createConstructionSiteMesh(
+  progress: number,
+  cityStyle: CityStyle = "european"
+): THREE.Group {
+  const tex = getThemeTextures(cityStyle);
+  const pal = tex.palette;
   const p = Math.max(0.05, Math.min(1, progress));
   const g = new THREE.Group();
 
-  addContactAO(g, tex, 0.9);
-  addBox(g, 0.86, 0.04, 0.86, 0, 0.02, 0, texMat(tex.cobblestone, 0.9));
+  addBlockBase(g, tex, false);
+  const stoneMat = texMat(tex.stone, 0.88);
+  const craneMat = matte(pal.crane, 0.7);
+  const scaffMat = matte(pal.wood, 0.85);
 
-  const wallH = 0.1 + p * 0.56;
-  addBox(g, 0.48, wallH, 0.44, 0, 0.04 + wallH / 2, 0, texMat(tex.ashlarStone, 0.88));
+  // Two rising miniature cores inside the city block
+  const h1 = 0.06 + p * 0.36;
+  const h2 = 0.04 + p * 0.24;
+  addBox(g, 0.34, h1, 0.28, -0.14, 0.032 + h1 / 2, -0.1, stoneMat);
+  addBox(g, 0.24, h2, 0.28, 0.2, 0.032 + h2 / 2, 0.14, stoneMat);
 
-  const scaffH = 0.3 + p * 0.6;
-  const woodMat = texMat(tex.woodPlanks, 0.88);
-  for (const px of [-0.3, 0.3]) {
-    for (const pz of [-0.28, 0.28]) {
-      addBox(g, 0.028, scaffH, 0.028, px, 0.04 + scaffH / 2, pz, woodMat);
-    }
+  // Fine perimeter scaffolding bars
+  const sh = h1 + 0.06;
+  for (const [px, pz] of [[-0.33, -0.26], [0.05, -0.26], [-0.33, 0.06], [0.05, 0.06]]) {
+    addBox(g, 0.012, sh, 0.012, px, 0.032 + sh / 2, pz, scaffMat);
   }
-  addBox(g, 0.64, 0.022, 0.06, 0, 0.04 + scaffH * 0.65, 0.28, woodMat);
-  addBox(g, 0.64, 0.022, 0.06, 0, 0.04 + scaffH * 0.65, -0.28, woodMat);
 
-  const craneH = scaffH + 0.24;
-  addBox(g, 0.032, craneH, 0.032, 0.32, 0.04 + craneH / 2, -0.3, matte(MATERIALS.ochre));
+  // Slender slewing 1:500 tower crane
+  const craneH = 0.42 + p * 0.36;
+  addBox(g, 0.024, craneH, 0.024, 0.24, 0.032 + craneH / 2, -0.22, craneMat);
 
   const jib = new THREE.Group();
-  jib.position.set(0.32, 0.04 + craneH, -0.3);
+  jib.position.set(0.24, 0.032 + craneH, -0.22);
   jib.userData.animType = "crane";
-  addBox(g, 0.48, 0.03, 0.03, -0.19, 0, 0, matte(MATERIALS.ochre));
-  const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.04, 8, 8), makeLanternMat());
-  beacon.position.set(-0.4, -0.04, 0);
+  addBox(g, 0.56, 0.022, 0.022, -0.18, 0, 0, craneMat);
+  addBox(g, 0.07, 0.04, 0.04, 0.08, 0, 0, stoneMat);
+  const beacon = new THREE.Mesh(
+    new THREE.SphereGeometry(0.018, 6, 6),
+    makeLanternMat(pal.lanternGlow)
+  );
+  beacon.position.set(-0.44, -0.02, 0);
   beacon.userData.animType = "beacon";
+  beacon.userData.noShadow = true;
   jib.add(beacon);
   g.add(jib);
 
