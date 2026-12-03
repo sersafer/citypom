@@ -8,7 +8,7 @@
 
 .whisper {
   position: fixed;
-  top: 5.7rem;
+  top: 6.4rem;
   left: 50%;
   transform: translateX(-50%);
   z-index: 15;
@@ -31,7 +31,7 @@
 
 .toast {
   position: fixed;
-  top: 5.7rem;
+  top: 6.4rem;
   left: 50%;
   transform: translateX(-50%);
   z-index: 35;

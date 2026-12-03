@@ -42,6 +42,13 @@ export default function HomePage() {
   const [photoMode, setPhotoMode] = useState(false);
 
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const clearToast = useCallback(() => {
+    setToast(null);
+    if (toastTimerRef.current) {
+      clearTimeout(toastTimerRef.current);
+      toastTimerRef.current = null;
+    }
+  }, []);
   const pushToast = useCallback((msg: string) => {
     setToast(msg);
     if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
@@ -123,7 +130,7 @@ export default function HomePage() {
           const bName = getLocalizedBuilding(result.building.type, locale).displayName;
           const bonusText =
             result.synergyNames.length > 0
-              ? ` // +${result.synergyNames.length} ${t.synergyBadge}`
+              ? ` · +${result.synergyNames.length} ${t.synergyBadge}`
               : "";
           pushToast(`${t.toastRaised(bName)}${bonusText}`);
           setSelectedPlot(null);
@@ -135,6 +142,7 @@ export default function HomePage() {
       const existing = state.grid.cells[cellKey(pos.row, pos.col)];
       if (existing) {
         soundEngine.playClick();
+        clearToast();
         setSelectedPlot(pos);
         return;
       }
@@ -145,10 +153,11 @@ export default function HomePage() {
         setSelectedPlot(null);
         pushToast(`${t.plotPrefix} ${pos.row + 1},${pos.col + 1}`);
       } else {
+        clearToast();
         setSelectedPlot(null);
       }
     },
-    [app, locale, photoMode, pushToast, state.grid.cells, state.pendingDraft, state.timer.status, t]
+    [app, clearToast, locale, photoMode, pushToast, state.grid.cells, state.pendingDraft, state.timer.status, t]
   );
 
   const handleExpandIsland = useCallback(
