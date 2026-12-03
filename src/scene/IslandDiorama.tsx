@@ -11,7 +11,6 @@ import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import {
   Building,
   CameraLens,
-  CityStyle,
   GridState,
   PendingDraft,
   Position,
@@ -19,8 +18,8 @@ import {
 } from "@/lib/types";
 import { isRuinType } from "@/lib/buildings";
 import { cellKey, evaluateSynergiesAt, hasRoadConnection } from "@/lib/gameLogic";
-import { LIGHTING_MOODS } from "./palette";
-import { getThemeTextures } from "./textures";
+import { EUROPEAN_PALETTE, LIGHTING_MOODS } from "./palette";
+import { getEuropeanTextures } from "./textures";
 import {
   addMicroLamp,
   addMicroPine,
@@ -38,7 +37,6 @@ export interface IslandDioramaHandle {
 
 interface Props {
   grid: GridState;
-  cityStyle: CityStyle;
   timeOfDay: TimeOfDay;
   cameraLens: CameraLens;
   pendingDraft: PendingDraft | null;
@@ -92,7 +90,6 @@ function getCameraFraming(size: number) {
 export const IslandDiorama = forwardRef<IslandDioramaHandle, Props>(function IslandDiorama(
   {
     grid,
-    cityStyle,
     timeOfDay,
     cameraLens,
     pendingDraft,
@@ -109,7 +106,6 @@ export const IslandDiorama = forwardRef<IslandDioramaHandle, Props>(function Isl
 
   const propsRef = useRef({
     grid,
-    cityStyle,
     timeOfDay,
     cameraLens,
     pendingDraft,
@@ -122,7 +118,6 @@ export const IslandDiorama = forwardRef<IslandDioramaHandle, Props>(function Isl
   });
   propsRef.current = {
     grid,
-    cityStyle,
     timeOfDay,
     cameraLens,
     pendingDraft,
@@ -157,7 +152,7 @@ export const IslandDiorama = forwardRef<IslandDioramaHandle, Props>(function Isl
     fillLight: THREE.DirectionalLight;
     nightGlowLight: THREE.PointLight;
     tileMeshes: Map<string, THREE.Mesh>;
-    buildingMeshes: Map<string, { id: string; style: CityStyle; group: THREE.Group }>;
+    buildingMeshes: Map<string, { id: string; group: THREE.Group }>;
     trafficAgents: TrafficAgent[];
     hoveredKey: string | null;
     ghostGroup: THREE.Group | null;
@@ -169,7 +164,6 @@ export const IslandDiorama = forwardRef<IslandDioramaHandle, Props>(function Isl
     dropAnims: DropAnim[];
     dustGroup: THREE.Group;
     builtSize: number;
-    builtTerrainStyle: CityStyle | null;
   } | null>(null);
 
   const spawnDustBurst = (x: number, z: number, color = 0xf0e9dc) => {
@@ -300,7 +294,6 @@ export const IslandDiorama = forwardRef<IslandDioramaHandle, Props>(function Isl
     controls.rotateSpeed = 0.72;
     controls.zoomSpeed = 0.85;
 
-    // Lights
     const mood = LIGHTING_MOODS[propsRef.current.timeOfDay];
     const hemiLight = new THREE.HemisphereLight(mood.hemiSky, mood.hemiGround, mood.hemiIntensity);
     scene.add(hemiLight);
@@ -327,7 +320,6 @@ export const IslandDiorama = forwardRef<IslandDioramaHandle, Props>(function Isl
     nightGlowLight.position.set(0, 1.4, 0);
     scene.add(nightGlowLight);
 
-    // Hierarchy
     const islandRoot = new THREE.Group();
     scene.add(islandRoot);
 
@@ -352,7 +344,7 @@ export const IslandDiorama = forwardRef<IslandDioramaHandle, Props>(function Isl
     selectionRing.visible = false;
     overlayGroup.add(selectionRing);
 
-    // Soft atmospheric clouds drifting quietly below & around the sky island
+    // Atmospheric drifting clouds
     const cloudsGroup = new THREE.Group();
     const cloudMat = new THREE.MeshStandardMaterial({
       color: mood.cloudColor,
@@ -385,7 +377,7 @@ export const IslandDiorama = forwardRef<IslandDioramaHandle, Props>(function Isl
     }
     scene.add(cloudsGroup);
 
-    // Subtle high-altitude birds circling gently in daylight
+    // Subtle circling birds in daytime
     const birdsGroup = new THREE.Group();
     const birdMat = new THREE.MeshBasicMaterial({ color: 0x3b3530, side: THREE.DoubleSide });
     for (let i = 0; i < 4; i++) {
@@ -411,12 +403,12 @@ export const IslandDiorama = forwardRef<IslandDioramaHandle, Props>(function Isl
     birdsGroup.visible = !mood.showStars;
     scene.add(birdsGroup);
 
-    // Subtle glowing fireflies over parks at night
+    // Warm night fireflies
     const firefliesGroup = new THREE.Group();
     const fireflyMat = new THREE.MeshBasicMaterial({
       color: 0xffe49c,
       transparent: true,
-      opacity: 0.85,
+      opacity: 0.88,
     });
     for (let i = 0; i < 14; i++) {
       const fly = new THREE.Mesh(new THREE.SphereGeometry(0.016, 6, 6), fireflyMat);
@@ -434,7 +426,7 @@ export const IslandDiorama = forwardRef<IslandDioramaHandle, Props>(function Isl
     islandRoot.add(firefliesGroup);
 
     // Crisp night starfield
-    const starCount = 300;
+    const starCount = 360;
     const starPositions = new Float32Array(starCount * 3);
     for (let i = 0; i < starCount; i++) {
       const theta = Math.random() * Math.PI * 2;
@@ -449,11 +441,11 @@ export const IslandDiorama = forwardRef<IslandDioramaHandle, Props>(function Isl
     const starsPoints = new THREE.Points(
       starGeo,
       new THREE.PointsMaterial({
-        color: 0xfff3d4,
-        size: 0.22,
+        color: 0xfff5dc,
+        size: 1.8,
         sizeAttenuation: false,
         transparent: true,
-        opacity: mood.showStars ? 0.85 : 0,
+        opacity: mood.showStars ? 0.92 : 0,
       })
     );
     scene.add(starsPoints);
@@ -493,7 +485,6 @@ export const IslandDiorama = forwardRef<IslandDioramaHandle, Props>(function Isl
       dropAnims: [],
       dustGroup,
       builtSize: 0,
-      builtTerrainStyle: null,
     };
 
     // ─── Raycasting & Pointer Interactions ───────────────────────────────────
@@ -528,7 +519,7 @@ export const IslandDiorama = forwardRef<IslandDioramaHandle, Props>(function Isl
         eng.ghostRing = null;
       }
 
-      const { pendingDraft: draft, grid: g, cityStyle: st } = propsRef.current;
+      const { pendingDraft: draft, grid: g } = propsRef.current;
       if (!pos || !draft) return;
 
       const key = cellKey(pos.row, pos.col);
@@ -541,7 +532,7 @@ export const IslandDiorama = forwardRef<IslandDioramaHandle, Props>(function Isl
       const hasSynergy = synergies.length > 0;
       const [wx, wz] = tileWorldPos(pos.row, pos.col, g.size);
 
-      const ghost = createGhostMesh(draft.selectedType, hasSynergy, st);
+      const ghost = createGhostMesh(draft.selectedType, hasSynergy);
       ghost.position.set(wx, 0.03, wz);
       eng.overlayGroup.add(ghost);
       eng.ghostGroup = ghost;
@@ -605,6 +596,8 @@ export const IslandDiorama = forwardRef<IslandDioramaHandle, Props>(function Isl
     // ─── Animation Loop ──────────────────────────────────────────────────────
     let rafId = 0;
     const clock = new THREE.Clock();
+    const tmpPoint = new THREE.Vector3();
+    const tmpTangent = new THREE.Vector3();
 
     const animate = () => {
       rafId = requestAnimationFrame(animate);
@@ -615,7 +608,6 @@ export const IslandDiorama = forwardRef<IslandDioramaHandle, Props>(function Isl
 
       eng.controls.update();
 
-      // Subtle architectural floating suspension
       islandRoot.position.y = Math.sin(elapsed * 0.55) * 0.032;
 
       // Drifting clouds
@@ -628,7 +620,7 @@ export const IslandDiorama = forwardRef<IslandDioramaHandle, Props>(function Isl
         child.position.z = Math.sin(nextAngle) * r;
       }
 
-      // Gliding birds
+      // Gliding daytime birds
       if (birdsGroup.visible) {
         for (const bird of birdsGroup.children) {
           const d = bird.userData;
@@ -657,7 +649,7 @@ export const IslandDiorama = forwardRef<IslandDioramaHandle, Props>(function Isl
         }
       }
 
-      // Micro-traffic beads gliding calmly down connected urban avenues!
+      // Outer avenue micro-traffic
       for (const agent of eng.trafficAgents) {
         agent.t = (agent.t + agent.speed * dt) % 1;
         const ping = agent.t < 0.5 ? agent.t * 2 : (1 - agent.t) * 2;
@@ -665,11 +657,32 @@ export const IslandDiorama = forwardRef<IslandDioramaHandle, Props>(function Isl
         agent.mesh.position.z = agent.az + (agent.bz - agent.az) * ping;
       }
 
-      // Micro-animations inside neighborhoods (fountain jets, chimney smoke, beacons, trees)
+      // Internal neighborhood animations: curved road traffic, trams, roundabouts, fountains, smoke, trees!
       eng.buildingsGroup.traverse((obj) => {
         const anim = obj.userData.animType as string | undefined;
         if (!anim) return;
-        if (anim === "water") {
+
+        if (anim === "curveAgent") {
+          const curve = obj.userData.curve as THREE.CatmullRomCurve3;
+          const speed = (obj.userData.speed as number) || 0.08;
+          const phase = (obj.userData.phase as number) || 0;
+          const yOff = (obj.userData.yOffset as number) || 0.048;
+          const raw = (elapsed * speed + phase) % 1;
+          const u = raw < 0.5 ? raw * 2 : (1 - raw) * 2;
+          const uFinal = obj.userData.reverse ? 1 - u : u;
+          curve.getPoint(uFinal, tmpPoint);
+          curve.getTangent(uFinal, tmpTangent);
+          obj.position.set(tmpPoint.x, yOff, tmpPoint.z);
+          obj.rotation.y = Math.atan2(tmpTangent.x, tmpTangent.z);
+        } else if (anim === "orbitAgent") {
+          const r = (obj.userData.orbitR as number) || 0.24;
+          const speed = (obj.userData.speed as number) || 0.6;
+          const phase = (obj.userData.phase as number) || 0;
+          const yOff = (obj.userData.yOffset as number) || 0.048;
+          const a = elapsed * speed + phase;
+          obj.position.set(Math.cos(a) * r, yOff, Math.sin(a) * r);
+          obj.rotation.y = -a;
+        } else if (anim === "water") {
           obj.scale.y = 0.88 + Math.sin(elapsed * 6.5) * 0.14;
         } else if (anim === "sway") {
           const phase = (obj.userData.phase as number) || 0;
@@ -789,18 +802,16 @@ export const IslandDiorama = forwardRef<IslandDioramaHandle, Props>(function Isl
     eng.controls.update();
   }, [cameraLens, grid.size]);
 
-  // ─── Rebuild Refined Floating Island whenever grid.size or cityStyle changes ─
+  // ─── Rebuild Refined Floating Island whenever grid.size changes ────────────
   useEffect(() => {
     const eng = engineRef.current;
     if (!eng) return;
     const size = grid.size;
-    if (eng.builtSize === size && eng.builtTerrainStyle === cityStyle) return;
-    const sizeChanged = eng.builtSize !== size;
+    if (eng.builtSize === size) return;
     eng.builtSize = size;
-    eng.builtTerrainStyle = cityStyle;
 
-    const tex = getThemeTextures(cityStyle);
-    const pal = tex.palette;
+    const tex = getEuropeanTextures();
+    const pal = EUROPEAN_PALETTE;
     eng.terrainGroup.clear();
     eng.tilesGroup.clear();
     eng.tileMeshes.clear();
@@ -809,7 +820,6 @@ export const IslandDiorama = forwardRef<IslandDioramaHandle, Props>(function Isl
     const span = innerSpan + 0.62;
     const halfS = span / 2;
 
-    // 1. Continuous architectural meadow plateau
     const meadowTop = new THREE.Mesh(
       new THREE.BoxGeometry(span, 0.2, span),
       new THREE.MeshStandardMaterial({ map: tex.meadow, roughness: 0.92 })
@@ -819,7 +829,6 @@ export const IslandDiorama = forwardRef<IslandDioramaHandle, Props>(function Isl
     meadowTop.castShadow = true;
     eng.terrainGroup.add(meadowTop);
 
-    // 2. Clean dressed-stone retaining cornice around the floating slab
     const stoneMat = new THREE.MeshStandardMaterial({ map: tex.stone, roughness: 0.88 });
     const rimT = 0.08;
     const northRim = new THREE.Mesh(new THREE.BoxGeometry(span + 0.05, 0.13, rimT), stoneMat);
@@ -836,7 +845,6 @@ export const IslandDiorama = forwardRef<IslandDioramaHandle, Props>(function Isl
     eastRim.position.x = halfS;
     eng.terrainGroup.add(northRim, southRim, westRim, eastRim);
 
-    // 3. Clean Architectural Floating Cliff Underside (refined stepped pyramid strata, flush with slab!)
     const cliffMat = new THREE.MeshStandardMaterial({
       map: tex.cliff,
       roughness: 0.94,
@@ -873,7 +881,6 @@ export const IslandDiorama = forwardRef<IslandDioramaHandle, Props>(function Isl
     tipStratum.position.y = -1.93;
     eng.terrainGroup.add(tipStratum);
 
-    // Subtle miniature perimeter trees tucked neatly in outer corners (true 1:500 scale!)
     const edge = halfS - 0.14;
     addMicroPine(eng.terrainGroup, -edge, 0.01, -edge, 1.05, pal.treeDark);
     addMicroTree(eng.terrainGroup, -edge + 0.16, 0.01, -edge + 0.02, 0.88, pal.treeMid);
@@ -881,7 +888,6 @@ export const IslandDiorama = forwardRef<IslandDioramaHandle, Props>(function Isl
     addMicroPine(eng.terrainGroup, -edge, 0.01, edge, 0.95, pal.treeDark);
     addMicroTree(eng.terrainGroup, edge, 0.01, edge, 0.9, pal.treeLight);
 
-    // Subtle urban survey block lines + invisible raycast hitboxes
     const surveyMat = new THREE.LineBasicMaterial({
       color: 0xf4efe3,
       transparent: true,
@@ -914,54 +920,49 @@ export const IslandDiorama = forwardRef<IslandDioramaHandle, Props>(function Isl
       }
     }
 
-    if (sizeChanged) {
-      const { dist, orthoHalf, targetY } = getCameraFraming(size);
-      const pos = new THREE.Vector3(dist * 0.78, dist * 0.62, dist * 0.78);
-      eng.perspCam.position.copy(pos);
-      eng.orthoCam.position.copy(pos);
-      const asp =
-        eng.renderer.domElement.clientWidth / (eng.renderer.domElement.clientHeight || 1);
-      eng.orthoCam.left = -orthoHalf * asp;
-      eng.orthoCam.right = orthoHalf * asp;
-      eng.orthoCam.top = orthoHalf;
-      eng.orthoCam.bottom = -orthoHalf;
-      eng.orthoCam.zoom = 1;
-      eng.orthoCam.updateProjectionMatrix();
-      eng.controls.target.set(0, targetY, 0);
-      eng.controls.update();
-    }
-  }, [grid.size, cityStyle]);
+    const { dist, orthoHalf, targetY } = getCameraFraming(size);
+    const pos = new THREE.Vector3(dist * 0.78, dist * 0.62, dist * 0.78);
+    eng.perspCam.position.copy(pos);
+    eng.orthoCam.position.copy(pos);
+    const asp =
+      eng.renderer.domElement.clientWidth / (eng.renderer.domElement.clientHeight || 1);
+    eng.orthoCam.left = -orthoHalf * asp;
+    eng.orthoCam.right = orthoHalf * asp;
+    eng.orthoCam.top = orthoHalf;
+    eng.orthoCam.bottom = -orthoHalf;
+    eng.orthoCam.zoom = 1;
+    eng.orthoCam.updateProjectionMatrix();
+    eng.controls.target.set(0, targetY, 0);
+    eng.controls.update();
+  }, [grid.size]);
 
-  // ─── Sync 1:500 Neighborhoods, Avenue Network & Micro-Traffic ──────────────
+  // ─── Sync 30 European Neighborhoods, Outer Avenues & Traffic ───────────────
   useEffect(() => {
     const eng = engineRef.current;
     if (!eng) return;
 
-    const tex = getThemeTextures(cityStyle);
-    const pal = tex.palette;
+    const tex = getEuropeanTextures();
     const mood = LIGHTING_MOODS[timeOfDay];
     const desiredKeys = new Set(Object.keys(grid.cells));
 
-    // Remove deleted, replaced, or style-changed blocks
     for (const [key, entry] of eng.buildingMeshes.entries()) {
       const current: Building | undefined = grid.cells[key];
-      if (!current || current.id !== entry.id || entry.style !== cityStyle) {
+      if (!current || current.id !== entry.id) {
         eng.buildingsGroup.remove(entry.group);
         eng.buildingMeshes.delete(key);
       }
     }
 
-    // Add blocks
     for (const key of desiredKeys) {
       const b = grid.cells[key];
       if (eng.buildingMeshes.has(key)) continue;
 
-      const mesh = createBuildingMesh(b.type, b.variant, cityStyle);
+      const mesh = createBuildingMesh(b.type, b.variant);
       const [wx, wz] = tileWorldPos(b.position.row, b.position.col, grid.size);
       mesh.position.set(wx, 0, wz);
       syncWindowEmissive(mesh, mood.windowEmissiveIntensity, mood.lanternEmissiveIntensity);
       eng.buildingsGroup.add(mesh);
-      eng.buildingMeshes.set(key, { id: b.id, style: cityStyle, group: mesh });
+      eng.buildingMeshes.set(key, { id: b.id, group: mesh });
 
       if (Date.now() - b.placedAt < 2500) {
         eng.dropAnims.push({ group: mesh, age: 0, duration: 0.45 });
@@ -969,22 +970,22 @@ export const IslandDiorama = forwardRef<IslandDioramaHandle, Props>(function Isl
       }
     }
 
-    // Rebuild Automatic Urban Avenue Network & Micro-Traffic Streams!
+    // Outer connecting avenues + micro-traffic
     eng.roadsGroup.clear();
     eng.trafficGroup.clear();
     eng.trafficAgents = [];
 
     const roadMat = new THREE.MeshStandardMaterial({ map: tex.avenue, roughness: 0.92 });
-    const trafficMatWarm = new THREE.MeshBasicMaterial({ color: 0xffe49e });
-    const trafficMatTail = new THREE.MeshBasicMaterial({ color: 0xe36b4b });
+    const trafficMatWarm = new THREE.MeshBasicMaterial({ color: 0xffe9aa });
+    const trafficMatTail = new THREE.MeshBasicMaterial({ color: 0xe87150 });
 
     const addTrafficLine = (ax: number, az: number, bx: number, bz: number, count: number) => {
       for (let i = 0; i < count; i++) {
         const dot = new THREE.Mesh(
-          new THREE.BoxGeometry(0.024, 0.012, 0.014),
+          new THREE.BoxGeometry(0.028, 0.014, 0.018),
           i % 2 === 0 ? trafficMatWarm : trafficMatTail
         );
-        dot.position.set(ax, 0.024, az);
+        dot.position.set(ax, 0.025, az);
         eng.trafficGroup.add(dot);
         eng.trafficAgents.push({
           mesh: dot,
@@ -1002,7 +1003,6 @@ export const IslandDiorama = forwardRef<IslandDioramaHandle, Props>(function Isl
       if (isRuinType(b.type)) continue;
       const [wx, wz] = tileWorldPos(b.position.row, b.position.col, grid.size);
 
-      // East-West avenue corridor between adjacent blocks (North/South running street!)
       if (hasRoadConnection(grid, b.position, { row: 0, col: 1 })) {
         const ax = wx + TILE_PITCH / 2;
         const street = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.014, TILE_PITCH), roadMat);
@@ -1010,13 +1010,11 @@ export const IslandDiorama = forwardRef<IslandDioramaHandle, Props>(function Isl
         street.receiveShadow = true;
         eng.roadsGroup.add(street);
 
-        // Street lamp & avenue tree along the boulevard
-        addMicroLamp(eng.roadsGroup, ax - 0.075, 0.014, wz - 0.26, pal.iron, pal.lanternGlow);
-        addMicroLamp(eng.roadsGroup, ax + 0.075, 0.014, wz + 0.26, pal.iron, pal.lanternGlow);
+        addMicroLamp(eng.roadsGroup, ax - 0.075, 0.014, wz - 0.26);
+        addMicroLamp(eng.roadsGroup, ax + 0.075, 0.014, wz + 0.26);
         addTrafficLine(ax - 0.022, wz - 0.48, ax - 0.022, wz + 0.48, 2);
       }
 
-      // North-South avenue corridor between vertically adjacent blocks (East/West running street!)
       if (hasRoadConnection(grid, b.position, { row: 1, col: 0 })) {
         const az = wz + TILE_PITCH / 2;
         const street = new THREE.Mesh(new THREE.BoxGeometry(TILE_PITCH, 0.014, 0.16), roadMat);
@@ -1024,8 +1022,8 @@ export const IslandDiorama = forwardRef<IslandDioramaHandle, Props>(function Isl
         street.receiveShadow = true;
         eng.roadsGroup.add(street);
 
-        addMicroLamp(eng.roadsGroup, wx - 0.26, 0.014, az - 0.075, pal.iron, pal.lanternGlow);
-        addMicroLamp(eng.roadsGroup, wx + 0.26, 0.014, az + 0.075, pal.iron, pal.lanternGlow);
+        addMicroLamp(eng.roadsGroup, wx - 0.26, 0.014, az - 0.075);
+        addMicroLamp(eng.roadsGroup, wx + 0.26, 0.014, az + 0.075);
         addTrafficLine(wx - 0.48, az + 0.022, wx + 0.48, az + 0.022, 2);
       }
     }
@@ -1042,7 +1040,7 @@ export const IslandDiorama = forwardRef<IslandDioramaHandle, Props>(function Isl
         eng.ghostRing = null;
       }
     }
-  }, [grid, cityStyle, pendingDraft, timeOfDay]);
+  }, [grid, pendingDraft, timeOfDay]);
 
   // ─── Sync Live Construction Site ───────────────────────────────────────────
   useEffect(() => {
@@ -1072,7 +1070,7 @@ export const IslandDiorama = forwardRef<IslandDioramaHandle, Props>(function Isl
 
     if (eng.constructionGroup) eng.overlayGroup.remove(eng.constructionGroup);
 
-    const mesh = createConstructionSiteMesh(constructionProgress, cityStyle);
+    const mesh = createConstructionSiteMesh(constructionProgress);
     const [wx, wz] = tileWorldPos(constructionSite.row, constructionSite.col, grid.size);
     mesh.position.set(wx, 0, wz);
     const mood = LIGHTING_MOODS[timeOfDay];
@@ -1080,7 +1078,7 @@ export const IslandDiorama = forwardRef<IslandDioramaHandle, Props>(function Isl
     eng.overlayGroup.add(mesh);
     eng.constructionGroup = mesh;
     eng.lastConstructionBucket = bucket;
-  }, [constructionSite, constructionProgress, isTimerRunning, grid, cityStyle, timeOfDay]);
+  }, [constructionSite, constructionProgress, isTimerRunning, grid, timeOfDay]);
 
   // ─── Sync Selected Plot Outline ────────────────────────────────────────────
   useEffect(() => {
@@ -1097,7 +1095,7 @@ export const IslandDiorama = forwardRef<IslandDioramaHandle, Props>(function Isl
     eng.selectionRing.visible = true;
   }, [selectedPlot, constructionSite, isTimerRunning, pendingDraft, grid.size]);
 
-  // ─── Sync Time-of-Day Lighting, Stars, Birds & Fireflies ───────────────────
+  // ─── Sync Time-of-Day Lighting ─────────────────────────────────────────────
   useEffect(() => {
     const eng = engineRef.current;
     if (!eng) return;
@@ -1126,7 +1124,7 @@ export const IslandDiorama = forwardRef<IslandDioramaHandle, Props>(function Isl
     });
 
     if (eng.starsPoints.material instanceof THREE.PointsMaterial) {
-      eng.starsPoints.material.opacity = mood.showStars ? 0.85 : 0;
+      eng.starsPoints.material.opacity = mood.showStars ? 0.92 : 0;
     }
 
     syncWindowEmissive(
@@ -1148,7 +1146,7 @@ export const IslandDiorama = forwardRef<IslandDioramaHandle, Props>(function Isl
     }
   }, [timeOfDay]);
 
-  // ─── Re-sync ghost when player switches blueprint or style ─────────────────
+  // ─── Re-sync ghost when player switches blueprint ──────────────────────────
   useEffect(() => {
     const eng = engineRef.current;
     if (!eng || !eng.hoveredKey || !pendingDraft) return;
@@ -1161,12 +1159,12 @@ export const IslandDiorama = forwardRef<IslandDioramaHandle, Props>(function Isl
 
     if (eng.ghostGroup) eng.overlayGroup.remove(eng.ghostGroup);
     const synergies = evaluateSynergiesAt(grid, pos, pendingDraft.selectedType, isRestore);
-    const ghost = createGhostMesh(pendingDraft.selectedType, synergies.length > 0, cityStyle);
+    const ghost = createGhostMesh(pendingDraft.selectedType, synergies.length > 0);
     const [wx, wz] = tileWorldPos(pos.row, pos.col, grid.size);
     ghost.position.set(wx, 0.055, wz);
     eng.overlayGroup.add(ghost);
     eng.ghostGroup = ghost;
-  }, [pendingDraft?.selectedType, pendingDraft, grid, cityStyle]);
+  }, [pendingDraft?.selectedType, pendingDraft, grid]);
 
   const mood = LIGHTING_MOODS[timeOfDay];
 
@@ -1182,7 +1180,7 @@ export const IslandDiorama = forwardRef<IslandDioramaHandle, Props>(function Isl
         transition: "background 0.8s ease",
         touchAction: "none",
       }}
-      aria-label="Interactive 3D 1:500 floating city diorama"
+      aria-label="Interactive 3D 1:500 European floating city diorama"
     />
   );
 });
