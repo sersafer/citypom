@@ -218,38 +218,40 @@ export default function HomePage() {
       )}
 
       {/* Tactile Focus Timer Instrument */}
-      <TimerInstrument
-        timer={state.timer}
-        demoMode={state.preferences.demoMode}
-        lastCompletedTier={app.lastCompletedTier}
-        hasPendingDraft={state.pendingDraft !== null}
-        onStart={() => {
-          soundEngine.playStart();
-          app.startFocus();
-        }}
-        onPause={() => {
-          soundEngine.playClick();
-          app.pause();
-        }}
-        onResume={() => {
-          soundEngine.playStart();
-          app.resume();
-        }}
-        onCancel={app.cancel}
-        onReset={() => {
-          soundEngine.playClick();
-          app.resetTimer();
-        }}
-        onStartRest={() => {
-          soundEngine.playStart();
-          app.startRest();
-        }}
-        onSetTarget={(ms) => {
-          soundEngine.playClick();
-          app.setTargetDuration(ms);
-        }}
-        onSetIntent={app.setIntent}
-      />
+      {!showPostcardModal && (
+        <TimerInstrument
+          timer={state.timer}
+          demoMode={state.preferences.demoMode}
+          lastCompletedTier={app.lastCompletedTier}
+          hasPendingDraft={state.pendingDraft !== null}
+          onStart={() => {
+            soundEngine.playStart();
+            app.startFocus();
+          }}
+          onPause={() => {
+            soundEngine.playClick();
+            app.pause();
+          }}
+          onResume={() => {
+            soundEngine.playStart();
+            app.resume();
+          }}
+          onCancel={app.cancel}
+          onReset={() => {
+            soundEngine.playClick();
+            app.resetTimer();
+          }}
+          onStartRest={() => {
+            soundEngine.playStart();
+            app.startRest();
+          }}
+          onSetTarget={(ms) => {
+            soundEngine.playClick();
+            app.setTargetDuration(ms);
+          }}
+          onSetIntent={app.setIntent}
+        />
+      )}
 
       {/* Dorfromantik-style Blueprint Draft Dock */}
       {state.pendingDraft && (

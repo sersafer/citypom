@@ -116,6 +116,8 @@ export function BlueprintDock({
                 key={opt.type}
                 className={`${styles.card} ${selected ? styles.cardSelected : ""}`}
                 onClick={() => onSelectBlueprint(opt.type)}
+                aria-label={`${def.name}: ${def.tagline}`}
+                aria-pressed={selected}
               >
                 <div className={styles.cardTop}>
                   <span

@@ -178,9 +178,9 @@ export const IslandDiorama = forwardRef<IslandDioramaHandle, Props>(function Isl
       const eng = engineRef.current;
       if (!eng) return;
       const s = propsRef.current.grid.size;
-      const dist = s === 3 ? 6.4 : s === 5 ? 9.2 : 12.0;
-      eng.camera.position.set(dist * 0.78, dist * 0.72, dist * 0.78);
-      eng.controls.target.set(0, 0.25, 0);
+      const dist = s === 3 ? 8.4 : s === 5 ? 12.2 : 15.6;
+      eng.camera.position.set(dist * 0.76, dist * 0.62, dist * 0.76);
+      eng.controls.target.set(0, -0.5, 0);
       eng.controls.update();
     },
   }));
@@ -208,17 +208,17 @@ export const IslandDiorama = forwardRef<IslandDioramaHandle, Props>(function Isl
 
     const scene = new THREE.Scene();
 
-    const camera = new THREE.PerspectiveCamera(36, width / height, 0.1, 120);
+    const camera = new THREE.PerspectiveCamera(35, width / height, 0.1, 140);
     const initSize = propsRef.current.grid.size;
-    const initDist = initSize === 3 ? 6.4 : initSize === 5 ? 9.2 : 12.0;
-    camera.position.set(initDist * 0.78, initDist * 0.72, initDist * 0.78);
+    const initDist = initSize === 3 ? 8.4 : initSize === 5 ? 12.2 : 15.6;
+    camera.position.set(initDist * 0.76, initDist * 0.62, initDist * 0.76);
 
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
     controls.dampingFactor = 0.06;
-    controls.target.set(0, 0.25, 0);
-    controls.minDistance = 4.2;
-    controls.maxDistance = 18;
+    controls.target.set(0, -0.5, 0);
+    controls.minDistance = 4.8;
+    controls.maxDistance = 21;
     controls.minPolarAngle = 0.35;
     controls.maxPolarAngle = Math.PI / 2 - 0.08;
     controls.enablePan = false;
@@ -309,14 +309,15 @@ export const IslandDiorama = forwardRef<IslandDioramaHandle, Props>(function Isl
     }
     scene.add(cloudsGroup);
 
-    // Starfield (shown during night mode!)
-    const starPositions = new Float32Array(220 * 3);
-    for (let i = 0; i < 220; i++) {
+    // Starfield across full background sphere (visible from elevated camera angle in Night mode!)
+    const starCount = 340;
+    const starPositions = new Float32Array(starCount * 3);
+    for (let i = 0; i < starCount; i++) {
       const theta = Math.random() * Math.PI * 2;
       const phi = Math.acos(2 * Math.random() - 1);
-      const r = 28 + Math.random() * 14;
+      const r = 24 + Math.random() * 14;
       starPositions[i * 3] = r * Math.sin(phi) * Math.cos(theta);
-      starPositions[i * 3 + 1] = Math.abs(r * Math.cos(phi)) + 2;
+      starPositions[i * 3 + 1] = r * Math.cos(phi);
       starPositions[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta);
     }
     const starGeo = new THREE.BufferGeometry();
@@ -324,10 +325,11 @@ export const IslandDiorama = forwardRef<IslandDioramaHandle, Props>(function Isl
     const starsPoints = new THREE.Points(
       starGeo,
       new THREE.PointsMaterial({
-        color: 0xfff5d8,
-        size: 0.16,
+        color: 0xfff3d4,
+        size: 0.28,
+        sizeAttenuation: true,
         transparent: true,
-        opacity: mood.showStars ? 0.88 : 0,
+        opacity: mood.showStars ? 0.92 : 0,
       })
     );
     scene.add(starsPoints);
@@ -644,7 +646,7 @@ export const IslandDiorama = forwardRef<IslandDioramaHandle, Props>(function Isl
 
     // 2. Sculpted multi-layered floating cliff underside (Monument Valley / Sky Island)
     const soilLayer = new THREE.Mesh(
-      new THREE.CylinderGeometry(span * 0.68, span * 0.56, 0.42, 4),
+      new THREE.CylinderGeometry(span * 0.705, span * 0.6, 0.48, 4),
       new THREE.MeshStandardMaterial({
         color: MATERIALS.soilRim,
         roughness: 0.92,
@@ -652,12 +654,12 @@ export const IslandDiorama = forwardRef<IslandDioramaHandle, Props>(function Isl
       })
     );
     soilLayer.rotation.y = Math.PI / 4;
-    soilLayer.position.y = -0.46;
+    soilLayer.position.y = -0.42;
     soilLayer.castShadow = true;
     eng.terrainGroup.add(soilLayer);
 
     const cliffUpper = new THREE.Mesh(
-      new THREE.CylinderGeometry(span * 0.56, span * 0.34, 0.95, 4),
+      new THREE.CylinderGeometry(span * 0.6, span * 0.36, 1.05, 4),
       new THREE.MeshStandardMaterial({
         color: MATERIALS.cliffWarm,
         roughness: 0.94,
@@ -721,10 +723,10 @@ export const IslandDiorama = forwardRef<IslandDioramaHandle, Props>(function Isl
       }
     }
 
-    // Smoothly pull camera out to frame the new island size
-    const dist = size === 3 ? 6.4 : size === 5 ? 9.2 : 12.0;
-    eng.camera.position.set(dist * 0.78, dist * 0.72, dist * 0.78);
-    eng.controls.target.set(0, 0.25, 0);
+    // Smoothly pull camera out to frame the new island size & floating cliffs above the HUD
+    const dist = size === 3 ? 8.4 : size === 5 ? 12.2 : 15.6;
+    eng.camera.position.set(dist * 0.76, dist * 0.62, dist * 0.76);
+    eng.controls.target.set(0, -0.5, 0);
     eng.controls.update();
   }, [grid.size]);
 

@@ -146,7 +146,7 @@ export function PostcardStudioModal({
       ctx.fillText(subline, frameX, textY + 34);
 
       // Right-aligned stamp mark & date
-      const dateStr = new Date().toLocaleDateString(undefined, {
+      const dateStr = new Date().toLocaleDateString("en-US", {
         month: "short",
         day: "numeric",
         year: "numeric",
