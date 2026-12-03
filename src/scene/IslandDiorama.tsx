@@ -71,9 +71,9 @@ interface DropAnim {
 
 function getCameraFraming(size: number) {
   return {
-    dist: size === 3 ? 7.8 : size === 5 ? 11.4 : 14.8,
-    orthoHalf: size === 3 ? 3.35 : size === 5 ? 4.95 : 6.45,
-    targetY: -0.35,
+    dist: size === 3 ? 8.2 : size === 5 ? 12.0 : 15.6,
+    orthoHalf: size === 3 ? 3.65 : size === 5 ? 5.4 : 7.0,
+    targetY: -0.45,
   };
 }
 
@@ -649,8 +649,8 @@ export const IslandDiorama = forwardRef<IslandDioramaHandle, Props>(function Isl
       for (const mist of waterfallMistGroup.children) {
         const idx = (mist.userData.mistIdx as number) || 0;
         const cyc = (elapsed * 0.9 + idx * 0.25) % 1;
-        mist.position.y = -0.3 - cyc * 1.65;
-        const sc = 0.55 + Math.sin(cyc * Math.PI) * 0.75;
+        mist.position.y = -0.22 - cyc * 1.25;
+        const sc = 0.55 + Math.sin(cyc * Math.PI) * 0.72;
         mist.scale.setScalar(sc);
       }
 
@@ -838,34 +838,35 @@ export const IslandDiorama = forwardRef<IslandDioramaHandle, Props>(function Isl
     eastRim.position.x = halfS;
     eng.terrainGroup.add(northRim, southRim, westRim, eastRim);
 
-    // 3. Sculpted stratified floating island cliff underside
+    // 3. Sculpted stratified floating island cliff underside (flush with stone coping!)
     const cliffMat = new THREE.MeshStandardMaterial({
       map: tex.cliffRock,
       roughness: 0.94,
       flatShading: true,
     });
-    const soilGeo = new THREE.CylinderGeometry(span * 0.71, span * 0.58, 0.55, 8);
-    soilGeo.rotateY(Math.PI / 8);
+    const soilGeo = new THREE.CylinderGeometry(span * 0.707, span * 0.54, 0.62, 4);
+    soilGeo.rotateY(Math.PI / 4);
     const soilMesh = new THREE.Mesh(soilGeo, cliffMat);
-    soilMesh.position.y = -0.49;
+    soilMesh.position.y = -0.52;
     soilMesh.castShadow = true;
     eng.terrainGroup.add(soilMesh);
 
     const cliffMid = new THREE.Mesh(
-      new THREE.CylinderGeometry(span * 0.58, span * 0.32, 1.1, 7),
+      new THREE.CylinderGeometry(span * 0.54, span * 0.3, 0.95, 4),
       cliffMat
     );
-    cliffMid.rotation.y = 0.4;
+    cliffMid.rotation.y = Math.PI / 4;
     cliffMid.position.y = -1.28;
     cliffMid.castShadow = true;
     eng.terrainGroup.add(cliffMid);
 
     const cliffTip = new THREE.Mesh(
-      new THREE.ConeGeometry(span * 0.32, 1.15, 6),
+      new THREE.ConeGeometry(span * 0.3, 0.9, 4),
       new THREE.MeshStandardMaterial({ color: MATERIALS.cliffDeep, roughness: 0.96, flatShading: true })
     );
     cliffTip.rotation.x = Math.PI;
-    cliffTip.position.y = -2.38;
+    cliffTip.rotation.y = Math.PI / 4;
+    cliffTip.position.y = -2.18;
     eng.terrainGroup.add(cliffTip);
 
     // Floating mossy satellite rocks beneath the cliff
@@ -936,8 +937,8 @@ export const IslandDiorama = forwardRef<IslandDioramaHandle, Props>(function Isl
     springPool.position.set(wfX, 0.025, edge - 0.12);
     eng.terrainGroup.add(springPool);
 
-    const cascade = new THREE.Mesh(new THREE.BoxGeometry(0.2, 1.9, 0.07), waterMat);
-    cascade.position.set(wfX, -0.95, wfZ);
+    const cascade = new THREE.Mesh(new THREE.BoxGeometry(0.18, 1.45, 0.065), waterMat);
+    cascade.position.set(wfX, -0.74, wfZ);
     eng.terrainGroup.add(cascade);
 
     const mistMat = new THREE.MeshStandardMaterial({
