@@ -226,7 +226,7 @@ export function PostcardStudioModal({
         ctx.font = '600 18px ui-monospace, SFMono-Regular, monospace';
         const logStr =
           totalFocusMs > 0
-            ? `${formatDuration(totalFocusMs).toUpperCase()}  //  ${dateStr.toUpperCase()}`
+            ? `${formatDuration(totalFocusMs).toUpperCase()}  ·  ${dateStr.toUpperCase()}`
             : dateStr.toUpperCase();
         ctx.fillText(logStr, c2 + 22, ty + 68, fx + fw - c2 - 44);
       } else {
@@ -330,16 +330,16 @@ export function PostcardStudioModal({
 
         {/* Camera Angle Presets + Free Orientation Controls */}
         <div className={styles.cameraBar}>
-          <span className={styles.cameraTag}>{es ? "Encuadre" : "Camera"}</span>
+          <span className={styles.cameraTag}>{es ? "Encuadre" : "Framing"}</span>
           <div className={styles.angleBtns} role="group" aria-label={es ? "Posiciones de cámara" : "Camera angles"}>
             {(
               [
                 { id: "current", label: es ? "Actual" : "Current" },
-                { id: "classic", label: es ? "Clásica" : "Classic" },
-                { id: "topdown", label: es ? "Cenital" : "Top-down" },
+                { id: "classic", label: es ? "Clásico" : "Classic" },
+                { id: "topdown", label: es ? "Desde arriba" : "Bird's-eye" },
                 { id: "skyline", label: es ? "Horizonte" : "Skyline" },
-                { id: "reverse", label: es ? "Norte" : "Reverse" },
-                { id: "free", label: es ? "Libre" : "Free" },
+                { id: "reverse", label: es ? "Cara norte" : "North side" },
+                { id: "free", label: es ? "A tu aire" : "Freehand" },
               ] as const
             ).map((opt) => (
               <button

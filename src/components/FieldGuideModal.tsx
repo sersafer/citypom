@@ -90,10 +90,10 @@ export function FieldGuideModal({
         <div className={styles.header}>
           <div className={styles.headerLeft}>
             <span className={styles.code}>
-              {es ? "Guía urbana" : "Field guide"}
+              {es ? "Cuaderno de campo" : "Field guide"}
             </span>
             <h2 className={styles.title}>
-              {es ? "Cómo funciona tu isla" : "How Your Island Works"}
+              {es ? "Secretos de tu isla" : "How Your Island Comes Alive"}
             </h2>
           </div>
 
@@ -112,7 +112,7 @@ export function FieldGuideModal({
               className={`${styles.tab} ${tab === "rules" ? styles.tabActive : ""}`}
               onClick={() => setTab("rules")}
             >
-              {es ? "Reglas y armonía" : "Rules & harmony"}
+              {es ? "Cómo jugar" : "How it works"}
             </button>
             <button
               role="tab"
@@ -120,7 +120,7 @@ export function FieldGuideModal({
               className={`${styles.tab} ${tab === "catalog" ? styles.tabActive : ""}`}
               onClick={() => setTab("catalog")}
             >
-              {es ? `40 barrios (${discoveredCount}/40)` : `40 blocks (${discoveredCount}/40)`}
+              {es ? `Los 40 barrios (${discoveredCount}/40)` : `40 neighborhoods (${discoveredCount}/40)`}
             </button>
           </div>
 
@@ -139,8 +139,8 @@ export function FieldGuideModal({
             <div className={styles.section}>
               <p className={styles.lead}>
                 {es
-                  ? "Las sinergias premian la planificación urbanística real: corredores fluviales, plazas rodeadas, ejes monumentales o cumbres en el borde. Alcanzar el nivel Idílica (V) exige 0 ruinas y al menos 4 tipos distintos de sinergia."
-                  : "Synergies reward genuine urban planning: flowing river corridors, fully framed plazas, monumental axes, and cliffside alpine ranges. Reaching Idyllic (V) requires 0 ruins and at least 4 distinct synergy types."}
+                  ? "Un buen pueblo se nota en cómo se acompañan sus barrios: un río que busca el acantilado, una plaza arropada por fachadas o un balcón entre cumbres. Para alcanzar el grado «De cuento» (V) necesitarás 0 ruinas y al menos 4 sinergias distintas."
+                  : "A great little town shines in how neighbors care for one another: a stream racing to the cliff, a square hugged by rooftops, or peaks overlooking the water. Reaching Storybook (V) takes zero ruins and at least 4 distinct synergies."}
               </p>
 
               <div className={styles.synGrid}>
@@ -171,7 +171,7 @@ export function FieldGuideModal({
                           {es ? "Armonía" : "Harmony"} {getHarmonyGrade(rule.harmony)}
                         </span>
                         <span>
-                          {es ? "Pob" : "Pop"} +{rule.population}
+                          {es ? "Hab." : "Folks"} +{rule.population}
                         </span>
                       </div>
                     </div>
@@ -185,49 +185,49 @@ export function FieldGuideModal({
             <div className={styles.section}>
               <div className={styles.platesGrid}>
                 <div className={styles.rulePlate}>
-                  <span className={styles.plateNum}>01</span>
+                  <span className={styles.plateNum}>I</span>
                   <h3 className={styles.plateTitle}>
-                    {es ? "Concentración → 3 Planos" : "Focus → 3 Blueprints"}
+                    {es ? "Tu tiempo da forma a la isla" : "Focus blooms into neighborhoods"}
                   </h3>
                   <p className={styles.plateText}>
                     {es
-                      ? `Cada duración (${demoMode ? "5s / 10s / 15s / 20s" : "15m / 25m / 50m / 90m"}) sortea 3 planos de entre 10 barrios propios: 7 Comunes, 2 Raros y 1 Súper Raro. Todos los niveles mezclan edificios, agua y colinas/montañas.`
-                      : `Each duration (${demoMode ? "5s / 10s / 15s / 20s" : "15m / 25m / 50m / 90m"}) drafts 3 blueprints from 10 unique blocks: 7 Common, 2 Rare & 1 Super Rare. Every tier mixes buildings, water & hills/mountains.`}
+                      ? `Cada duración (${demoMode ? "5s · 10s · 15s · 20s" : "15m · 25m · 50m · 90m"}) reparte 3 cartas de entre 10 barrios propios: 7 comunes, 2 raros y 1 joya única. En todos los niveles conviven casas, agua y montañas.`
+                      : `Each session length (${demoMode ? "5s · 10s · 15s · 20s" : "15m · 25m · 50m · 90m"}) deals 3 cards from 10 distinct blocks: 7 common, 2 rare, and 1 rare gem — blending architecture, water, and peaks across every tier.`}
                   </p>
                 </div>
 
                 <div className={styles.rulePlate}>
-                  <span className={styles.plateNum}>02</span>
+                  <span className={styles.plateNum}>II</span>
                   <h3 className={styles.plateTitle}>
-                    {es ? "Carreteras y Ríos Vivos" : "Adaptive Streets & Rivers"}
+                    {es ? "Caminos y aguas que cobran vida" : "Streets & streams that adapt"}
                   </h3>
                   <p className={styles.plateText}>
                     {es
-                      ? "Los barrios se auto-orientan a sus vecinos (puedes rotar con [R]). Los bloques de agua forman un lago si están solos, brotan de un manantial hacia la cascada en el borde, o se enlazan en curvas y canales continuos."
-                      : "Blocks auto-orient to neighbors (press [R] to rotate). Water blocks become a calm lake when isolated, spring into a waterfall on the island rim, or connect seamlessly into curved rivers and canals."}
+                      ? "Cada barrio orienta sus calles hacia sus vecinos (siempre puedes girarlo con [R]). Los bloques de agua forman un lago tranquilo si duermen solos, brotan en cascada junto al borde o enlazan ríos y canales sin cortes."
+                      : "Streets naturally turn to meet their neighbors (press [R] anytime to rotate). Water settles into a quiet pond alone, springs into a cliff waterfall at the rim, or weaves into curving rivers and canals."}
                   </p>
                 </div>
 
                 <div className={styles.rulePlate}>
-                  <span className={styles.plateNum}>03</span>
+                  <span className={styles.plateNum}>III</span>
                   <h3 className={styles.plateTitle}>
-                    {es ? "Ruinas y Expansión" : "Ruins & Expansion"}
+                    {es ? "Obras en pausa y crecimiento" : "Second chances & room to grow"}
                   </h3>
                   <p className={styles.plateText}>
                     {es
-                      ? "Abandonar una sesión tras el margen de cortesía deja una obra parada que baja la Armonía; construir encima en tu siguiente foco la restaura con bonus de Renovación Urbana. La isla crece 3×3 → 5×5 → 7×7 sin perder nada."
-                      : "Abandoning a session past the grace window leaves a halted site that lowers Harmony; placing your next completed blueprint on top restores it with an Urban Renewal bonus. Your island expands 3×3 → 5×5 → 7×7 non-destructively."}
+                      ? "Dejar una sesión a medias pasada la cortesía deja una obra en pausa que apaga un poco la armonía; construir encima en tu siguiente sesión la rehabilita con premio de Renacer Urbano. Tu isla crece 3×3 → 5×5 → 7×7 sin perder nada."
+                      : "Stopping mid-session past the early grace window leaves a quiet ruin that dims island harmony; building atop it next session restores the plot with a Second Bloom bonus. Islands expand 3×3 → 5×5 → 7×7 without losing a single roof."}
                   </p>
                 </div>
               </div>
 
               <div className={styles.ladderWrap}>
                 <div className={styles.ladderHeader}>
-                  <span>{es ? "Escala de armonía (5 niveles)" : "Urban harmony scale (5 tiers)"}</span>
+                  <span>{es ? "Pulso de armonía (5 grados)" : "Island harmony (5 tiers)"}</span>
                   <span>
                     {es
-                      ? "Calculada internamente por parcela (calidad + sinergias − ruinas)"
-                      : "Calculated internally per parcel (quality + synergies − ruins)"}
+                      ? "Equilibrio vivo entre la calidad de tus barrios, sus sinergias y los solares en pausa"
+                      : "A living balance of neighborhood craft, neighbor synergies, and tended plots"}
                   </span>
                 </div>
                 <div className={styles.ladderRows}>
@@ -287,8 +287,8 @@ export function FieldGuideModal({
             <div className={styles.section}>
               <p className={styles.lead}>
                 {es
-                  ? "Catálogo completo de los 40 barrios europeos 1:500 (10 por temporizador). Los marcados en verde ya están alzados en tu isla actual."
-                  : "Complete index of all 40 European 1:500 neighborhoods (10 per timer tier). Green checkmarks mark neighborhoods already standing on your current island."}
+                  ? "Colección completa de los 40 barrios europeos (10 por cada tipo de sesión). Los que llevan marca verde ya descansan sobre tu isla actual."
+                  : "Complete collection of all 40 European neighborhoods (10 for each session length). Green checkmarks celebrate the ones already standing on your current island."}
               </p>
 
               <div className={styles.catalogTiers}>
@@ -318,7 +318,7 @@ export function FieldGuideModal({
                           {dur} · {tierLabel} (10)
                         </span>
                         <span>
-                          {es ? "7 comunes · 2 raros · 1 súper raro" : "7 common · 2 rare · 1 super rare"}
+                          {es ? "7 comunes · 2 raros · 1 joya única" : "7 common · 2 rare · 1 rare gem"}
                         </span>
                       </div>
                       <div className={styles.tierGrid}>
@@ -349,7 +349,7 @@ export function FieldGuideModal({
                                   </span>
                                 )}
                                 {built && (
-                                  <span className={styles.builtCheck} title={es ? "Construido en tu isla" : "Built on your island"}>
+                                  <span className={styles.builtCheck} title={es ? "Alzado en tu isla" : "Standing on your island"}>
                                     <Check size={11} />
                                   </span>
                                 )}
@@ -357,7 +357,7 @@ export function FieldGuideModal({
                               <div className={styles.blockMeta}>
                                 <span>{def.displayRoadLabel}</span>
                                 <span>
-                                  {es ? "Pob" : "Pop"} +{def.population} · {es ? "Arm" : "Hrm"}{" "}
+                                  {es ? "Hab." : "Folks"} +{def.population} · {es ? "Arm." : "Hrm"}{" "}
                                   {getHarmonyGrade(def.harmony)}
                                 </span>
                               </div>

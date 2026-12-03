@@ -461,19 +461,19 @@ export function TopBar({
             <div className={styles.sheetHeader}>{t.settingsHeader}</div>
             <div className={styles.tierTable}>
               <div className={styles.tierLine}>
-                <span>{preferences.demoMode ? "5s" : "15m"} Micro</span>
+                <span>{preferences.demoMode ? "5s" : "15m"} {locale === "es" ? "Rápida" : "Breeze"}</span>
                 <span>{t.tierMicroDesc}</span>
               </div>
               <div className={styles.tierLine}>
-                <span>{preferences.demoMode ? "10s" : "25m"} {locale === "es" ? "Estándar" : "Standard"}</span>
+                <span>{preferences.demoMode ? "10s" : "25m"} {locale === "es" ? "Clásica" : "Classic"}</span>
                 <span>{t.tierStdDesc}</span>
               </div>
               <div className={styles.tierLine}>
-                <span>{preferences.demoMode ? "15s" : "50m"} {locale === "es" ? "Profundo" : "Deep"}</span>
+                <span>{preferences.demoMode ? "15s" : "50m"} {locale === "es" ? "Profunda" : "Deep"}</span>
                 <span>{t.tierDeepDesc}</span>
               </div>
               <div className={styles.tierLine}>
-                <span>{preferences.demoMode ? "20s" : "90m"} {locale === "es" ? "Híper" : "Hyper"}</span>
+                <span>{preferences.demoMode ? "20s" : "90m"} {locale === "es" ? "Gran obra" : "Grand"}</span>
                 <span>{t.tierHyperDesc}</span>
               </div>
             </div>

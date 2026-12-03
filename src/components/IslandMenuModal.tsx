@@ -174,8 +174,8 @@ export function IslandMenuModal({
               <div className={styles.eyebrow}>
                 {isFirstVisitWelcome
                   ? es
-                    ? "Bienvenido a tu estudio de foco"
-                    : "Welcome to your focus studio"
+                    ? "Tu rincón de calma y concentración"
+                    : "Your cozy focus studio"
                   : es
                     ? `Atlas de islas · ${islands.length} de ${MAX_ISLANDS}`
                     : `Island Atlas · ${islands.length} of ${MAX_ISLANDS}`}
@@ -185,8 +185,8 @@ export function IslandMenuModal({
                   ? "CityPom"
                   : isStartup
                     ? es
-                      ? "Elige tu isla"
-                      : "Choose your island"
+                      ? "¿A qué isla viajamos hoy?"
+                      : "Which island shall we visit?"
                     : es
                       ? "Tus islas flotantes"
                       : "Your floating islands"}
@@ -226,12 +226,12 @@ export function IslandMenuModal({
           <form className={styles.welcomeBody} onSubmit={handleFirstSubmit}>
             <p className={styles.epigraph}>
               {es
-                ? "Cada sesión de concentración alza un nuevo barrio en tu maqueta. Puedes guardar hasta 5 islas distintas en tu atlas."
-                : "Every focus session raises a new neighborhood on your diorama. You can keep up to 5 separate islands in your atlas."}
+                ? "Cada rato de calma y concentración levanta un nuevo barrio en tu maqueta. Puedes cuidar hasta 5 islas distintas en tu atlas."
+                : "Every quiet stretch of focus raises a new neighborhood on your diorama. You can tend up to 5 separate islands in your atlas."}
             </p>
 
             <label className={styles.fieldLabel} htmlFor="first-island-name">
-              {es ? "Nombre de tu primera isla" : "Name your first island"}
+              {es ? "¿Cómo llamamos a tu primera isla?" : "What shall we name your first island?"}
             </label>
 
             <div className={styles.inkLineRow}>
@@ -346,11 +346,11 @@ export function IslandMenuModal({
                           </span>
                           <span className={styles.dot}>·</span>
                           <span>
-                            {blockCount} {es ? (blockCount === 1 ? "barrio" : "barrios") : blockCount === 1 ? "block" : "blocks"}
+                            {blockCount} {es ? (blockCount === 1 ? "barrio" : "barrios") : blockCount === 1 ? "neighborhood" : "neighborhoods"}
                           </span>
                           <span className={styles.dot}>·</span>
                           <span>
-                            {es ? "Pob" : "Pop"} {metrics.population}
+                            {metrics.population} {es ? "hab." : "folks"}
                           </span>
                           {metrics.harmonyLevel > 0 && (
                             <>

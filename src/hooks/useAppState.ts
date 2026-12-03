@@ -195,19 +195,27 @@ export function useAppState(callbacks?: AppCallbacks) {
     return () => stopTick();
   }, [completeRunningSession, startTick, stopTick]);
 
-  // Dynamic browser tab title
+  // Dynamic localized browser tab title
   useEffect(() => {
     if (!hydrated) return;
     const { timer, pendingDraft, preferences } = state;
+    const es = preferences.locale === "es";
     if (timer.status === "running") {
       const rem = formatTime(getRemainingMs(timer));
-      const label = timer.mode === "focus" ? "Focusing" : "Resting";
+      const label =
+        timer.mode === "focus"
+          ? es
+            ? "En sesión"
+            : "Focusing"
+          : es
+            ? "Respiro"
+            : "Breather";
       document.title = `${rem} · ${label} — ${preferences.cityName}`;
     } else if (timer.status === "paused") {
       const rem = formatTime(getRemainingMs(timer));
-      document.title = `${rem} · Paused — ${preferences.cityName}`;
+      document.title = `${rem} · ${es ? "En pausa" : "Paused"} — ${preferences.cityName}`;
     } else if (pendingDraft) {
-      document.title = `Ready to Build! — ${preferences.cityName}`;
+      document.title = `${es ? "¡Planos listos!" : "Blueprints ready!"} — ${preferences.cityName}`;
     } else {
       document.title = `CityPom — ${preferences.cityName}`;
     }
