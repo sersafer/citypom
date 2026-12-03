@@ -130,7 +130,7 @@ export function BlueprintDock({
                   <div className={styles.stats}>
                     <span>POP +{def.population}</span>
                     <span>HRM +{def.harmony}</span>
-                    <span className={styles.cat}>{def.category.toUpperCase()}</span>
+                    <span className={styles.cat}>{def.roadLabel.toUpperCase()}</span>
                   </div>
                 )}
               </button>
