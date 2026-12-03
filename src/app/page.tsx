@@ -7,7 +7,7 @@ import { soundEngine } from "@/lib/sound";
 import { cellKey } from "@/lib/gameLogic";
 import { getClampedElapsedMs } from "@/lib/timerLogic";
 import { getLocalizedBuilding, UI_STRINGS } from "@/lib/i18n";
-import { GridSize, Position } from "@/lib/types";
+import { CaptureAnglePreset, CustomCameraSpec, GridSize, Position } from "@/lib/types";
 import type { IslandDioramaHandle } from "@/scene/IslandDiorama";
 import { TopBar } from "@/components/TopBar";
 import { TimerInstrument } from "@/components/TimerInstrument";
@@ -32,6 +32,11 @@ export default function HomePage() {
   const [toast, setToast] = useState<string | null>(null);
   const [showResetConfirm, setShowResetConfirm] = useState(false);
   const [postcardSnapshot, setPostcardSnapshot] = useState<string | null>(null);
+  const [initialStudioAngles, setInitialStudioAngles] = useState<CustomCameraSpec>({
+    azimuthDeg: 45,
+    elevationDeg: 34,
+    zoom: 1,
+  });
   const [showPostcardModal, setShowPostcardModal] = useState(false);
   const [guideTab, setGuideTab] = useState<GuideTab | null>(null);
   const [photoMode, setPhotoMode] = useState(false);
@@ -156,10 +161,20 @@ export default function HomePage() {
   );
 
   const handleOpenPostcard = useCallback(() => {
-    const snap = dioramaRef.current?.capturePostcard() ?? null;
+    const angles = dioramaRef.current?.getCurrentCameraAngles();
+    if (angles) setInitialStudioAngles(angles);
+    const snap = dioramaRef.current?.capturePostcard("current") ?? null;
     setPostcardSnapshot(snap);
     setShowPostcardModal(true);
   }, []);
+
+  const handleCaptureAngle = useCallback(
+    (preset: CaptureAnglePreset, custom?: CustomCameraSpec) => {
+      const snap = dioramaRef.current?.capturePostcard(preset, custom) ?? null;
+      setPostcardSnapshot(snap);
+    },
+    []
+  );
 
   const isEmptyIsland = Object.keys(state.grid.cells).length === 0;
 
@@ -173,7 +188,6 @@ export default function HomePage() {
         ref={dioramaRef}
         grid={state.grid}
         timeOfDay={state.preferences.timeOfDay}
-        cameraLens={state.preferences.cameraLens}
         pendingDraft={photoMode ? null : state.pendingDraft}
         constructionSite={state.constructionSite}
         constructionProgress={constructionProgress}
@@ -216,7 +230,6 @@ export default function HomePage() {
             onRenameCity={app.setCityName}
             onSetLocale={app.setLocale}
             onSetTimeOfDay={app.setTimeOfDay}
-            onSetCameraLens={app.setCameraLens}
             onSetSoundEffects={app.setSoundEffects}
             onSetAmbient={app.setAmbient}
             onSetAmbientVolume={app.setAmbientVolume}
@@ -363,16 +376,14 @@ export default function HomePage() {
       {showPostcardModal && (
         <PostcardStudioModal
           snapshotDataUrl={postcardSnapshot}
+          initialCustomAngles={initialStudioAngles}
           cityName={state.preferences.cityName}
           locale={locale}
           gridSize={state.grid.size}
           metrics={metrics}
           timeOfDay={state.preferences.timeOfDay}
           totalFocusMs={app.totalFocusMs}
-          onRecapture={() => {
-            const fresh = dioramaRef.current?.capturePostcard() ?? null;
-            setPostcardSnapshot(fresh);
-          }}
+          onCaptureAngle={handleCaptureAngle}
           onClose={() => setShowPostcardModal(false)}
         />
       )}

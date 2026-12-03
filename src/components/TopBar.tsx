@@ -4,7 +4,6 @@ import { useState, useRef, useEffect } from "react";
 import {
   AmbientSoundscape,
   AppPreferences,
-  CameraLens,
   CityMetrics,
   GridSize,
   Locale,
@@ -39,7 +38,6 @@ interface Props {
   onRenameCity: (name: string) => void;
   onSetLocale: (locale: Locale) => void;
   onSetTimeOfDay: (tod: TimeOfDay) => void;
-  onSetCameraLens: (lens: CameraLens) => void;
   onSetSoundEffects: (val: boolean) => void;
   onSetAmbient: (mode: AmbientSoundscape) => void;
   onSetAmbientVolume: (vol: number) => void;
@@ -63,7 +61,6 @@ export function TopBar({
   onRenameCity,
   onSetLocale,
   onSetTimeOfDay,
-  onSetCameraLens,
   onSetSoundEffects,
   onSetAmbient,
   onSetAmbientVolume,
@@ -248,18 +245,6 @@ export function TopBar({
           ))}
 
           <span className={styles.sep} />
-
-          {/* Camera Lens Switch (ISO Orthographic vs 3D Perspective) */}
-          <button
-            className={`${styles.keyText} ${preferences.cameraLens === "iso" ? styles.keyActiveSubtle : ""}`}
-            onClick={() => {
-              onPlayClick();
-              onSetCameraLens(preferences.cameraLens === "iso" ? "perspective" : "iso");
-            }}
-            title={t.lensTip}
-          >
-            {preferences.cameraLens === "iso" ? "ISO" : "3D"}
-          </button>
 
           {/* Direct 1-click Language Switch (ES / EN) */}
           <button

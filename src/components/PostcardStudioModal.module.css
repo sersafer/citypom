@@ -97,6 +97,84 @@
   color: var(--paper);
 }
 
+.cameraBar {
+  display: flex;
+  align-items: stretch;
+  border-bottom: 1px solid var(--line);
+  background: var(--paper-alt);
+  flex-wrap: wrap;
+}
+
+.cameraTag {
+  padding: 0.44rem 0.72rem;
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--ink-faint);
+  border-right: 1px solid var(--line);
+  display: inline-flex;
+  align-items: center;
+}
+
+.angleBtns {
+  display: flex;
+  flex-wrap: wrap;
+  flex: 1;
+}
+
+.angleBtn {
+  border: none;
+  border-right: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink-soft);
+  padding: 0.44rem 0.72rem;
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+.angleBtn:hover {
+  background: var(--paper);
+  color: var(--ink);
+}
+.angleActive {
+  background: var(--ink);
+  color: var(--paper);
+}
+.angleActive:hover {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.freeControls {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  border-bottom: 1px solid var(--line);
+  background: var(--paper);
+}
+
+.sliderControl {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.48rem 0.75rem;
+  border-right: 1px solid var(--line);
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: var(--ink-soft);
+}
+.sliderControl:last-child {
+  border-right: none;
+}
+.sliderControl input[type="range"] {
+  width: 100%;
+  accent-color: var(--signal);
+  cursor: pointer;
+}
+
 .previewWrap {
   padding: 1rem;
   background: var(--paper-deep);

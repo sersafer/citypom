@@ -26,7 +26,6 @@ export const DEFAULT_STATE: AppState = {
     cityName: "Solis Isle",
     locale: "en",
     timeOfDay: "golden",
-    cameraLens: "iso",
     soundEffects: true,
     ambient: "off",
     ambientVolume: 0.35,

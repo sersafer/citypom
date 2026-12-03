@@ -1,7 +1,14 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { CityMetrics, GridSize, Locale, TimeOfDay } from "@/lib/types";
+import { useState, useEffect, useRef } from "react";
+import {
+  CaptureAnglePreset,
+  CityMetrics,
+  CustomCameraSpec,
+  GridSize,
+  Locale,
+  TimeOfDay,
+} from "@/lib/types";
 import { formatDuration } from "@/lib/timerLogic";
 import { getHarmonyTierInfo, localizeDistrictTitle, UI_STRINGS } from "@/lib/i18n";
 import { LIGHTING_MOODS } from "@/scene/palette";
@@ -10,13 +17,14 @@ import styles from "./PostcardStudioModal.module.css";
 
 interface Props {
   snapshotDataUrl: string | null;
+  initialCustomAngles: CustomCameraSpec;
   cityName: string;
   locale: Locale;
   gridSize: GridSize;
   metrics: CityMetrics;
   timeOfDay: TimeOfDay;
   totalFocusMs: number;
-  onRecapture: () => void;
+  onCaptureAngle: (preset: CaptureAnglePreset, custom?: CustomCameraSpec) => void;
   onClose: () => void;
 }
 
@@ -24,18 +32,49 @@ type FrameStyle = "plate" | "postcard" | "bleed";
 
 export function PostcardStudioModal({
   snapshotDataUrl,
+  initialCustomAngles,
   cityName,
   locale,
   gridSize,
   metrics,
   timeOfDay,
   totalFocusMs,
-  onRecapture,
+  onCaptureAngle,
   onClose,
 }: Props) {
   const [frameStyle, setFrameStyle] = useState<FrameStyle>("plate");
+  const [anglePreset, setAnglePreset] = useState<CaptureAnglePreset>("current");
+  const [customAngles, setCustomAngles] = useState<CustomCameraSpec>(initialCustomAngles);
   const [composedUrl, setComposedUrl] = useState<string | null>(null);
+  const rafThrottleRef = useRef<number | null>(null);
   const t = UI_STRINGS[locale];
+  const es = locale === "es";
+
+  useEffect(() => {
+    return () => {
+      if (rafThrottleRef.current !== null) cancelAnimationFrame(rafThrottleRef.current);
+    };
+  }, []);
+
+  function selectPreset(next: CaptureAnglePreset) {
+    setAnglePreset(next);
+    if (next === "free") {
+      onCaptureAngle("free", customAngles);
+    } else {
+      onCaptureAngle(next);
+    }
+  }
+
+  function updateFreeAngle(patch: Partial<CustomCameraSpec>) {
+    const next = { ...customAngles, ...patch };
+    setCustomAngles(next);
+    if (anglePreset !== "free") setAnglePreset("free");
+    if (rafThrottleRef.current !== null) cancelAnimationFrame(rafThrottleRef.current);
+    rafThrottleRef.current = requestAnimationFrame(() => {
+      onCaptureAngle("free", next);
+      rafThrottleRef.current = null;
+    });
+  }
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
@@ -147,9 +186,9 @@ export function PostcardStudioModal({
         ctx.lineWidth = 1.5;
         ctx.strokeRect(fx, ty, fw, th);
 
-        // Column dividers
-        const c1 = fx + 480;
-        const c2 = fx + 980;
+        // Column dividers (generous middle column so Spanish/English district + harmony tiers never overlap)
+        const c1 = fx + 430;
+        const c2 = fx + 1095;
         ctx.beginPath();
         ctx.moveTo(c1, ty);
         ctx.lineTo(c1, ty + th);
@@ -161,21 +200,22 @@ export function PostcardStudioModal({
         // Col 1: Island Title
         ctx.fillStyle = signal;
         ctx.font = '700 13px ui-monospace, SFMono-Regular, monospace';
-        ctx.fillText(t.plateSurvey(gridSize), fx + 22, ty + 30);
+        ctx.fillText(t.plateSurvey(gridSize), fx + 22, ty + 30, c1 - fx - 44);
         ctx.fillStyle = ink;
         ctx.font = '600 36px Georgia, "Times New Roman", serif';
-        ctx.fillText(cityName, fx + 22, ty + 74);
+        ctx.fillText(cityName, fx + 22, ty + 74, c1 - fx - 44);
 
         // Col 2: District Telemetry
         ctx.fillStyle = soft;
         ctx.font = '700 13px ui-monospace, SFMono-Regular, monospace';
         ctx.fillText(t.plateClass, c1 + 22, ty + 30);
         ctx.fillStyle = ink;
-        ctx.font = '600 19px ui-monospace, SFMono-Regular, monospace';
+        ctx.font = '600 18px ui-monospace, SFMono-Regular, monospace';
         ctx.fillText(
           t.plateStats(localizedTitle, metrics.population, harmonyLabel),
           c1 + 22,
-          ty + 68
+          ty + 68,
+          c2 - c1 - 44
         );
 
         // Col 3: Focus Log & Date
@@ -183,12 +223,12 @@ export function PostcardStudioModal({
         ctx.font = '700 13px ui-monospace, SFMono-Regular, monospace';
         ctx.fillText(t.plateFocus, c2 + 22, ty + 30);
         ctx.fillStyle = ink;
-        ctx.font = '600 19px ui-monospace, SFMono-Regular, monospace';
+        ctx.font = '600 18px ui-monospace, SFMono-Regular, monospace';
         const logStr =
           totalFocusMs > 0
             ? `${formatDuration(totalFocusMs).toUpperCase()}  //  ${dateStr.toUpperCase()}`
             : dateStr.toUpperCase();
-        ctx.fillText(logStr, c2 + 22, ty + 68);
+        ctx.fillText(logStr, c2 + 22, ty + 68, fx + fw - c2 - 44);
       } else {
         // Minimal Ivory Postcard
         ctx.fillStyle = "#f7f3ea";
@@ -288,6 +328,70 @@ export function PostcardStudioModal({
           </button>
         </div>
 
+        {/* Camera Angle Presets + Free Orientation Controls */}
+        <div className={styles.cameraBar}>
+          <span className={styles.cameraTag}>{es ? "ENCUADRE" : "CAMERA"}</span>
+          <div className={styles.angleBtns} role="group" aria-label={es ? "Posiciones de cámara" : "Camera angles"}>
+            {(
+              [
+                { id: "current", label: es ? "ACTUAL" : "CURRENT" },
+                { id: "classic", label: es ? "CLÁSICA" : "CLASSIC" },
+                { id: "topdown", label: es ? "CENITAL" : "TOP-DOWN" },
+                { id: "skyline", label: es ? "HORIZONTE" : "SKYLINE" },
+                { id: "reverse", label: es ? "NORTE" : "REVERSE" },
+                { id: "free", label: es ? "LIBRE" : "FREE" },
+              ] as const
+            ).map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                className={`${styles.angleBtn} ${anglePreset === opt.id ? styles.angleActive : ""}`}
+                onClick={() => selectPreset(opt.id)}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {anglePreset === "free" && (
+          <div className={styles.freeControls}>
+            <label className={styles.sliderControl}>
+              <span>{es ? "GIRO" : "ORBIT"} {customAngles.azimuthDeg}°</span>
+              <input
+                type="range"
+                min={0}
+                max={359}
+                step={1}
+                value={customAngles.azimuthDeg}
+                onChange={(e) => updateFreeAngle({ azimuthDeg: Number(e.target.value) })}
+              />
+            </label>
+            <label className={styles.sliderControl}>
+              <span>{es ? "ALTURA" : "TILT"} {customAngles.elevationDeg}°</span>
+              <input
+                type="range"
+                min={12}
+                max={84}
+                step={1}
+                value={customAngles.elevationDeg}
+                onChange={(e) => updateFreeAngle({ elevationDeg: Number(e.target.value) })}
+              />
+            </label>
+            <label className={styles.sliderControl}>
+              <span>ZOOM {customAngles.zoom.toFixed(2)}×</span>
+              <input
+                type="range"
+                min={0.6}
+                max={1.8}
+                step={0.02}
+                value={customAngles.zoom}
+                onChange={(e) => updateFreeAngle({ zoom: Number(e.target.value) })}
+              />
+            </label>
+          </div>
+        )}
+
         <div className={styles.previewWrap}>
           {composedUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
@@ -307,7 +411,15 @@ export function PostcardStudioModal({
         <div className={styles.footer}>
           <span className={styles.hint}>{t.printHint}</span>
           <div className={styles.actions}>
-            <button className={styles.btnSecondary} onClick={onRecapture}>
+            <button
+              className={styles.btnSecondary}
+              onClick={() =>
+                onCaptureAngle(
+                  anglePreset,
+                  anglePreset === "free" ? customAngles : undefined
+                )
+              }
+            >
               <RefreshCw size={13} />
               <span>{t.recapture}</span>
             </button>

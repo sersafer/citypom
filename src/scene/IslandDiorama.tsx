@@ -10,7 +10,8 @@ import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import {
   Building,
-  CameraLens,
+  CaptureAnglePreset,
+  CustomCameraSpec,
   GridState,
   PendingDraft,
   Position,
@@ -43,14 +44,17 @@ import {
 } from "./buildingMeshes";
 
 export interface IslandDioramaHandle {
-  capturePostcard: () => string | null;
+  capturePostcard: (
+    preset?: CaptureAnglePreset,
+    custom?: CustomCameraSpec
+  ) => string | null;
+  getCurrentCameraAngles: () => CustomCameraSpec;
   resetCamera: () => void;
 }
 
 interface Props {
   grid: GridState;
   timeOfDay: TimeOfDay;
-  cameraLens: CameraLens;
   pendingDraft: PendingDraft | null;
   constructionSite: Position | null;
   constructionProgress: number;
@@ -94,8 +98,7 @@ interface TrafficAgent {
 function getCameraFraming(size: number) {
   return {
     dist: size === 3 ? 7.9 : size === 5 ? 11.8 : 15.2,
-    orthoHalf: size === 3 ? 3.55 : size === 5 ? 5.25 : 6.85,
-    targetY: -0.42,
+    targetY: -0.35,
   };
 }
 
@@ -103,7 +106,6 @@ export const IslandDiorama = forwardRef<IslandDioramaHandle, Props>(function Isl
   {
     grid,
     timeOfDay,
-    cameraLens,
     pendingDraft,
     constructionSite,
     constructionProgress,
@@ -119,7 +121,6 @@ export const IslandDiorama = forwardRef<IslandDioramaHandle, Props>(function Isl
   const propsRef = useRef({
     grid,
     timeOfDay,
-    cameraLens,
     pendingDraft,
     constructionSite,
     constructionProgress,
@@ -131,7 +132,6 @@ export const IslandDiorama = forwardRef<IslandDioramaHandle, Props>(function Isl
   propsRef.current = {
     grid,
     timeOfDay,
-    cameraLens,
     pendingDraft,
     constructionSite,
     constructionProgress,
@@ -145,8 +145,7 @@ export const IslandDiorama = forwardRef<IslandDioramaHandle, Props>(function Isl
     renderer: THREE.WebGLRenderer;
     scene: THREE.Scene;
     perspCam: THREE.PerspectiveCamera;
-    orthoCam: THREE.OrthographicCamera;
-    activeCam: THREE.Camera;
+    activeCam: THREE.PerspectiveCamera;
     controls: OrbitControls;
     islandRoot: THREE.Group;
     terrainGroup: THREE.Group;
@@ -223,27 +222,97 @@ export const IslandDiorama = forwardRef<IslandDioramaHandle, Props>(function Isl
   };
 
   useImperativeHandle(ref, () => ({
-    capturePostcard: () => {
+    getCurrentCameraAngles: () => {
+      const eng = engineRef.current;
+      const { dist: baseDist, targetY } = getCameraFraming(propsRef.current.grid.size);
+      if (!eng) return { azimuthDeg: 45, elevationDeg: 34, zoom: 1 };
+      const rel = eng.perspCam.position.clone().sub(new THREE.Vector3(0, targetY, 0));
+      const r = Math.max(0.1, rel.length());
+      const az = ((Math.atan2(rel.x, rel.z) * 180) / Math.PI + 360) % 360;
+      const el = Math.max(12, Math.min(84, (Math.asin(Math.max(-1, Math.min(1, rel.y / r))) * 180) / Math.PI));
+      const baseR = baseDist * 1.24;
+      const zoom = Math.max(0.6, Math.min(1.8, baseR / r));
+      return {
+        azimuthDeg: Math.round(az),
+        elevationDeg: Math.round(el),
+        zoom: Number(zoom.toFixed(2)),
+      };
+    },
+    capturePostcard: (preset: CaptureAnglePreset = "current", custom?: CustomCameraSpec) => {
       const eng = engineRef.current;
       if (!eng) return null;
-      eng.renderer.render(eng.scene, eng.activeCam);
-      return eng.renderer.domElement.toDataURL("image/png");
+
+      const prevPos = eng.perspCam.position.clone();
+      const prevTarget = eng.controls.target.clone();
+      const prevSelVis = eng.selectionRing.visible;
+      const prevOverlayVis = eng.overlayGroup.visible;
+
+      // Hide transient UI outlines for museum-clean prints
+      eng.selectionRing.visible = false;
+      eng.overlayGroup.visible = false;
+
+      if (preset !== "current") {
+        const { dist: baseDist, targetY } = getCameraFraming(propsRef.current.grid.size);
+        let azDeg = 45;
+        let elDeg = 34;
+        let zoom = 1.0;
+        let aimY = targetY;
+
+        if (preset === "classic") {
+          azDeg = 45;
+          elDeg = 34;
+          zoom = 1.0;
+        } else if (preset === "topdown") {
+          azDeg = 45;
+          elDeg = 82;
+          zoom = 1.05;
+          aimY = 0;
+        } else if (preset === "skyline") {
+          azDeg = 36;
+          elDeg = 14;
+          zoom = 0.92;
+          aimY = 0.12;
+        } else if (preset === "reverse") {
+          azDeg = 225;
+          elDeg = 34;
+          zoom = 1.0;
+        } else if (preset === "free" && custom) {
+          azDeg = custom.azimuthDeg;
+          elDeg = custom.elevationDeg;
+          zoom = Math.max(0.55, Math.min(1.9, custom.zoom));
+          aimY = elDeg < 22 ? 0.08 : targetY;
+        }
+
+        const az = (azDeg * Math.PI) / 180;
+        const el = (elDeg * Math.PI) / 180;
+        const r = (baseDist * 1.24) / zoom;
+        eng.perspCam.position.set(
+          Math.sin(az) * Math.cos(el) * r,
+          aimY + Math.sin(el) * r,
+          Math.cos(az) * Math.cos(el) * r
+        );
+        eng.perspCam.lookAt(0, aimY, 0);
+        eng.perspCam.updateMatrixWorld();
+      }
+
+      eng.renderer.render(eng.scene, eng.perspCam);
+      const dataUrl = eng.renderer.domElement.toDataURL("image/png");
+
+      // Synchronously restore live camera & overlays (zero visible flicker!)
+      eng.perspCam.position.copy(prevPos);
+      eng.perspCam.lookAt(prevTarget);
+      eng.controls.target.copy(prevTarget);
+      eng.selectionRing.visible = prevSelVis;
+      eng.overlayGroup.visible = prevOverlayVis;
+      eng.renderer.render(eng.scene, eng.perspCam);
+      return dataUrl;
     },
     resetCamera: () => {
       const eng = engineRef.current;
       if (!eng) return;
-      const { dist, orthoHalf, targetY } = getCameraFraming(propsRef.current.grid.size);
+      const { dist, targetY } = getCameraFraming(propsRef.current.grid.size);
       const pos = new THREE.Vector3(dist * 0.78, dist * 0.62, dist * 0.78);
       eng.perspCam.position.copy(pos);
-      eng.orthoCam.position.copy(pos);
-      eng.orthoCam.zoom = 1;
-      const asp =
-        eng.renderer.domElement.clientWidth / (eng.renderer.domElement.clientHeight || 1);
-      eng.orthoCam.left = -orthoHalf * asp;
-      eng.orthoCam.right = orthoHalf * asp;
-      eng.orthoCam.top = orthoHalf;
-      eng.orthoCam.bottom = -orthoHalf;
-      eng.orthoCam.updateProjectionMatrix();
       eng.controls.target.set(0, targetY, 0);
       eng.controls.update();
     },
@@ -273,24 +342,12 @@ export const IslandDiorama = forwardRef<IslandDioramaHandle, Props>(function Isl
 
     const scene = new THREE.Scene();
 
-    const { dist, orthoHalf, targetY } = getCameraFraming(propsRef.current.grid.size);
+    const { dist, targetY } = getCameraFraming(propsRef.current.grid.size);
     const startPos = new THREE.Vector3(dist * 0.78, dist * 0.62, dist * 0.78);
 
-    const perspCam = new THREE.PerspectiveCamera(34, aspect, 0.1, 140);
+    const perspCam = new THREE.PerspectiveCamera(32, aspect, 0.1, 140);
     perspCam.position.copy(startPos);
-
-    const orthoCam = new THREE.OrthographicCamera(
-      -orthoHalf * aspect,
-      orthoHalf * aspect,
-      orthoHalf,
-      -orthoHalf,
-      -40,
-      140
-    );
-    orthoCam.position.copy(startPos);
-
-    const activeCam: THREE.Camera =
-      propsRef.current.cameraLens === "iso" ? orthoCam : perspCam;
+    const activeCam = perspCam;
 
     const controls = new OrbitControls(activeCam, renderer.domElement);
     controls.enableDamping = true;
@@ -466,7 +523,6 @@ export const IslandDiorama = forwardRef<IslandDioramaHandle, Props>(function Isl
       renderer,
       scene,
       perspCam,
-      orthoCam,
       activeCam,
       controls,
       islandRoot,
@@ -596,14 +652,6 @@ export const IslandDiorama = forwardRef<IslandDioramaHandle, Props>(function Isl
       const asp = w / h;
       eng.perspCam.aspect = asp;
       eng.perspCam.updateProjectionMatrix();
-
-      const { orthoHalf: oh } = getCameraFraming(propsRef.current.grid.size);
-      eng.orthoCam.left = -oh * asp;
-      eng.orthoCam.right = oh * asp;
-      eng.orthoCam.top = oh;
-      eng.orthoCam.bottom = -oh;
-      eng.orthoCam.updateProjectionMatrix();
-
       renderer.setSize(w, h);
     };
     const resizeObs = new ResizeObserver(onResize);
@@ -806,34 +854,6 @@ export const IslandDiorama = forwardRef<IslandDioramaHandle, Props>(function Isl
     };
   }, []);
 
-  // ─── Switch ISO ↔ 3D Lens ──────────────────────────────────────────────────
-  useEffect(() => {
-    const eng = engineRef.current;
-    if (!eng) return;
-
-    const prevPos = eng.activeCam.position.clone();
-    const prevTarget = eng.controls.target.clone();
-    const nextCam: THREE.Camera = cameraLens === "iso" ? eng.orthoCam : eng.perspCam;
-
-    nextCam.position.copy(prevPos);
-    if (nextCam instanceof THREE.OrthographicCamera) {
-      const asp =
-        eng.renderer.domElement.clientWidth / (eng.renderer.domElement.clientHeight || 1);
-      const { orthoHalf } = getCameraFraming(grid.size);
-      nextCam.left = -orthoHalf * asp;
-      nextCam.right = orthoHalf * asp;
-      nextCam.top = orthoHalf;
-      nextCam.bottom = -orthoHalf;
-      nextCam.zoom = 1;
-      nextCam.updateProjectionMatrix();
-    }
-
-    eng.activeCam = nextCam;
-    eng.controls.object = nextCam;
-    eng.controls.target.copy(prevTarget);
-    eng.controls.update();
-  }, [cameraLens, grid.size]);
-
   // ─── Rebuild Refined Floating Island whenever grid.size changes ────────────
   useEffect(() => {
     const eng = engineRef.current;
@@ -953,18 +973,9 @@ export const IslandDiorama = forwardRef<IslandDioramaHandle, Props>(function Isl
       }
     }
 
-    const { dist, orthoHalf, targetY } = getCameraFraming(size);
+    const { dist, targetY } = getCameraFraming(size);
     const pos = new THREE.Vector3(dist * 0.78, dist * 0.62, dist * 0.78);
     eng.perspCam.position.copy(pos);
-    eng.orthoCam.position.copy(pos);
-    const asp =
-      eng.renderer.domElement.clientWidth / (eng.renderer.domElement.clientHeight || 1);
-    eng.orthoCam.left = -orthoHalf * asp;
-    eng.orthoCam.right = orthoHalf * asp;
-    eng.orthoCam.top = orthoHalf;
-    eng.orthoCam.bottom = -orthoHalf;
-    eng.orthoCam.zoom = 1;
-    eng.orthoCam.updateProjectionMatrix();
     eng.controls.target.set(0, targetY, 0);
     eng.controls.update();
   }, [grid.size]);
