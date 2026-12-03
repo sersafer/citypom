@@ -1,14 +1,15 @@
 import * as THREE from "three";
-import { BlockContext, edgeConnectsRoad } from "@/lib/topology";
+import { BlockContext, Cardinal, edgeConnectsRoad, getActiveWaterDirs } from "@/lib/topology";
 import { EUROPEAN_PALETTE } from "./palette";
 import { EuropeanTextureSet } from "./textures";
 import {
   INTERNAL_ROAD_Y,
   ROAD_CURB_Y,
-  WATER_TOP_Y,
   addAO,
+  addArchedFootbridge,
   addBlockBase,
   addBox,
+  addCarvedRiverBase,
   addContextRoundabout,
   addCurvedRibbon,
   addDiagonalTangentRoad,
@@ -17,9 +18,12 @@ import {
   addMicroTree,
   addMiniBuilding,
   addMiniGable,
+  addSpringGrotto,
   addWispySmoke,
   attachCurveTraffic,
   attachOrbitTraffic,
+  distToPolyline,
+  distToSegment,
   facadeMat,
   makeLanternMat,
   matte,
@@ -194,58 +198,178 @@ export function buildStarRoundabout(
   return g;
 }
 
-/** NEW MICRO #5 — Riverside Bend: curving turquoise creek perpendicular at W=(−0.50,0) ↔ E=(+0.50,0)! */
+const DIR_VEC: Record<Cardinal, [number, number]> = {
+  N: [0, -1],
+  E: [1, 0],
+  S: [0, 1],
+  W: [-1, 0],
+};
+
+/**
+ * NEW MICRO #5 — Riverside Bend: Townscaper-style adaptive carved sunken river park!
+ *  - 0 water outlets → natural sunken European pond park + arched stone footbridge
+ *  - 1 water outlet  → mossy rocky spring grotto feeding a curved creek out to cliff/canal
+ *  - 2 opposite      → gentle S-curve sunken river with central arched stone footbridge
+ *  - 2 adjacent (L)  → sweeping 90° curved river bend with diagonal arched footbridge
+ *  - 3 or 4 outlets  → lush sunken river confluence joining every active branch!
+ * All trees, pines & lamps check exact waterSDF clearance — ZERO trees can EVER stand in water!
+ */
 export function buildRiversideBend(
   tex: EuropeanTextureSet,
   ctx: BlockContext
 ): THREE.Group {
   const g = new THREE.Group();
   const stoneMat = texMat(tex.stone, 0.88);
-  const waterMat = new THREE.MeshStandardMaterial({
-    color: PAL.water,
-    roughness: 0.14,
-    metalness: 0.16,
-  });
-  addBlockBase(g, tex, true);
+  const waterDirs = getActiveWaterDirs(ctx);
+  const halfChannel = 0.088;
 
-  const wConn = ctx.edges.W === "water-link" || ctx.edges.W === "waterfall";
-  const eConn = ctx.edges.E === "water-link" || ctx.edges.E === "waterfall";
-  const streamPts: Array<[number, number]> = [];
-  if (wConn) streamPts.push([-0.505, 0], [-0.36, 0]);
-  else streamPts.push([-0.36, 0]);
-  streamPts.push([-0.15, -0.14], [0.15, 0.14]);
-  if (eConn) streamPts.push([0.36, 0], [0.505, 0]);
-  else streamPts.push([0.36, 0]);
+  let waterSDF: (x: number, z: number) => number;
+  let bridgeSpec: { x: number; z: number; rotY: number; span: number } | null = null;
+  let springCenter: [number, number] | null = null;
 
-  addCurvedRibbon(g, streamPts, 0.19, waterMat, WATER_TOP_Y + 0.005, stoneMat, 28);
+  if (waterDirs.length === 0) {
+    // Case 0: Isolated natural pond park (sunken curved oval lagoon in meadow)
+    waterSDF = (x, z) => distToSegment(x, z, -0.1, -0.05, 0.1, 0.05) - 0.14;
+    bridgeSpec = { x: 0, z: 0, rotY: Math.atan2(0.1, 0.2), span: 0.32 };
+  } else if (waterDirs.length === 1) {
+    // Case 1: Spring-fed creek originating in a sculpted rocky grotto and flowing out the 1 connected edge!
+    const [dx, dz] = DIR_VEC[waterDirs[0]];
+    const px = -dz;
+    const pz = dx;
+    const sx = -dx * 0.16;
+    const sz = -dz * 0.16;
+    springCenter = [sx, sz];
 
-  // Winding gravel park footpath crossing the stream via the stone bridge
-  addCurvedRibbon(
-    g,
-    [[0, -0.4], [-0.08, -0.16], [0.08, 0.16], [0, 0.4]],
-    0.068,
-    texMat(tex.plaza, 0.92),
-    0.038,
-    undefined,
-    20
-  );
+    const curve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(sx, 0, sz),
+      new THREE.Vector3(px * 0.06, 0, pz * 0.06),
+      new THREE.Vector3(dx * 0.24, 0, dz * 0.24),
+      new THREE.Vector3(dx * 0.48, 0, dz * 0.48),
+    ]);
+    const poly = curve.getPoints(16).map((p): [number, number] => [p.x, p.z]);
+    waterSDF = (x, z) => {
+      const dPool = Math.hypot(x - sx, z - sz) - 0.115;
+      const dStream = distToPolyline(x, z, poly) - halfChannel;
+      return Math.min(dPool, dStream);
+    };
+    addSpringGrotto(g, stoneMat, sx, sz, Math.atan2(dx, dz));
+    bridgeSpec = {
+      x: dx * 0.16 + px * 0.02,
+      z: dz * 0.16 + pz * 0.02,
+      rotY: Math.atan2(dx, dz) + Math.PI / 2,
+      span: 0.25,
+    };
+  } else if (waterDirs.length === 2) {
+    const [ax, az] = DIR_VEC[waterDirs[0]];
+    const [bx, bz] = DIR_VEC[waterDirs[1]];
+    const isOpposite = ax + bx === 0 && az + bz === 0;
 
-  // Arched miniature stone footbridge crossing the middle of the creek
-  addBox(g, 0.11, 0.024, 0.27, 0, 0.056, 0, stoneMat, 0.35);
-  addBox(g, 0.015, 0.035, 0.26, -0.045, 0.072, 0.015, stoneMat, 0.35);
-  addBox(g, 0.015, 0.035, 0.26, 0.045, 0.072, -0.015, stoneMat, 0.35);
+    if (isOpposite) {
+      // Case 2A: Straight-through gentle S-curve entering & exiting perpendicularly
+      const px = -az;
+      const pz = ax;
+      const curve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(ax * 0.48, 0, az * 0.48),
+        new THREE.Vector3(ax * 0.34, 0, az * 0.34),
+        new THREE.Vector3(ax * 0.14 + px * 0.09, 0, az * 0.14 + pz * 0.09),
+        new THREE.Vector3(bx * 0.14 - px * 0.09, 0, bz * 0.14 - pz * 0.09),
+        new THREE.Vector3(bx * 0.34, 0, bz * 0.34),
+        new THREE.Vector3(bx * 0.48, 0, bz * 0.48),
+      ]);
+      const poly = curve.getPoints(20).map((p): [number, number] => [p.x, p.z]);
+      waterSDF = (x, z) => distToPolyline(x, z, poly) - halfChannel;
+      bridgeSpec = { x: 0, z: 0, rotY: Math.atan2(bx - ax, bz - az) + Math.PI / 2, span: 0.26 };
+    } else {
+      // Case 2B: Smooth sweeping 90° L-bend connecting two adjacent water sides!
+      const curve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(ax * 0.48, 0, az * 0.48),
+        new THREE.Vector3(ax * 0.32, 0, az * 0.32),
+        new THREE.Vector3((ax + bx) * 0.11, 0, (az + bz) * 0.11),
+        new THREE.Vector3(bx * 0.32, 0, bz * 0.32),
+        new THREE.Vector3(bx * 0.48, 0, bz * 0.48),
+      ]);
+      const poly = curve.getPoints(20).map((p): [number, number] => [p.x, p.z]);
+      waterSDF = (x, z) => distToPolyline(x, z, poly) - halfChannel;
+      const mx = (ax + bx) * 0.12;
+      const mz = (az + bz) * 0.12;
+      bridgeSpec = { x: mx, z: mz, rotY: Math.atan2(bx - ax, bz - az) + Math.PI / 2, span: 0.26 };
+    }
+  } else {
+    // Case 3/4: Multi-branch River Confluence meeting at a central sunken basin
+    const branches = waterDirs.map((d): Array<[number, number]> => {
+      const [dx, dz] = DIR_VEC[d];
+      return [[0, 0], [dx * 0.48, dz * 0.48]];
+    });
+    waterSDF = (x, z) => {
+      let best = Math.hypot(x, z) - 0.13;
+      for (const br of branches) {
+        const d = distToPolyline(x, z, br) - halfChannel;
+        if (d < best) best = d;
+      }
+      return best;
+    };
+  }
 
-  // Lush riverbank willows & pines
-  for (const [tx, tz, sc, pine] of [
-    [-0.3, -0.34, 1.0, false], [-0.08, -0.33, 0.85, true], [0.22, -0.32, 0.95, false],
-    [-0.32, 0.32, 0.95, true], [-0.06, 0.34, 0.88, false], [0.26, 0.35, 0.78, false],
-    [0.34, -0.04, 0.82, true], [-0.28, 0.06, 0.76, false],
-  ] as Array<[number, number, number, boolean]>) {
-    if (pine) addMicroPine(g, tx, 0.032, tz, sc, PAL.treeDark);
+  // Carve the true sunken valley & water plane!
+  addCarvedRiverBase(g, tex, waterSDF, waterDirs);
+
+  // Add charming arched stone footbridge cleanly landing on dry banks (zero floating beige paths!)
+  if (bridgeSpec) {
+    addArchedFootbridge(g, stoneMat, bridgeSpec.x, bridgeSpec.z, bridgeSpec.rotY, bridgeSpec.span);
+  }
+
+  // Place trees, pines & street lamps ONLY on guaranteed dry meadow banks (strict SDF clearance!)
+  const candidates: Array<[number, number, number, boolean]> = [
+    [-0.31, -0.31, 0.96, false],
+    [-0.08, -0.33, 0.85, true],
+    [0.14, -0.32, 0.88, false],
+    [0.32, -0.3, 0.94, true],
+    [-0.33, -0.1, 0.84, true],
+    [0.33, -0.1, 0.86, false],
+    [-0.33, 0.12, 0.88, false],
+    [0.33, 0.12, 0.82, true],
+    [-0.31, 0.31, 0.95, true],
+    [-0.1, 0.33, 0.86, false],
+    [0.12, 0.33, 0.82, false],
+    [0.31, 0.31, 0.92, false],
+  ];
+
+  for (const [tx, tz, sc, isPine] of candidates) {
+    if (waterSDF(tx, tz) < 0.085) continue;
+    if (springCenter && Math.hypot(tx - springCenter[0], tz - springCenter[1]) < 0.22) continue;
+    if (bridgeSpec && Math.hypot(tx - bridgeSpec.x, tz - bridgeSpec.z) < 0.18) continue;
+    if (isPine) addMicroPine(g, tx, 0.032, tz, sc, PAL.treeDark);
     else addMicroTree(g, tx, 0.032, tz, sc, PAL.treeLight);
   }
-  addMicroLamp(g, -0.1, 0.032, 0.16);
-  addMicroLamp(g, 0.12, 0.032, -0.12);
+
+  // Add subtle natural shoreline stones right along the bank edge
+  const rockCandidates: Array<[number, number]> = [
+    [-0.22, -0.18], [0.22, -0.18], [-0.22, 0.18], [0.22, 0.18],
+    [0, -0.22], [0, 0.22], [-0.24, 0], [0.24, 0],
+  ];
+  for (const [rx, rz] of rockCandidates) {
+    const d = waterSDF(rx, rz);
+    if (d > 0.012 && d < 0.065) {
+      const pebble = new THREE.Mesh(new THREE.DodecahedronGeometry(0.024, 0), stoneMat);
+      pebble.position.set(rx, 0.026, rz);
+      pebble.scale.set(1.2, 0.65, 1.0);
+      g.add(pebble);
+    }
+  }
+
+  // Warm riverside park lamps strictly on dry ground
+  const lampCandidates: Array<[number, number]> = [
+    [-0.22, 0.24], [0.22, -0.24], [-0.22, -0.24], [0.22, 0.24],
+  ];
+  let lampsPlaced = 0;
+  for (const [lx, lz] of lampCandidates) {
+    if (lampsPlaced >= 2) break;
+    if (waterSDF(lx, lz) < 0.095) continue;
+    if (springCenter && Math.hypot(lx - springCenter[0], lz - springCenter[1]) < 0.22) continue;
+    addMicroLamp(g, lx, 0.032, lz);
+    lampsPlaced++;
+  }
+
   return g;
 }
 

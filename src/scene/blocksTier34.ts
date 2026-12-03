@@ -1,12 +1,13 @@
 import * as THREE from "three";
-import { BlockContext, edgeConnectsRoad } from "@/lib/topology";
+import { BlockContext, edgeConnectsRoad, getActiveWaterDirs } from "@/lib/topology";
 import { EUROPEAN_PALETTE } from "./palette";
 import { EuropeanTextureSet } from "./textures";
 import {
   INTERNAL_ROAD_Y,
   ROAD_CURB_Y,
-  WATER_TOP_Y,
+  WATER_SURFACE_Y,
   addAO,
+  addArchedFootbridge,
   addBlockBase,
   addBox,
   addContextRoundabout,
@@ -22,6 +23,7 @@ import {
   attachOrbitTraffic,
   facadeMat,
   makeLanternMat,
+  makeWaterMaterial,
   matte,
   texMat,
 } from "./blockPrimitives";
@@ -60,6 +62,14 @@ export function buildCourtyardBlock(tex: EuropeanTextureSet): THREE.Group {
   return g;
 }
 
+/**
+ * DEEP #2 — Canal Quarter (Bruges / Amsterdam): true sunken stone-walled canal (WATER_SURFACE_Y = 0.023)
+ * dynamically routing water to ALL active N/E/S/W water neighbors & cliff edges:
+ *  - 0 outlets → enclosed Bruges stone reflecting-pool square flanked by gabled townhouses
+ *  - 1 outlet  → canal turning basin + quay townhouses on 3 sides
+ *  - 2 outlets → straight or 90° L-bend stone-walled canal + arched footbridge
+ *  - 3/4 outlets → grand European canal crossroads with 4 corner townhouse blocks!
+ */
 export function buildCanalQuarter(
   tex: EuropeanTextureSet,
   ctx: BlockContext
@@ -71,41 +81,114 @@ export function buildCanalQuarter(
   const roofA = texMat(tex.roofTerracotta, 0.8);
   const roofB = texMat(tex.roofSlate, 0.8);
   const stoneMat = texMat(tex.stone, 0.88);
-  addBlockBase(g, tex, false);
+  const plazaMat = texMat(tex.plaza, 0.9);
+  const waterMat = makeWaterMaterial();
 
-  const wExt = ctx.edges.W === "water-link" || ctx.edges.W === "waterfall" ? -0.505 : -0.37;
-  const eExt = ctx.edges.E === "water-link" || ctx.edges.E === "waterfall" ? 0.505 : 0.37;
-  const canalLen = eExt - wExt;
-  const canalMid = (eExt + wExt) / 2;
+  const waterDirs = getActiveWaterDirs(ctx);
+  const openN = waterDirs.includes("N");
+  const openE = waterDirs.includes("E");
+  const openS = waterDirs.includes("S");
+  const openW = waterDirs.includes("W");
 
-  const canal = new THREE.Mesh(
-    new THREE.BoxGeometry(canalLen, 0.022, 0.2),
-    new THREE.MeshStandardMaterial({ color: PAL.water, roughness: 0.14, metalness: 0.16 })
-  );
-  canal.position.set(canalMid, WATER_TOP_Y - 0.006, 0);
-  g.add(canal);
+  // Sunken canal bed + continuous water surface plane at WATER_SURFACE_Y (0.023)
+  addBox(g, 0.86, 0.01, 0.86, 0, 0.005, 0, stoneMat);
+  const waterPlane = new THREE.Mesh(new THREE.PlaneGeometry(0.84, 0.84), waterMat);
+  waterPlane.rotation.x = -Math.PI / 2;
+  waterPlane.position.y = WATER_SURFACE_Y;
+  waterPlane.receiveShadow = true;
+  g.add(waterPlane);
 
-  addBox(g, canalLen, 0.036, 0.03, canalMid, 0.024, -0.11, stoneMat);
-  addBox(g, canalLen, 0.036, 0.03, canalMid, 0.024, 0.11, stoneMat);
-  addBox(g, 0.12, 0.022, 0.26, 0, 0.06, 0, stoneMat);
-  addBox(g, 0.015, 0.032, 0.25, -0.055, 0.078, 0, stoneMat);
-  addBox(g, 0.015, 0.032, 0.25, 0.055, 0.078, 0, stoneMat);
-
-  const specs: Array<[number, number, number, number, THREE.Material, THREE.Material]> = [
-    [-0.28, -0.27, 0.18, 0.42, midA, roofA],
-    [-0.08, -0.27, 0.17, 0.48, lowB, roofB],
-    [0.14, -0.27, 0.19, 0.38, lowA, roofA],
-    [0.32, -0.27, 0.14, 0.45, midA, roofB],
-    [-0.26, 0.27, 0.18, 0.44, lowB, roofB],
-    [0.24, 0.27, 0.2, 0.4, midA, roofA],
-  ];
-  for (const [x, z, w, h, wm, rm] of specs) {
-    addMiniBuilding(g, w, h, 0.21, x, z, wm, rm, "gable");
+  // Flush water outlet tongues extending to ±0.505 on every connected water/waterfall arm
+  for (const dir of waterDirs) {
+    const isNS = dir === "N" || dir === "S";
+    const sign = dir === "S" || dir === "E" ? 1 : -1;
+    const tongue = new THREE.Mesh(
+      new THREE.PlaneGeometry(isNS ? 0.18 : 0.09, isNS ? 0.09 : 0.18),
+      waterMat
+    );
+    tongue.rotation.x = -Math.PI / 2;
+    tongue.position.set(isNS ? 0 : sign * 0.462, WATER_SURFACE_Y, isNS ? sign * 0.462 : 0);
+    tongue.receiveShadow = true;
+    g.add(tongue);
   }
-  addMicroTree(g, -0.04, 0.032, 0.27, 0.85, PAL.treeMid);
-  addMicroTree(g, 0.07, 0.032, 0.29, 0.75, PAL.blossom);
-  addMicroLamp(g, -0.24, 0.038, -0.115);
-  addMicroLamp(g, 0.24, 0.038, 0.115);
+
+  // 4 permanent corner cobbled quay slabs (0.33 × 0.33 each, top at 0.032, leaving 0.20 central canal corridor)
+  const cornerCoords: Array<[number, number, boolean]> = [
+    [-0.265, -0.265, true],
+    [0.265, -0.265, false],
+    [-0.265, 0.265, false],
+    [0.265, 0.265, true],
+  ];
+  for (const [cx, cz, alt] of cornerCoords) {
+    addBox(g, 0.33, 0.032, 0.33, cx, 0.016, cz, plazaMat);
+    // Crisp limestone embankment coping lining the inner canal edges of each corner quay
+    addBox(g, 0.33, 0.035, 0.022, cx, 0.0175, cz > 0 ? 0.105 : -0.105, stoneMat);
+    addBox(g, 0.022, 0.035, 0.33, cx > 0 ? 0.105 : -0.105, 0.0175, cz, stoneMat);
+
+    // Tall narrow gabled Amsterdam/Bruges townhouses on each dry corner
+    addMiniBuilding(
+      g,
+      0.19,
+      alt ? 0.44 : 0.39,
+      0.2,
+      cx + (cx < 0 ? -0.02 : 0.02),
+      cz + (cz < 0 ? -0.02 : 0.02),
+      alt ? midA : lowB,
+      alt ? roofA : roofB,
+      "gable"
+    );
+  }
+
+  // Close every NON-water cardinal arm cleanly with a cobbled quay deck + townhouse or trees
+  if (!openN) {
+    addBox(g, 0.22, 0.032, 0.33, 0, 0.016, -0.265, plazaMat);
+    addBox(g, 0.22, 0.035, 0.024, 0, 0.0175, -0.105, stoneMat);
+    addMiniBuilding(g, 0.16, 0.41, 0.19, 0, -0.28, lowA, roofA, "gable");
+  }
+  if (!openS) {
+    addBox(g, 0.22, 0.032, 0.33, 0, 0.016, 0.265, plazaMat);
+    addBox(g, 0.22, 0.035, 0.024, 0, 0.0175, 0.105, stoneMat);
+    addMicroTree(g, -0.05, 0.032, 0.28, 0.82, PAL.treeMid);
+    addMicroTree(g, 0.06, 0.032, 0.3, 0.74, PAL.blossom);
+  }
+  if (!openW) {
+    addBox(g, 0.33, 0.032, 0.22, -0.265, 0.016, 0, plazaMat);
+    addBox(g, 0.024, 0.035, 0.22, -0.105, 0.0175, 0, stoneMat);
+    addMiniBuilding(g, 0.18, 0.37, 0.16, -0.29, 0, lowB, roofB, "gableZ");
+  }
+  if (!openE) {
+    addBox(g, 0.33, 0.032, 0.22, 0.265, 0.016, 0, plazaMat);
+    addBox(g, 0.024, 0.035, 0.22, 0.105, 0.0175, 0, stoneMat);
+    addMiniBuilding(g, 0.18, 0.42, 0.16, 0.29, 0, midA, roofA, "gableZ");
+  }
+
+  // Arched stone canal footbridge oriented cleanly across the main open canal channel
+  if (openW && openE && !openN && !openS) {
+    addArchedFootbridge(g, stoneMat, 0, 0, 0, 0.25);
+  } else if (openN && openS && !openW && !openE) {
+    addArchedFootbridge(g, stoneMat, 0, 0, Math.PI / 2, 0.25);
+  } else if (openE && openS && !openN && !openW) {
+    addArchedFootbridge(g, stoneMat, 0.04, 0.04, -Math.PI / 4, 0.25);
+  } else if (openW && openS && !openN && !openE) {
+    addArchedFootbridge(g, stoneMat, -0.04, 0.04, Math.PI / 4, 0.25);
+  } else if (openW && openN && !openS && !openE) {
+    addArchedFootbridge(g, stoneMat, -0.04, -0.04, -Math.PI / 4, 0.25);
+  } else if (openE && openN && !openS && !openW) {
+    addArchedFootbridge(g, stoneMat, 0.04, -0.04, Math.PI / 4, 0.25);
+  } else if (waterDirs.length === 1) {
+    const rot = openN || openS ? Math.PI / 2 : 0;
+    addArchedFootbridge(
+      g,
+      stoneMat,
+      openE ? 0.2 : openW ? -0.2 : 0,
+      openS ? 0.2 : openN ? -0.2 : 0,
+      rot,
+      0.24
+    );
+  }
+
+  addMicroLamp(g, -0.13, 0.034, -0.13);
+  addMicroLamp(g, 0.13, 0.034, 0.13);
   return g;
 }
 
@@ -262,7 +345,11 @@ export function buildTramwayAvenue(
   return g;
 }
 
-/** NEW DEEP #7 — Canal Basin: harbor open to E & S water sockets, curving quay road perpendicular W ↔ N! */
+/**
+ * NEW DEEP #7 — Canal Basin: sunken European harbor dock (WATER_SURFACE_Y = 0.023) with sailboats,
+ * dynamically opening water mouths to ANY adjacent water neighbor or cliff edge, and connecting its
+ * curving quay road cleanly to bordering avenues!
+ */
 export function buildCanalBasin(
   tex: EuropeanTextureSet,
   ctx: BlockContext
@@ -273,59 +360,110 @@ export function buildCanalBasin(
   const roofA = texMat(tex.roofTerracotta, 0.8);
   const roofB = texMat(tex.roofSlate, 0.8);
   const stoneMat = texMat(tex.stone, 0.88);
-  addBlockBase(g, tex, false);
+  const plazaMat = texMat(tex.plaza, 0.9);
+  const waterMat = makeWaterMaterial();
 
-  const eWater = ctx.edges.E === "water-link" || ctx.edges.E === "waterfall";
-  const sWater = ctx.edges.S === "water-link" || ctx.edges.S === "waterfall";
-  const bw = eWater ? 0.62 : 0.54;
-  const bd = sWater ? 0.62 : 0.54;
-  const basin = new THREE.Mesh(
-    new THREE.BoxGeometry(bw, 0.022, bd),
-    new THREE.MeshStandardMaterial({ color: PAL.water, roughness: 0.12, metalness: 0.18 })
-  );
-  basin.position.set(eWater ? 0.195 : 0.155, WATER_TOP_Y - 0.006, sWater ? 0.195 : 0.155);
-  g.add(basin);
+  const waterDirs = getActiveWaterDirs(ctx);
+  const openN = waterDirs.includes("N");
+  const openE = waterDirs.includes("E");
+  const openS = waterDirs.includes("S");
+  const openW = waterDirs.includes("W");
 
-  const wConn = edgeConnectsRoad(ctx, "W");
-  const nConn = edgeConnectsRoad(ctx, "N");
-  const pts: Array<[number, number]> = [];
-  if (wConn) pts.push([-0.502, 0], [-0.35, 0]);
-  else pts.push([-0.35, 0]);
-  pts.push([-0.18, -0.02], [-0.14, -0.16], [-0.02, -0.19]);
-  if (nConn) pts.push([0, -0.35], [0, -0.502]);
-  else pts.push([0, -0.35]);
+  // Sunken harbor floor & unified sunken water plane (WATER_SURFACE_Y = 0.023)
+  addBox(g, 0.86, 0.01, 0.86, 0, 0.005, 0, stoneMat);
+  const basinWater = new THREE.Mesh(new THREE.PlaneGeometry(0.84, 0.84), waterMat);
+  basinWater.rotation.x = -Math.PI / 2;
+  basinWater.position.y = WATER_SURFACE_Y;
+  basinWater.receiveShadow = true;
+  g.add(basinWater);
 
-  // Curving waterfront quay road seamlessly entering W(-0.50,0) ↔ N(0,-0.50)!
-  const curve = addCurvedRibbon(
-    g,
-    pts,
-    0.12,
-    texMat(tex.avenue, 0.92),
-    INTERNAL_ROAD_Y,
-    stoneMat,
-    24
-  );
+  // Flush water outlet tongues to ±0.505 on every connected water/waterfall edge
+  for (const dir of waterDirs) {
+    const isNS = dir === "N" || dir === "S";
+    const sign = dir === "S" || dir === "E" ? 1 : -1;
+    const tongue = new THREE.Mesh(
+      new THREE.PlaneGeometry(isNS ? 0.2 : 0.09, isNS ? 0.09 : 0.2),
+      waterMat
+    );
+    tongue.rotation.x = -Math.PI / 2;
+    tongue.position.set(isNS ? 0 : sign * 0.462, WATER_SURFACE_Y, isNS ? sign * 0.462 : 0);
+    tongue.receiveShadow = true;
+    g.add(tongue);
+  }
 
-  addMiniBuilding(g, 0.22, 0.36, 0.16, -0.28, -0.31, brickMat, roofA, "gable");
-  addMiniBuilding(g, 0.22, 0.34, 0.16, 0.26, -0.31, midA, roofB, "gable");
-  addMiniBuilding(g, 0.16, 0.32, 0.24, -0.31, 0.26, midA, roofB, "gableZ");
+  // L-shaped stone quay deck wrapping NW corner (leaving SE open sunken harbor basin at WATER_SURFACE_Y = 0.023!)
+  // Split North / West quays cleanly whenever N or W opens to a neighboring water channel so inlets stay truly sunken!
+  if (openN) {
+    addBox(g, 0.34, 0.032, 0.34, -0.26, 0.016, -0.26, plazaMat);
+    addBox(g, 0.34, 0.032, 0.34, 0.26, 0.016, -0.26, plazaMat);
+    addBox(g, 0.024, 0.035, 0.34, -0.1, 0.0175, -0.26, stoneMat);
+    addBox(g, 0.024, 0.035, 0.34, 0.1, 0.0175, -0.26, stoneMat);
+  } else {
+    addBox(g, 0.86, 0.032, 0.34, 0, 0.016, -0.26, plazaMat);
+  }
+  if (openW) {
+    addBox(g, 0.34, 0.032, 0.34, -0.26, 0.016, 0.26, plazaMat);
+    addBox(g, 0.34, 0.035, 0.024, -0.26, 0.0175, -0.1, stoneMat);
+    addBox(g, 0.34, 0.035, 0.024, -0.26, 0.0175, 0.1, stoneMat);
+  } else {
+    addBox(g, 0.34, 0.032, 0.54, -0.26, 0.016, 0.16, plazaMat);
+  }
+  // Crisp limestone seawall coping framing the harbor edge
+  if (!openN) addBox(g, 0.54, 0.035, 0.026, 0.16, 0.0175, -0.095, stoneMat);
+  if (!openW) addBox(g, 0.026, 0.035, 0.54, -0.095, 0.0175, 0.16, stoneMat);
 
-  addBox(g, 0.26, 0.015, 0.055, 0.06, 0.044, 0.22, matte(PAL.wood));
+  // Outer quay retaining rim on E / S if those edges do NOT open to water/waterfall
+  if (!openE) {
+    addBox(g, 0.06, 0.034, 0.54, 0.4, 0.017, 0.16, stoneMat);
+  }
+  if (!openS) {
+    addBox(g, 0.54, 0.034, 0.06, 0.16, 0.017, 0.4, stoneMat);
+  }
+
+  // Waterfront quay road ONLY if at least one of W / N connects to an avenue (and isn't a water inlet)
+  const wRoad = !openW && edgeConnectsRoad(ctx, "W");
+  const nRoad = !openN && edgeConnectsRoad(ctx, "N");
+  if (wRoad || nRoad) {
+    const pts: Array<[number, number]> = [];
+    if (wRoad) pts.push([-0.502, 0.02], [-0.34, 0.02]);
+    else pts.push([-0.28, 0.14]);
+    pts.push([-0.19, -0.06], [-0.15, -0.17], [-0.04, -0.2]);
+    if (nRoad) pts.push([0, -0.34], [0, -0.502]);
+    else pts.push([0.14, -0.24]);
+
+    const curve = addCurvedRibbon(
+      g,
+      pts,
+      0.11,
+      texMat(tex.avenue, 0.92),
+      INTERNAL_ROAD_Y,
+      stoneMat,
+      24
+    );
+    attachCurveTraffic(g, curve, { count: 1, speed: 0.075, y: 0.048 });
+  }
+
+  // Brick waterfront warehouses strictly on dry NW quays
+  addMiniBuilding(g, 0.22, 0.36, 0.16, -0.29, -0.31, brickMat, roofA, "gable");
+  if (!openN) addMiniBuilding(g, 0.22, 0.34, 0.16, 0.26, -0.31, midA, roofB, "gable");
+  if (!openW) addMiniBuilding(g, 0.16, 0.32, 0.24, -0.31, 0.26, midA, roofB, "gableZ");
+
+  // Wooden harbor jetty & miniature sailboats floating cleanly at WATER_SURFACE_Y (0.023)!
+  addBox(g, 0.24, 0.014, 0.052, 0.04, WATER_SURFACE_Y + 0.008, 0.2, matte(PAL.wood));
   const sailMat = matte(0xf6f2e8, 0.9);
-  for (const [bx, bz, rot] of [[0.14, 0.1, 0.3], [0.3, 0.24, -0.4], [0.08, 0.34, 0.15]]) {
+  for (const [bx, bz, rot] of [[0.14, 0.08, 0.3], [0.28, 0.23, -0.4], [0.08, 0.31, 0.15]]) {
     const boat = new THREE.Group();
-    boat.position.set(bx, 0.042, bz);
+    boat.position.set(bx, WATER_SURFACE_Y + 0.006, bz);
     boat.rotation.y = rot;
-    addBox(boat, 0.045, 0.016, 0.1, 0, 0, 0, matte(PAL.wood));
-    addBox(boat, 0.006, 0.11, 0.006, 0, 0.055, 0, matte(PAL.iron));
-    const sail = new THREE.Mesh(new THREE.ConeGeometry(0.036, 0.09, 3), sailMat);
-    sail.position.set(0, 0.06, 0.012);
+    addBox(boat, 0.044, 0.015, 0.095, 0, 0, 0, matte(PAL.wood));
+    addBox(boat, 0.006, 0.105, 0.006, 0, 0.052, 0, matte(PAL.iron));
+    const sail = new THREE.Mesh(new THREE.ConeGeometry(0.034, 0.088, 3), sailMat);
+    sail.position.set(0, 0.058, 0.012);
     boat.add(sail);
     g.add(boat);
   }
-  addMicroLamp(g, -0.1, 0.038, -0.1);
-  addMicroLamp(g, -0.1, 0.038, 0.26);
-  attachCurveTraffic(g, curve, { count: 2, speed: 0.075, y: 0.049 });
+  addMicroLamp(g, -0.1, 0.036, -0.1);
+  addMicroLamp(g, -0.1, 0.036, 0.24);
   return g;
 }
 

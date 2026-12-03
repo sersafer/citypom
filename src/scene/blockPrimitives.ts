@@ -8,7 +8,9 @@ export const BLOCK_SLAB_TOP_Y = 0.032;
 export const ROAD_CURB_Y = 0.034;
 export const AVENUE_TOP_Y = 0.0355;
 export const INTERNAL_ROAD_Y = 0.0362;
-export const WATER_TOP_Y = 0.03;
+export const WATER_BED_Y = 0.008;
+export const WATER_SURFACE_Y = 0.023;
+export const WATER_TOP_Y = WATER_SURFACE_Y;
 
 // ─── Material Helpers (Unified European 1:500 Scale) ──────────────────────────
 
@@ -92,6 +94,214 @@ export function addBlockBase(
   // 0.86 slab reaches ±0.43 — kissing the 0.14-wide perimeter avenue [0.43..0.57] with zero gap!
   addBox(parent, 0.86, 0.032, 0.86, 0, 0.016, 0, slabMat);
   addBox(parent, 0.88, 0.018, 0.88, 0, 0.009, 0, texMat(tex.stone, 0.88));
+}
+
+// ─── Sunken Hydrological Terrain & River Primitives ───────────────────────────
+
+export function makeWaterMaterial(): THREE.MeshStandardMaterial {
+  return new THREE.MeshStandardMaterial({
+    color: EUROPEAN_PALETTE.water,
+    roughness: 0.14,
+    metalness: 0.16,
+  });
+}
+
+export function distToSegment(
+  px: number,
+  pz: number,
+  ax: number,
+  az: number,
+  bx: number,
+  bz: number
+): number {
+  const dx = bx - ax;
+  const dz = bz - az;
+  const lenSq = dx * dx + dz * dz;
+  if (lenSq < 1e-8) return Math.hypot(px - ax, pz - az);
+  const t = Math.max(0, Math.min(1, ((px - ax) * dx + (pz - az) * dz) / lenSq));
+  return Math.hypot(px - (ax + t * dx), pz - (az + t * dz));
+}
+
+export function distToPolyline(px: number, pz: number, pts: Array<[number, number]>): number {
+  let best = Infinity;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const d = distToSegment(px, pz, pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1]);
+    if (d < best) best = d;
+  }
+  return best;
+}
+
+/**
+ * Builds a TRUE carved sunken river/pond terrain mesh (22×22 grid over ±0.43) using `waterSDF`:
+ *  - `waterSDF(x, z) < 0` → carved riverbed at `WATER_BED_Y` (0.008), submerged under `WATER_SURFACE_Y` (0.023)
+ *  - `waterSDF(x, z) > 0` → raised meadow bank at `BLOCK_SLAB_TOP_Y` (0.032) casting real shadows onto the water!
+ *  - Active water outlets (`waterDirs`) open cleanly at ±0.43 with a flush water tongue to ±0.505!
+ */
+export function addCarvedRiverBase(
+  parent: THREE.Object3D,
+  tex: EuropeanTextureSet,
+  waterSDF: (x: number, z: number) => number,
+  waterDirs: Cardinal[]
+): void {
+  const half = 0.43;
+  const N = 22;
+  const step = (half * 2) / N;
+
+  const smoothstep = (e0: number, e1: number, v: number) => {
+    const t = Math.max(0, Math.min(1, (v - e0) / (e1 - e0)));
+    return t * t * (3 - 2 * t);
+  };
+
+  const positions: number[] = [];
+  const uvs: number[] = [];
+  const indices: number[] = [];
+
+  for (let iz = 0; iz <= N; iz++) {
+    const z = -half + iz * step;
+    for (let ix = 0; ix <= N; ix++) {
+      const x = -half + ix * step;
+      const d = waterSDF(x, z);
+      const t = smoothstep(-0.022, 0.042, d);
+      const y = WATER_BED_Y + t * (BLOCK_SLAB_TOP_Y - WATER_BED_Y);
+      positions.push(x, y, z);
+      uvs.push(ix / N, iz / N);
+    }
+  }
+
+  for (let iz = 0; iz < N; iz++) {
+    for (let ix = 0; ix < N; ix++) {
+      const a = iz * (N + 1) + ix;
+      const b = a + 1;
+      const c = a + (N + 1);
+      const d = c + 1;
+      indices.push(a, c, b, b, c, d);
+    }
+  }
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+  geo.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
+  geo.setIndex(indices);
+  geo.computeVertexNormals();
+
+  const terrain = new THREE.Mesh(geo, texMat(tex.meadow, 0.92));
+  terrain.receiveShadow = true;
+  terrain.castShadow = true;
+  parent.add(terrain);
+
+  // Subtle solid stone plinth base under the carved terrain (height 0.010, well below water surface 0.023)
+  const stoneMat = texMat(tex.stone, 0.88);
+  addBox(parent, 0.86, 0.01, 0.86, 0, 0.005, 0, stoneMat);
+
+  // Clean outer rim strips on sides that do NOT have a water outlet so edges match standard blocks
+  const hasDir = (dir: Cardinal) => waterDirs.includes(dir);
+  if (!hasDir("N")) addBox(parent, 0.87, 0.026, 0.018, 0, 0.013, -0.431, stoneMat);
+  if (!hasDir("S")) addBox(parent, 0.87, 0.026, 0.018, 0, 0.013, 0.431, stoneMat);
+  if (!hasDir("W")) addBox(parent, 0.018, 0.026, 0.87, -0.431, 0.013, 0, stoneMat);
+  if (!hasDir("E")) addBox(parent, 0.018, 0.026, 0.87, 0.431, 0.013, 0, stoneMat);
+
+  // Single sunken water surface plane inside the carved basin (strictly inside ±0.425 so it never pokes through grass edges)
+  const waterMat = makeWaterMaterial();
+  const waterPlane = new THREE.Mesh(new THREE.PlaneGeometry(0.848, 0.848), waterMat);
+  waterPlane.rotation.x = -Math.PI / 2;
+  waterPlane.position.y = WATER_SURFACE_Y;
+  waterPlane.receiveShadow = true;
+  parent.add(waterPlane);
+
+  // Flush water outlet tongues extending smoothly to ±0.505 on every connected water/waterfall edge!
+  for (const dir of waterDirs) {
+    const isNS = dir === "N" || dir === "S";
+    const sign = dir === "S" || dir === "E" ? 1 : -1;
+    const tongue = new THREE.Mesh(
+      new THREE.PlaneGeometry(isNS ? 0.18 : 0.09, isNS ? 0.09 : 0.18),
+      waterMat
+    );
+    tongue.rotation.x = -Math.PI / 2;
+    tongue.position.set(isNS ? 0 : sign * 0.462, WATER_SURFACE_Y, isNS ? sign * 0.462 : 0);
+    tongue.receiveShadow = true;
+    parent.add(tongue);
+  }
+}
+
+/** Sculpted miniature European stone arched footbridge spanning cleanly across a sunken river/canal */
+export function addArchedFootbridge(
+  parent: THREE.Object3D,
+  stoneMat: THREE.Material,
+  x: number,
+  z: number,
+  rotY: number,
+  span = 0.27
+): void {
+  const b = new THREE.Group();
+  b.position.set(x, 0, z);
+  b.rotation.y = rotY;
+
+  // Gently arched 3-segment stone deck landing solidly on both dry banks (y = 0.032 → 0.052 → 0.032)
+  addBox(b, 0.092, 0.016, span * 0.44, 0, 0.05, 0, stoneMat);
+  const rampA = addBox(b, 0.09, 0.014, span * 0.34, 0, 0.04, -span * 0.34, stoneMat);
+  rampA.rotation.x = 0.24;
+  const rampB = addBox(b, 0.09, 0.014, span * 0.34, 0, 0.04, span * 0.34, stoneMat);
+  rampB.rotation.x = -0.24;
+
+  // Low twin limestone parapets + end posts
+  for (const side of [-0.042, 0.042]) {
+    addBox(b, 0.012, 0.022, span * 0.46, side, 0.066, 0, stoneMat);
+    const pA = addBox(b, 0.012, 0.02, span * 0.34, side, 0.056, -span * 0.34, stoneMat);
+    pA.rotation.x = 0.24;
+    const pB = addBox(b, 0.012, 0.02, span * 0.34, side, 0.056, span * 0.34, stoneMat);
+    pB.rotation.x = -0.24;
+    addBox(b, 0.018, 0.028, 0.018, side, 0.046, -span * 0.48, stoneMat);
+    addBox(b, 0.018, 0.028, 0.018, side, 0.046, span * 0.48, stoneMat);
+  }
+  parent.add(b);
+}
+
+/** Natural mossy limestone rockery springhead where a 1-branch stream bubbles to life! */
+export function addSpringGrotto(
+  parent: THREE.Object3D,
+  stoneMat: THREE.Material,
+  x: number,
+  z: number,
+  facingAngle: number
+): void {
+  const g = new THREE.Group();
+  g.position.set(x, 0.024, z);
+  g.rotation.y = facingAngle;
+
+  const mossMat = matte(EUROPEAN_PALETTE.treeMid, 0.92);
+  const rockSpecs: Array<[number, number, number, number]> = [
+    [0, 0.036, -0.095, 0.068],
+    [-0.075, 0.028, -0.065, 0.052],
+    [0.075, 0.026, -0.06, 0.05],
+    [-0.105, 0.018, -0.01, 0.038],
+    [0.105, 0.018, -0.01, 0.036],
+  ];
+  for (const [rx, ry, rz, r] of rockSpecs) {
+    const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(r, 0), stoneMat);
+    rock.position.set(rx, ry, rz);
+    rock.scale.set(1.15, 0.72, 1.0);
+    g.add(rock);
+  }
+  const mossCap = new THREE.Mesh(new THREE.DodecahedronGeometry(0.05, 0), mossMat);
+  mossCap.position.set(0, 0.068, -0.095);
+  mossCap.scale.set(1.25, 0.45, 1.0);
+  g.add(mossCap);
+
+  // Subtle white spring ripple foam bubbling out of the rocks
+  const foam = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.036, 0.042, 0.008, 10),
+    new THREE.MeshStandardMaterial({
+      color: EUROPEAN_PALETTE.waterFoam,
+      transparent: true,
+      opacity: 0.72,
+      roughness: 0.5,
+    })
+  );
+  foam.position.set(0, 0.002, -0.025);
+  foam.userData.animType = "water";
+  g.add(foam);
+
+  parent.add(g);
 }
 
 export function addAO(
@@ -507,35 +717,41 @@ export function addEdgeTerminations(
       basin.add(capPool);
       parent.add(basin);
     } else if (res === "waterfall") {
-      // Sculpted limestone spillway + tapered misty cascade dissolving under the floating rim
+      // Sculpted flush limestone spillway matching WATER_SURFACE_Y (0.023) + tapered misty cliff cascade!
       const wf = new THREE.Group();
-      wf.position.set(x * 1.28, WATER_TOP_Y, z * 1.28);
+      wf.position.set(x * 1.24, 0, z * 1.24);
       wf.rotation.y = rotY;
 
-      // Stone flume walls & projecting aqueduct spout lip over the parapet
-      addBox(wf, 0.032, 0.044, 0.38, -0.095, 0.002, 0.17, stoneMat);
-      addBox(wf, 0.032, 0.044, 0.38, 0.095, 0.002, 0.17, stoneMat);
-      addBox(wf, 0.19, 0.022, 0.06, 0, -0.014, 0.35, stoneMat);
-      addBox(wf, 0.16, 0.016, 0.38, 0, -0.003, 0.175, waterMat);
+      // Flush bank walls matching BLOCK_SLAB_TOP_Y (0.032) — never towering awkwardly above the grass!
+      addBox(wf, 0.034, 0.032, 0.38, -0.105, 0.016, 0.19, stoneMat);
+      addBox(wf, 0.034, 0.032, 0.38, 0.105, 0.016, 0.19, stoneMat);
+      // Recessed stone riverbed + projecting weir spout lip at the parapet
+      addBox(wf, 0.18, 0.012, 0.39, 0, 0.006, 0.195, stoneMat);
+      // Continuous water plane flush at WATER_SURFACE_Y (0.023)
+      const flumeWater = new THREE.Mesh(new THREE.PlaneGeometry(0.18, 0.39), makeWaterMaterial());
+      flumeWater.rotation.x = -Math.PI / 2;
+      flumeWater.position.set(0, WATER_SURFACE_Y, 0.19);
+      flumeWater.receiveShadow = true;
+      wf.add(flumeWater);
 
       // Tapered waterfall ribbon hugging the island rim and dissolving into mist
-      const fallGeo = new THREE.CylinderGeometry(0.072, 0.032, 0.56, 6);
+      const fallGeo = new THREE.CylinderGeometry(0.072, 0.03, 0.56, 6);
       const sheet = new THREE.Mesh(fallGeo, waterMat);
-      sheet.scale.set(1.15, 1, 0.42);
-      sheet.position.set(0, -0.29, 0.365);
+      sheet.scale.set(1.15, 1, 0.4);
+      sheet.position.set(0, -0.26, 0.385);
       sheet.userData.noShadow = true;
       wf.add(sheet);
 
       // White foam crest right at the spill lip
-      const crest = new THREE.Mesh(new THREE.BoxGeometry(0.155, 0.022, 0.045), mistMat);
-      crest.position.set(0, -0.012, 0.365);
+      const crest = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.018, 0.042), mistMat);
+      crest.position.set(0, 0.016, 0.385);
       crest.userData.noShadow = true;
       wf.add(crest);
 
       // Animated falling mist puffs dissolving cleanly beneath the cliff
       for (let m = 0; m < 4; m++) {
-        const drop = new THREE.Mesh(new THREE.DodecahedronGeometry(0.042, 0), mistMat);
-        drop.position.set(((m % 3) - 1) * 0.045, -0.25, 0.385);
+        const drop = new THREE.Mesh(new THREE.DodecahedronGeometry(0.04, 0), mistMat);
+        drop.position.set(((m % 3) - 1) * 0.042, -0.24, 0.405);
         drop.userData.animType = "waterfallMist";
         drop.userData.mistIdx = m;
         drop.userData.noShadow = true;

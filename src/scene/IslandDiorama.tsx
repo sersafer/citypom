@@ -27,8 +27,9 @@ import { EUROPEAN_PALETTE, LIGHTING_MOODS } from "./palette";
 import { getEuropeanTextures } from "./textures";
 import {
   AVENUE_TOP_Y,
+  BLOCK_SLAB_TOP_Y,
   ROAD_CURB_Y,
-  WATER_TOP_Y,
+  WATER_SURFACE_Y,
 } from "./blockPrimitives";
 import {
   addMicroLamp,
@@ -850,14 +851,15 @@ export const IslandDiorama = forwardRef<IslandDioramaHandle, Props>(function Isl
 
     const stoneMat = new THREE.MeshStandardMaterial({ map: tex.stone, roughness: 0.88 });
     const rimT = 0.08;
-    const northRim = new THREE.Mesh(new THREE.BoxGeometry(span + 0.05, 0.13, rimT), stoneMat);
-    northRim.position.set(0, -0.025, -halfS);
+    // Coping top at y = +0.019 (< WATER_SURFACE_Y 0.023) so cliff waterfall spillways pour uninterrupted over the rim!
+    const northRim = new THREE.Mesh(new THREE.BoxGeometry(span + 0.05, 0.11, rimT), stoneMat);
+    northRim.position.set(0, -0.036, -halfS);
     northRim.receiveShadow = true;
     northRim.castShadow = true;
     const southRim = northRim.clone();
     southRim.position.z = halfS;
-    const westRim = new THREE.Mesh(new THREE.BoxGeometry(rimT, 0.13, span + 0.05), stoneMat);
-    westRim.position.set(-halfS, -0.025, 0);
+    const westRim = new THREE.Mesh(new THREE.BoxGeometry(rimT, 0.11, span + 0.05), stoneMat);
+    westRim.position.set(-halfS, -0.036, 0);
     westRim.receiveShadow = true;
     westRim.castShadow = true;
     const eastRim = westRim.clone();
@@ -1017,6 +1019,7 @@ export const IslandDiorama = forwardRef<IslandDioramaHandle, Props>(function Isl
     const roadDashedMat = new THREE.MeshStandardMaterial({ map: tex.avenue, roughness: 0.92 });
     const roadPlainMat = new THREE.MeshStandardMaterial({ map: tex.asphaltPlain, roughness: 0.92 });
     const stoneMat = new THREE.MeshStandardMaterial({ map: tex.stone, roughness: 0.88 });
+    const meadowMat = new THREE.MeshStandardMaterial({ map: tex.meadow, roughness: 0.92 });
     const waterMat = new THREE.MeshStandardMaterial({
       color: pal.water,
       roughness: 0.14,
@@ -1073,26 +1076,33 @@ export const IslandDiorama = forwardRef<IslandDioramaHandle, Props>(function Isl
       const ex = wx + TILE_PITCH / 2;
 
       if (linkE === "water-channel") {
-        // Continuous uninterrupted waterway flush at WATER_TOP_Y + 0.005 (0.035) with ZERO asphalt!
-        const ch = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.022, 0.2), waterMat);
-        ch.position.set(ex, WATER_TOP_Y - 0.006, wz);
-        eng.roadsGroup.add(ch);
-        const curbN = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.036, 0.03), stoneMat);
-        curbN.position.set(ex, 0.024, wz - 0.11);
-        const curbS = curbN.clone();
-        curbS.position.z = wz + 0.11;
-        eng.roadsGroup.add(curbN, curbS);
-      } else if (linkE === "bridge") {
-        // Elevated stone arch bridge cleanly crossing where a road meets water!
-        const deck = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.028, 0.16), stoneMat);
-        deck.position.set(ex, 0.05, wz);
-        deck.castShadow = true;
-        deck.receiveShadow = true;
-        const railN = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.026, 0.018), stoneMat);
-        railN.position.set(ex, 0.072, wz - 0.075);
-        const railS = railN.clone();
-        railS.position.z = wz + 0.075;
-        eng.roadsGroup.add(deck, railN, railS);
+        const nbE = grid.cells[cellKey(b.position.row, b.position.col + 1)];
+        const bothNatural = b.type === "river_promenade" && nbE?.type === "river_promenade";
+        // Continuous sunken waterway flush at WATER_SURFACE_Y (0.023) with ZERO asphalt!
+        const bed = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.008, 0.2), stoneMat);
+        bed.position.set(ex, 0.004, wz);
+        const ch = new THREE.Mesh(new THREE.PlaneGeometry(0.18, 0.185), waterMat);
+        ch.rotation.x = -Math.PI / 2;
+        ch.position.set(ex, WATER_SURFACE_Y, wz);
+        ch.receiveShadow = true;
+        eng.roadsGroup.add(bed, ch);
+
+        if (bothNatural) {
+          // Lush green meadow banks seamlessly joining two natural river parks!
+          const bankN = new THREE.Mesh(new THREE.BoxGeometry(0.15, BLOCK_SLAB_TOP_Y, 0.34), meadowMat);
+          bankN.position.set(ex, BLOCK_SLAB_TOP_Y / 2, wz - 0.26);
+          bankN.receiveShadow = true;
+          const bankS = bankN.clone();
+          bankS.position.z = wz + 0.26;
+          eng.roadsGroup.add(bankN, bankS);
+        } else {
+          // Crisp limestone canal embankment walls joining urban canals/harbors!
+          const curbN = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.034, 0.028), stoneMat);
+          curbN.position.set(ex, 0.017, wz - 0.105);
+          const curbS = curbN.clone();
+          curbS.position.z = wz + 0.105;
+          eng.roadsGroup.add(curbN, curbS);
+        }
       } else if (linkE === "avenue") {
         const startKey = bumpCorner(ex, wz - TILE_PITCH / 2);
         const endKey = bumpCorner(ex, wz + TILE_PITCH / 2);
@@ -1104,24 +1114,30 @@ export const IslandDiorama = forwardRef<IslandDioramaHandle, Props>(function Isl
       const sz = wz + TILE_PITCH / 2;
 
       if (linkS === "water-channel") {
-        const ch = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.022, 0.24), waterMat);
-        ch.position.set(wx, WATER_TOP_Y - 0.006, sz);
-        eng.roadsGroup.add(ch);
-        const curbW = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.036, 0.24), stoneMat);
-        curbW.position.set(wx - 0.11, 0.024, sz);
-        const curbE = curbW.clone();
-        curbE.position.x = wx + 0.11;
-        eng.roadsGroup.add(curbW, curbE);
-      } else if (linkS === "bridge") {
-        const deck = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.028, 0.26), stoneMat);
-        deck.position.set(wx, 0.05, sz);
-        deck.castShadow = true;
-        deck.receiveShadow = true;
-        const railW = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.026, 0.26), stoneMat);
-        railW.position.set(wx - 0.075, 0.072, sz);
-        const railE = railW.clone();
-        railE.position.x = wx + 0.075;
-        eng.roadsGroup.add(deck, railW, railE);
+        const nbS = grid.cells[cellKey(b.position.row + 1, b.position.col)];
+        const bothNatural = b.type === "river_promenade" && nbS?.type === "river_promenade";
+        const bed = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.008, 0.18), stoneMat);
+        bed.position.set(wx, 0.004, sz);
+        const ch = new THREE.Mesh(new THREE.PlaneGeometry(0.185, 0.18), waterMat);
+        ch.rotation.x = -Math.PI / 2;
+        ch.position.set(wx, WATER_SURFACE_Y, sz);
+        ch.receiveShadow = true;
+        eng.roadsGroup.add(bed, ch);
+
+        if (bothNatural) {
+          const bankW = new THREE.Mesh(new THREE.BoxGeometry(0.34, BLOCK_SLAB_TOP_Y, 0.15), meadowMat);
+          bankW.position.set(wx - 0.26, BLOCK_SLAB_TOP_Y / 2, sz);
+          bankW.receiveShadow = true;
+          const bankE = bankW.clone();
+          bankE.position.x = wx + 0.26;
+          eng.roadsGroup.add(bankW, bankE);
+        } else {
+          const curbW = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.034, 0.16), stoneMat);
+          curbW.position.set(wx - 0.105, 0.017, sz);
+          const curbE = curbW.clone();
+          curbE.position.x = wx + 0.105;
+          eng.roadsGroup.add(curbW, curbE);
+        }
       } else if (linkS === "avenue") {
         const startKey = bumpCorner(wx - TILE_PITCH / 2, sz);
         const endKey = bumpCorner(wx + TILE_PITCH / 2, sz);

@@ -140,9 +140,14 @@ function worldFlagsToLocal(world: LocalAvenueFlags, variant: number): LocalAvenu
   return { W: world.N, N: world.E, E: world.S, S: world.W };
 }
 
+/** True for any hydrological block (natural river park, urban canal street, or harbor basin) */
+export function isWaterBlock(type: BuildingTypeId): boolean {
+  return type === "river_promenade" || type === "bakery" || type === "harbor_basin";
+}
+
 /**
  * Resolves full local neighbor context (edge resolutions + which sides have active perimeter avenues)
- * so every 3D neighborhood block seamlessly adapts its internal roads, driveways, and gates to its surroundings!
+ * so every 3D neighborhood block seamlessly adapts its internal roads, driveways, rivers, and canals!
  */
 export function resolveLocalBlockContext(
   grid: GridState,
@@ -162,10 +167,19 @@ export function resolveLocalBlockContext(
       if (nr < 0 || nr >= grid.size || nc < 0 || nc >= grid.size) continue;
       const nb = grid.cells[`${nr},${nc}`];
       if (!nb || isRuinType(nb.type)) continue;
+
+      // Water ↔ Water: continuous waterway channel (ZERO asphalt avenue!)
+      if (isWaterBlock(type) && isWaterBlock(nb.type)) continue;
+
+      // Natural river park ↔ pure park: lush continuous parkland (no asphalt dividing two parks)
       const sockA = mySockets[dir];
       const sockB = getWorldSockets(nb.type, nb.variant)[opposite];
-      if (sockA === "water" || sockB === "water") continue;
-      if (sockA === "park" && sockB === "park") continue;
+      const aIsPark = sockA === "park" || type === "river_promenade";
+      const bIsPark = sockB === "park" || nb.type === "river_promenade";
+      if (aIsPark && bIsPark && (type === "river_promenade" || nb.type === "river_promenade" || (sockA === "park" && sockB === "park"))) {
+        continue;
+      }
+
       worldAvenues[dir] = true;
     }
   }
@@ -182,12 +196,19 @@ export function edgeConnectsRoad(ctx: BlockContext, dir: Cardinal): boolean {
   return r === "road-link" || r === "bridge" || ctx.hasAvenue[dir];
 }
 
+/** Returns all local cardinal sides where water flows out of this block (neighboring water or cliff waterfall) */
+export function getActiveWaterDirs(ctx: BlockContext): Cardinal[] {
+  return CARDINALS.filter((d) => ctx.edges[d] === "water-link" || ctx.edges[d] === "waterfall");
+}
+
 /**
  * Resolves exact topological connections on all 4 sides of a block at `pos` in `grid`.
- * Guarantees:
- *   - Water NEVER spills into asphalt roads (becomes a stone bridge, basin cap, or cliff waterfall).
- *   - Roads NEVER end abruptly in empty space (terminate in a paved turnaround/overlook plaza).
- *   - Roundabouts only emit spokes toward connected edges!
+ * Townscaper-style adaptive hydrology guarantees:
+ *   - Water blocks dynamically route channels ONLY toward neighboring water blocks ("water-link")
+ *     or the island cliff rim ("waterfall") — water NEVER crashes into roads or buildings!
+ *   - Isolated water blocks become natural ponds/reflecting basins; 1-rim blocks become spring-fed
+ *     streams; 2-way blocks auto-bend (straight or 90° L); 3/4-way blocks form confluences!
+ *   - Roads NEVER end abruptly in empty space (terminate in rounded curbed turnaround bulbs).
  */
 export function resolveWorldEdges(
   grid: GridState,
@@ -198,6 +219,47 @@ export function resolveWorldEdges(
   const sockets = getWorldSockets(type, variant);
   const result: ResolvedEdges = { N: "none", E: "none", S: "none", W: "none" };
 
+  if (isWaterBlock(type)) {
+    const rimDirs: Cardinal[] = [];
+    const waterNeighbors: Cardinal[] = [];
+
+    for (const dir of CARDINALS) {
+      const { dr, dc } = DIR_DELTA[dir];
+      const nr = pos.row + dr;
+      const nc = pos.col + dc;
+      const outOfBounds = nr < 0 || nr >= grid.size || nc < 0 || nc >= grid.size;
+      if (outOfBounds) {
+        rimDirs.push(dir);
+        continue;
+      }
+      const neighbor = grid.cells[`${nr},${nc}`] ?? null;
+      if (neighbor && !isRuinType(neighbor.type) && isWaterBlock(neighbor.type)) {
+        result[dir] = "water-link";
+        waterNeighbors.push(dir);
+      } else if (neighbor && !isRuinType(neighbor.type) && sockets[dir] === "road") {
+        // Harbor quay roads can still connect cleanly to bordering avenues on non-water edges
+        result[dir] = "road-link";
+      }
+    }
+
+    // Choose at most ONE cliff waterfall in island corners so streams flow cleanly instead of forking awkwardly
+    if (rimDirs.length === 1) {
+      result[rimDirs[0]] = "waterfall";
+    } else if (rimDirs.length >= 2) {
+      // Prefer a rim directly opposite a water neighbor (straight flow), else front-facing S or E cliff
+      const oppositeMatch = rimDirs.find((rd) =>
+        waterNeighbors.includes(DIR_DELTA[rd].opposite)
+      );
+      const chosen =
+        oppositeMatch ??
+        rimDirs.find((rd) => rd === "S" || rd === "E") ??
+        rimDirs[0];
+      result[chosen] = "waterfall";
+    }
+
+    return result;
+  }
+
   for (const dir of CARDINALS) {
     const mySock = sockets[dir];
     const { dr, dc, opposite } = DIR_DELTA[dir];
@@ -205,38 +267,21 @@ export function resolveWorldEdges(
     const nc = pos.col + dc;
     const outOfBounds = nr < 0 || nr >= grid.size || nc < 0 || nc >= grid.size;
     const neighbor = outOfBounds ? null : grid.cells[`${nr},${nc}`] ?? null;
+    const neighborIsValid = Boolean(neighbor && !isRuinType(neighbor.type));
     const neighborSock: SocketKind | null =
-      neighbor && !isRuinType(neighbor.type)
+      neighborIsValid && neighbor
         ? getWorldSockets(neighbor.type, neighbor.variant)[opposite]
         : null;
 
-    if (mySock === "water") {
-      if (outOfBounds) {
-        result[dir] = "waterfall";
-      } else if (!neighbor) {
-        result[dir] = "water-cap";
-      } else if (neighborSock === "water") {
-        result[dir] = "water-link";
-      } else {
-        // Neighbor is urban/road/park — finish cleanly in a stone weir/culvert basin, NEVER asphalt!
-        result[dir] = "water-cap";
-      }
-    } else if (mySock === "road") {
-      if (!neighbor || isRuinType(neighbor.type)) {
+    if (mySock === "road") {
+      if (!neighborIsValid) {
         result[dir] = "culdesac";
-      } else if (neighborSock === "water") {
-        // Road approaches a waterway → stone bridge abutment!
-        result[dir] = "bridge";
       } else {
-        // Road connects to road, block, or park entrance
+        // Connects cleanly into the bordering perimeter avenue alongside any urban/waterfront block
         result[dir] = "road-link";
       }
     } else if (mySock === "block") {
-      if (neighbor && !isRuinType(neighbor.type) && neighborSock !== "water") {
-        result[dir] = neighborSock === "road" ? "road-link" : "none";
-      } else {
-        result[dir] = "none";
-      }
+      result[dir] = neighborIsValid && neighborSock === "road" ? "road-link" : "none";
     } else {
       result[dir] = "none";
     }
@@ -246,9 +291,10 @@ export function resolveWorldEdges(
 }
 
 /**
- * Checks whether an outer perimeter avenue segment between two adjacent cells is valid.
- * RULE: Never draw an asphalt avenue between two cells if EITHER shared edge is a waterway ("water")!
- * And only draw an avenue if both cells are non-ruin AND at least one side isn't pure park-to-park.
+ * Resolves what occupies the boundary seam between two adjacent cells:
+ *  - WaterBlock ↔ WaterBlock → "water-channel" (continuous sunken waterway, ZERO asphalt!)
+ *  - Park / RiversidePark ↔ Park → "none" (continuous green meadow parkland!)
+ *  - Everything else between two valid non-ruin blocks → "avenue" (clean city boulevard!)
  */
 export function getBoundaryLinkType(
   grid: GridState,
@@ -266,30 +312,22 @@ export function getBoundaryLinkType(
   const b = grid.cells[`${nr},${nc}`];
   if (!b || isRuinType(b.type)) return "none";
 
-  const sockA = getWorldSockets(a.type, a.variant)[dir];
-  const sockB = getWorldSockets(b.type, b.variant)[opposite];
-
-  // Water ↔ Water: continuous waterway channel across the boundary (ZERO asphalt!)
-  if (sockA === "water" && sockB === "water") {
+  // Water ↔ Water: continuous uninterrupted sunken waterway channel (ZERO asphalt!)
+  if (isWaterBlock(a.type) && isWaterBlock(b.type)) {
     return "water-channel";
   }
 
-  // Water ↔ Road/Block: never cut water with an ugly outer avenue strip; bridge if road meets water
-  if (sockA === "water" || sockB === "water") {
-    return sockA === "road" || sockB === "road" ? "bridge" : "none";
-  }
+  const sockA = getWorldSockets(a.type, a.variant)[dir];
+  const sockB = getWorldSockets(b.type, b.variant)[opposite];
 
-  // Park ↔ Park: lush continuous green park, no asphalt road between two parks!
-  if (sockA === "park" && sockB === "park") {
+  // Park / Riverside Park ↔ Park: lush continuous green park, no asphalt dividing two parks
+  const aIsPark = sockA === "park" || a.type === "river_promenade";
+  const bIsPark = sockB === "park" || b.type === "river_promenade";
+  if (aIsPark && bIsPark) {
     return "none";
   }
 
-  // Road ↔ Road / Block / Park: clean connecting avenue segment!
-  if (sockA === "road" || sockB === "road") {
-    return "avenue";
-  }
-
-  // Block ↔ Block: subtle connecting urban street
+  // Urban / Waterfront / Road ↔ Urban / Waterfront / Road: crisp European perimeter avenue!
   return "avenue";
 }
 
