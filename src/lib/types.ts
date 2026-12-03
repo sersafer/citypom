@@ -12,21 +12,48 @@ export interface ActiveTimer {
   accumulatedMs: number;
   /** Total target ms for this session */
   targetMs: number;
+  /** Optional user-entered intent for what they are working on */
+  intent: string;
 }
 
-// ─── Sessions ─────────────────────────────────────────────────────────────────
+// ─── Sessions & Tiers ─────────────────────────────────────────────────────────
 
 export type SessionTier = "micro" | "standard" | "deep" | "hyper";
 
+export type BuildingCategory = "nature" | "residential" | "commerce" | "civic" | "ruin";
+
+export type BuildingTypeId =
+  // Micro (10–15 min)
+  | "park"
+  | "fountain"
+  | "gazebo"
+  // Standard (25–30 min)
+  | "cottage"
+  | "cafe"
+  | "bookshop"
+  // Deep Work (45–60 min)
+  | "townhouse"
+  | "bakery"
+  | "library"
+  | "clocktower"
+  // Hyper-Focus (90+ min)
+  | "observatory"
+  | "cathedral"
+  | "spire"
+  | "conservatory"
+  // Penalty / Unfinished
+  | "scaffold"
+  | "ruins";
+
 export interface SessionRecord {
   id: string;
-  startTime: number; // Unix ms
-  endTime: number;   // Unix ms
-  /** Actual focus duration in ms */
+  startTime: number;
+  endTime: number;
   duration: number;
   status: "completed" | "canceled";
   tier: SessionTier | null;
-  emoji: string | null;
+  intent: string;
+  buildingType: BuildingTypeId | null;
   buildingName: string | null;
 }
 
@@ -39,13 +66,19 @@ export interface Position {
 
 export interface Building {
   id: string;
-  emoji: string;
+  type: BuildingTypeId;
   buildingName: string;
-  tier: SessionTier | null; // null = penalty building
+  category: BuildingCategory;
+  tier: SessionTier | null; // null = ruin / penalty
   sessionId: string;
   sessionDurationMs: number;
+  intent: string;
   position: Position;
-  placedAt: number; // Unix ms
+  placedAt: number;
+  /** Deterministic visual variation seed (0–3) for rotation/tint variety */
+  variant: number;
+  /** True if built by restoring a ruin parcel */
+  restoredFromRuin?: boolean;
 }
 
 export type GridSize = 3 | 5 | 7;
@@ -56,21 +89,72 @@ export interface GridState {
   cells: Record<string, Building>;
 }
 
-// ─── Pending placement ────────────────────────────────────────────────────────
+// ─── Blueprint Draft (Dorfromantik-style intentional choice) ──────────────────
 
-export interface PendingBuilding {
-  emoji: string;
+export interface BlueprintOption {
+  type: BuildingTypeId;
   buildingName: string;
-  tier: SessionTier | null; // null = penalty building
+  category: BuildingCategory;
+  tier: SessionTier | null;
+}
+
+export interface PendingDraft {
   sessionId: string;
+  tier: SessionTier | null; // null = penalty ruin
+  intent: string;
+  sessionDurationMs: number;
+  options: BlueprintOption[];
+  selectedType: BuildingTypeId;
+  /** Preferred plot where construction took place */
+  suggestedPlot: Position | null;
+}
+
+// ─── Synergies & City Stats ───────────────────────────────────────────────────
+
+export interface SynergyBonus {
+  id: string;
+  name: string;
+  description: string;
+  harmony: number;
+  population: number;
+}
+
+export interface CityMetrics {
+  population: number;
+  harmony: number;
+  buildingCount: number;
+  ruinCount: number;
+  synergyCount: number;
+  districtTitle: string;
+  nextTitleAt: number | null;
+  canExpandTo: GridSize | null;
+  expandReason: string | null;
+}
+
+// ─── Environment / Preferences ────────────────────────────────────────────────
+
+export type TimeOfDay = "morning" | "golden" | "night";
+export type AmbientSoundscape = "off" | "rain" | "breeze" | "cafe";
+
+export interface AppPreferences {
+  cityName: string;
+  timeOfDay: TimeOfDay;
+  soundEffects: boolean;
+  ambient: AmbientSoundscape;
+  ambientVolume: number; // 0..1
+  demoMode: boolean;
 }
 
 // ─── App state ────────────────────────────────────────────────────────────────
 
 export interface AppState {
+  version: number;
   timer: ActiveTimer;
   sessions: SessionRecord[];
   grid: GridState;
-  /** Building waiting to be placed on the grid after a completed session */
-  pendingBuilding: PendingBuilding | null;
+  /** Active draft waiting to be placed after a session ends */
+  pendingDraft: PendingDraft | null;
+  /** Parcel currently showing live construction scaffolding while focus runs */
+  constructionSite: Position | null;
+  preferences: AppPreferences;
 }

@@ -1,37 +1,73 @@
 "use client";
 
-import { useState, useEffect, useRef, useCallback } from "react";
-import { AppState, ActiveTimer, GridSize, Building, PendingBuilding, Position } from "@/lib/types";
-import { loadState, saveState, DEFAULT_STATE } from "@/lib/storage";
+import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import {
-  buildingForDuration,
-  penaltyBuilding,
+  ActiveTimer,
+  AmbientSoundscape,
+  AppState,
+  Building,
+  BuildingTypeId,
+  GridSize,
+  Position,
+  TimeOfDay,
+} from "@/lib/types";
+import { DEFAULT_STATE, loadState, saveState } from "@/lib/storage";
+import { getBuildingDef, isRuinType } from "@/lib/buildings";
+import {
+  cellKey,
+  computeCityMetrics,
+  evaluateSynergiesAt,
+  expandGridPreservingBuildings,
+  pickCozyPlot,
+} from "@/lib/gameLogic";
+import {
+  DEMO_PRESETS,
+  REAL_PRESETS,
+  draftForDuration,
+  formatTime,
+  getCancelGraceMs,
   getDefaultRestMs,
   getElapsedMs,
-  getTierForDuration,
+  getRemainingMs,
+  penaltyDraft,
 } from "@/lib/timerLogic";
 
 function nanoid(): string {
   return crypto.randomUUID();
 }
 
-function freshTimer(targetMs: number, mode: "focus" | "rest"): ActiveTimer {
+function freshTimer(targetMs: number, mode: "focus" | "rest", intent = ""): ActiveTimer {
   return {
     mode,
     status: "idle",
     segmentStartedAt: null,
     accumulatedMs: 0,
     targetMs,
+    intent,
   };
 }
 
-export function useAppState(demoMode = true) {
-  // Always start with DEFAULT_STATE so SSR and initial client render match.
-  // We hydrate from localStorage in a useEffect after mount.
-  const [state, setStateRaw] = useState<AppState>(DEFAULT_STATE);
-  const stateRef = useRef(state);
+export interface PlacementResult {
+  building: Building;
+  synergyNames: string[];
+  restored: boolean;
+}
 
-  // Keep ref in sync for use inside callbacks/intervals
+export interface AppCallbacks {
+  onFocusComplete?: () => void;
+  onRestComplete?: () => void;
+  onRuinCreated?: () => void;
+}
+
+export function useAppState(callbacks?: AppCallbacks) {
+  const [state, setStateRaw] = useState<AppState>(DEFAULT_STATE);
+  const [hydrated, setHydrated] = useState(false);
+  const [nowTick, setNowTick] = useState(0);
+
+  const stateRef = useRef(state);
+  const callbacksRef = useRef(callbacks);
+  callbacksRef.current = callbacks;
+
   const setState = useCallback((updater: AppState | ((prev: AppState) => AppState)) => {
     setStateRaw((prev) => {
       const next = typeof updater === "function" ? updater(prev) : updater;
@@ -41,15 +77,7 @@ export function useAppState(demoMode = true) {
     });
   }, []);
 
-  // Hydrate from localStorage after first client render (avoids SSR mismatch)
-  useEffect(() => {
-    const persisted = loadState();
-    setStateRaw(persisted);
-    stateRef.current = persisted;
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []); // intentionally runs once on mount only
-
-  // ─── Tick ──────────────────────────────────────────────────────────────────
+  // ─── Tick engine (zero stale closures) ─────────────────────────────────────
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const stopTick = useCallback(() => {
@@ -59,76 +87,174 @@ export function useAppState(demoMode = true) {
     }
   }, []);
 
+  const completeRunningSession = useCallback(() => {
+    stopTick();
+    let completedFocus = false;
+    let completedRest = false;
+
+    setState((prev) => {
+      if (prev.timer.status !== "running") return prev;
+      const now = Date.now();
+      const duration = prev.timer.targetMs;
+      const isFocus = prev.timer.mode === "focus";
+      const demo = prev.preferences.demoMode;
+
+      if (!isFocus) {
+        completedRest = true;
+        const defaultTarget = demo ? DEMO_PRESETS[1].ms : REAL_PRESETS[1].ms;
+        return {
+          ...prev,
+          timer: freshTimer(defaultTarget, "focus", ""),
+        };
+      }
+
+      completedFocus = true;
+      const sessionId = nanoid();
+      const suggestedPlot = prev.constructionSite ?? pickCozyPlot(prev.grid);
+      const draft = draftForDuration(
+        duration,
+        sessionId,
+        prev.timer.intent.trim(),
+        suggestedPlot,
+        demo
+      );
+
+      return {
+        ...prev,
+        timer: {
+          ...prev.timer,
+          status: "completed",
+          segmentStartedAt: null,
+          accumulatedMs: duration,
+        },
+        sessions: [
+          ...prev.sessions,
+          {
+            id: sessionId,
+            startTime: now - duration,
+            endTime: now,
+            duration,
+            status: "completed",
+            tier: draft?.tier ?? null,
+            intent: prev.timer.intent.trim(),
+            buildingType: null,
+            buildingName: null,
+          },
+        ],
+        pendingDraft: draft,
+        constructionSite: null,
+      };
+    });
+
+    if (completedFocus) callbacksRef.current?.onFocusComplete?.();
+    if (completedRest) callbacksRef.current?.onRestComplete?.();
+  }, [setState, stopTick]);
+
   const startTick = useCallback(() => {
     stopTick();
     intervalRef.current = setInterval(() => {
       const s = stateRef.current;
-      if (s.timer.status !== "running") { stopTick(); return; }
-
+      if (s.timer.status !== "running") {
+        stopTick();
+        return;
+      }
+      setNowTick((t) => t + 1);
       const elapsed = getElapsedMs(s.timer);
       if (elapsed >= s.timer.targetMs) {
-        // Session completed
-        stopTick();
-        setState((prev) => {
-          const now = Date.now();
-          const duration = prev.timer.targetMs;
-          const isFocus = prev.timer.mode === "focus";
-
-          if (!isFocus) {
-            // Rest completed — go back to idle focus state
-            return {
-              ...prev,
-              timer: freshTimer(25 * 60_000, "focus"),
-            };
-          }
-
-          // Focus session completed
-          const pending = buildingForDuration(duration, nanoid(), demoMode);
-          const sessionId = pending?.sessionId ?? nanoid();
-
-          return {
-            ...prev,
-            timer: { ...prev.timer, status: "completed" },
-            sessions: [
-              ...prev.sessions,
-              {
-                id: sessionId,
-                startTime: now - duration,
-                endTime: now,
-                duration,
-                status: "completed",
-                tier: pending?.tier ?? null,
-                emoji: pending?.emoji ?? null,
-                buildingName: pending?.buildingName ?? null,
-              },
-            ],
-            pendingBuilding: pending
-              ? { ...pending, sessionId }
-              : null,
-          };
-        });
+        completeRunningSession();
       }
-    }, 500);
-  }, [setState, stopTick]);
+    }, 250);
+  }, [completeRunningSession, stopTick]);
 
-  // Stop tick on unmount
-  useEffect(() => () => stopTick(), [stopTick]);
+  // Hydrate from localStorage AND recover any running timer!
+  useEffect(() => {
+    const persisted = loadState();
+    setStateRaw(persisted);
+    stateRef.current = persisted;
+    setHydrated(true);
+
+    if (persisted.timer.status === "running") {
+      const elapsed = getElapsedMs(persisted.timer);
+      if (elapsed >= persisted.timer.targetMs) {
+        // Finished while tab was closed
+        setTimeout(() => completeRunningSession(), 0);
+      } else {
+        startTick();
+      }
+    }
+    return () => stopTick();
+  }, [completeRunningSession, startTick, stopTick]);
+
+  // Dynamic browser tab title
+  useEffect(() => {
+    if (!hydrated) return;
+    const { timer, pendingDraft, preferences } = state;
+    if (timer.status === "running") {
+      const rem = formatTime(getRemainingMs(timer));
+      const label = timer.mode === "focus" ? "Focusing" : "Resting";
+      document.title = `${rem} · ${label} — ${preferences.cityName}`;
+    } else if (timer.status === "paused") {
+      const rem = formatTime(getRemainingMs(timer));
+      document.title = `${rem} · Paused — ${preferences.cityName}`;
+    } else if (pendingDraft) {
+      document.title = `Ready to Build! — ${preferences.cityName}`;
+    } else {
+      document.title = `CityPom — ${preferences.cityName}`;
+    }
+  }, [hydrated, state, nowTick]);
 
   // ─── Timer controls ────────────────────────────────────────────────────────
 
-  const startFocus = useCallback((targetMs: number) => {
-    setState((prev) => ({
-      ...prev,
-      timer: {
-        mode: "focus",
-        status: "running",
-        segmentStartedAt: Date.now(),
-        accumulatedMs: 0,
-        targetMs,
-      },
-    }));
-    startTick();
-  }, [setState, startTick]);
+  const setIntent = useCallback(
+    (intent: string) => {
+      setState((prev) => ({
+        ...prev,
+        timer: { ...prev.timer, intent },
+      }));
+    },
+    [setState]
+  );
+
+  const setTargetDuration = useCallback(
+    (ms: number) => {
+      setState((prev) => {
+        if (prev.timer.status !== "idle") return prev;
+        return { ...prev, timer: { ...prev.timer, targetMs: ms } };
+      });
+    },
+    [setState]
+  );
+
+  const setConstructionSite = useCallback(
+    (pos: Position | null) => {
+      setState((prev) => ({ ...prev, constructionSite: pos }));
+    },
+    [setState]
+  );
+
+  const startFocus = useCallback(
+    (targetMs?: number) => {
+      setState((prev) => {
+        const chosenTarget = targetMs ?? prev.timer.targetMs;
+        const plot = prev.constructionSite ?? pickCozyPlot(prev.grid);
+        return {
+          ...prev,
+          timer: {
+            mode: "focus",
+            status: "running",
+            segmentStartedAt: Date.now(),
+            accumulatedMs: 0,
+            targetMs: chosenTarget,
+            intent: prev.timer.intent,
+          },
+          pendingDraft: null,
+          constructionSite: plot,
+        };
+      });
+      startTick();
+    },
+    [setState, startTick]
+  );
 
   const pause = useCallback(() => {
     setState((prev) => {
@@ -164,20 +290,81 @@ export function useAppState(demoMode = true) {
 
   const cancel = useCallback(() => {
     stopTick();
+    let createdRuin = false;
+
     setState((prev) => {
       if (prev.timer.status === "idle" || prev.timer.status === "completed") return prev;
-
-      const now = Date.now();
-      const elapsed = getElapsedMs(prev.timer);
+      const demo = prev.preferences.demoMode;
       const isFocus = prev.timer.mode === "focus";
 
       if (!isFocus) {
-        // Canceling rest — just go back to idle, no penalty
-        return { ...prev, timer: freshTimer(25 * 60_000, "focus") };
+        const defaultTarget = demo ? DEMO_PRESETS[1].ms : REAL_PRESETS[1].ms;
+        return { ...prev, timer: freshTimer(defaultTarget, "focus", "") };
       }
 
+      const now = Date.now();
+      const elapsed = getElapsedMs(prev.timer);
+      const graceMs = getCancelGraceMs(demo);
+
+      // Inside grace period → forgiving reset without ruin!
+      if (elapsed < graceMs) {
+        return {
+          ...prev,
+          timer: freshTimer(prev.timer.targetMs, "focus", prev.timer.intent),
+          constructionSite: null,
+        };
+      }
+
+      createdRuin = true;
       const sessionId = nanoid();
-      const penalty = penaltyBuilding(sessionId);
+      const targetPlot = prev.constructionSite ?? pickCozyPlot(prev.grid);
+      const ruin = penaltyDraft(sessionId, prev.timer.intent.trim(), elapsed, targetPlot);
+
+      // Auto-place ruin on the construction site if it's empty so the consequence feels immediate & physical
+      if (targetPlot && !prev.grid.cells[cellKey(targetPlot.row, targetPlot.col)]) {
+        const def = getBuildingDef(ruin.selectedType);
+        const building: Building = {
+          id: nanoid(),
+          type: ruin.selectedType,
+          buildingName: def.name,
+          category: "ruin",
+          tier: null,
+          sessionId,
+          sessionDurationMs: elapsed,
+          intent: prev.timer.intent.trim() || "Interrupted session",
+          position: targetPlot,
+          placedAt: now,
+          variant: Math.floor(Math.random() * 4),
+        };
+
+        return {
+          ...prev,
+          timer: { ...prev.timer, status: "canceled", segmentStartedAt: null },
+          sessions: [
+            ...prev.sessions,
+            {
+              id: sessionId,
+              startTime: now - elapsed,
+              endTime: now,
+              duration: elapsed,
+              status: "canceled",
+              tier: null,
+              intent: prev.timer.intent.trim(),
+              buildingType: ruin.selectedType,
+              buildingName: def.name,
+            },
+          ],
+          grid: {
+            ...prev.grid,
+            cells: {
+              ...prev.grid.cells,
+              [cellKey(targetPlot.row, targetPlot.col)]: building,
+            },
+          },
+          pendingDraft: null,
+          constructionSite: null,
+        };
+      }
 
       return {
         ...prev,
@@ -191,28 +378,37 @@ export function useAppState(demoMode = true) {
             duration: elapsed,
             status: "canceled",
             tier: null,
-            emoji: penalty.emoji,
-            buildingName: penalty.buildingName,
+            intent: prev.timer.intent.trim(),
+            buildingType: ruin.selectedType,
+            buildingName: ruin.options[0].buildingName,
           },
         ],
-        pendingBuilding: penalty,
+        pendingDraft: ruin,
+        constructionSite: null,
       };
     });
+
+    if (createdRuin) callbacksRef.current?.onRuinCreated?.();
   }, [setState, stopTick]);
 
   const resetTimer = useCallback(() => {
     stopTick();
     setState((prev) => ({
       ...prev,
-      timer: freshTimer(prev.timer.targetMs, "focus"),
-      pendingBuilding: null,
+      timer: freshTimer(prev.timer.targetMs, "focus", ""),
+      constructionSite: null,
     }));
   }, [setState, stopTick]);
 
   const startRest = useCallback(() => {
     setState((prev) => {
-      const tier = prev.sessions.filter((s) => s.status === "completed").at(-1)?.tier;
-      const restMs = tier ? getDefaultRestMs(tier, demoMode) : (demoMode ? 5_000 : 5 * 60_000);
+      const demo = prev.preferences.demoMode;
+      const lastTier = prev.sessions.filter((s) => s.status === "completed").at(-1)?.tier;
+      const restMs = lastTier
+        ? getDefaultRestMs(lastTier, demo)
+        : demo
+        ? 4_000
+        : 5 * 60_000;
       return {
         ...prev,
         timer: {
@@ -221,82 +417,277 @@ export function useAppState(demoMode = true) {
           segmentStartedAt: Date.now(),
           accumulatedMs: 0,
           targetMs: restMs,
+          intent: "Rest & recharge",
         },
+        constructionSite: null,
       };
     });
     startTick();
   }, [setState, startTick]);
 
-  const setTargetDuration = useCallback((ms: number) => {
-    setState((prev) => {
-      if (prev.timer.status !== "idle") return prev;
-      return { ...prev, timer: { ...prev.timer, targetMs: ms } };
-    });
+  // ─── Blueprint & Grid controls ─────────────────────────────────────────────
+
+  const selectBlueprint = useCallback(
+    (type: BuildingTypeId) => {
+      setState((prev) => {
+        if (!prev.pendingDraft) return prev;
+        return {
+          ...prev,
+          pendingDraft: { ...prev.pendingDraft, selectedType: type },
+        };
+      });
+    },
+    [setState]
+  );
+
+  const dismissDraft = useCallback(() => {
+    setState((prev) => ({ ...prev, pendingDraft: null }));
   }, [setState]);
 
-  // ─── Grid controls ─────────────────────────────────────────────────────────
+  const placeDraftBuilding = useCallback(
+    (pos: Position): PlacementResult | null => {
+      const prev = stateRef.current;
+      const draft = prev.pendingDraft;
+      if (!draft) return null;
 
-  const placeBuilding = useCallback((pos: Position, pending: PendingBuilding) => {
-    setState((prev) => {
-      const key = `${pos.row},${pos.col}`;
-      if (prev.grid.cells[key]) return prev; // cell occupied
+      const key = cellKey(pos.row, pos.col);
+      const existing = prev.grid.cells[key];
+      const placingRuin = isRuinType(draft.selectedType);
 
-      // Find the actual session duration for richer tooltip info
-      const session = prev.sessions.find((s) => s.id === pending.sessionId);
-      const sessionDurationMs = session?.duration ?? 0;
+      // Allow placement on empty cell OR restoring an existing ruin with a real building!
+      const isRestoration = Boolean(existing && isRuinType(existing.type) && !placingRuin);
+      if (existing && !isRestoration) return null;
 
+      const def = getBuildingDef(draft.selectedType);
       const building: Building = {
         id: nanoid(),
-        emoji: pending.emoji,
-        buildingName: pending.buildingName,
-        tier: pending.tier,
-        sessionId: pending.sessionId,
-        sessionDurationMs,
+        type: draft.selectedType,
+        buildingName: def.name,
+        category: def.category,
+        tier: draft.tier,
+        sessionId: draft.sessionId,
+        sessionDurationMs: draft.sessionDurationMs,
+        intent: draft.intent,
         position: pos,
         placedAt: Date.now(),
+        variant: Math.floor(Math.random() * 4),
+        restoredFromRuin: isRestoration,
       };
+
+      const synergies = evaluateSynergiesAt(prev.grid, pos, building.type, isRestoration);
+
+      setState((current) => {
+        const updatedSessions = current.sessions.map((s) =>
+          s.id === draft.sessionId
+            ? { ...s, buildingType: building.type, buildingName: building.buildingName }
+            : s
+        );
+        return {
+          ...current,
+          sessions: updatedSessions,
+          grid: {
+            ...current.grid,
+            cells: { ...current.grid.cells, [key]: building },
+          },
+          pendingDraft: null,
+        };
+      });
 
       return {
-        ...prev,
-        grid: {
-          ...prev.grid,
-          cells: { ...prev.grid.cells, [key]: building },
-        },
-        pendingBuilding: null,
+        building,
+        synergyNames: synergies.map((s) => s.name),
+        restored: isRestoration,
       };
-    });
-  }, [setState]);
+    },
+    [setState]
+  );
 
-  const setGridSize = useCallback((size: GridSize) => {
-    setState((prev) => ({
-      ...prev,
-      grid: { size, cells: {} },
-    }));
-  }, [setState]);
+  const demolishBuilding = useCallback(
+    (pos: Position) => {
+      setState((prev) => {
+        const key = cellKey(pos.row, pos.col);
+        if (!prev.grid.cells[key]) return prev;
+        const nextCells = { ...prev.grid.cells };
+        delete nextCells[key];
+        return {
+          ...prev,
+          grid: { ...prev.grid, cells: nextCells },
+        };
+      });
+    },
+    [setState]
+  );
+
+  const updateBuildingIntent = useCallback(
+    (pos: Position, intent: string) => {
+      setState((prev) => {
+        const key = cellKey(pos.row, pos.col);
+        const target = prev.grid.cells[key];
+        if (!target) return prev;
+        return {
+          ...prev,
+          grid: {
+            ...prev.grid,
+            cells: {
+              ...prev.grid.cells,
+              [key]: { ...target, intent },
+            },
+          },
+        };
+      });
+    },
+    [setState]
+  );
+
+  const expandIsland = useCallback(
+    (targetSize: GridSize) => {
+      setState((prev) => {
+        if (targetSize <= prev.grid.size) return prev;
+        const expanded = expandGridPreservingBuildings(prev.grid, targetSize);
+        const offset = Math.floor((targetSize - prev.grid.size) / 2);
+        return {
+          ...prev,
+          grid: expanded,
+          constructionSite: prev.constructionSite
+            ? {
+                row: prev.constructionSite.row + offset,
+                col: prev.constructionSite.col + offset,
+              }
+            : null,
+          pendingDraft: prev.pendingDraft
+            ? {
+                ...prev.pendingDraft,
+                suggestedPlot: prev.pendingDraft.suggestedPlot
+                  ? {
+                      row: prev.pendingDraft.suggestedPlot.row + offset,
+                      col: prev.pendingDraft.suggestedPlot.col + offset,
+                    }
+                  : pickCozyPlot(expanded),
+              }
+            : null,
+        };
+      });
+    },
+    [setState]
+  );
 
   const resetCity = useCallback(() => {
     setState((prev) => ({
       ...prev,
-      grid: { ...prev.grid, cells: {} },
-      pendingBuilding: null,
+      grid: { size: 3, cells: {} },
+      pendingDraft: null,
+      constructionSite: null,
     }));
   }, [setState]);
 
+  // ─── Preferences ───────────────────────────────────────────────────────────
+
+  const setCityName = useCallback(
+    (cityName: string) => {
+      setState((prev) => ({
+        ...prev,
+        preferences: { ...prev.preferences, cityName: cityName.slice(0, 32) },
+      }));
+    },
+    [setState]
+  );
+
+  const setTimeOfDay = useCallback(
+    (timeOfDay: TimeOfDay) => {
+      setState((prev) => ({
+        ...prev,
+        preferences: { ...prev.preferences, timeOfDay },
+      }));
+    },
+    [setState]
+  );
+
+  const setSoundEffects = useCallback(
+    (soundEffects: boolean) => {
+      setState((prev) => ({
+        ...prev,
+        preferences: { ...prev.preferences, soundEffects },
+      }));
+    },
+    [setState]
+  );
+
+  const setAmbient = useCallback(
+    (ambient: AmbientSoundscape) => {
+      setState((prev) => ({
+        ...prev,
+        preferences: { ...prev.preferences, ambient },
+      }));
+    },
+    [setState]
+  );
+
+  const setAmbientVolume = useCallback(
+    (ambientVolume: number) => {
+      setState((prev) => ({
+        ...prev,
+        preferences: { ...prev.preferences, ambientVolume },
+      }));
+    },
+    [setState]
+  );
+
+  const setDemoMode = useCallback(
+    (demoMode: boolean) => {
+      setState((prev) => {
+        const nextPresets = demoMode ? DEMO_PRESETS : REAL_PRESETS;
+        const nextTimer =
+          prev.timer.status === "idle"
+            ? { ...prev.timer, targetMs: nextPresets[1].ms }
+            : prev.timer;
+        return {
+          ...prev,
+          timer: nextTimer,
+          preferences: { ...prev.preferences, demoMode },
+        };
+      });
+    },
+    [setState]
+  );
+
   // ─── Derived stats ─────────────────────────────────────────────────────────
 
-  const completedSessions = state.sessions.filter((s) => s.status === "completed");
-  const totalFocusMs = completedSessions.reduce((sum, s) => sum + s.duration, 0);
+  const derived = useMemo(() => {
+    const completed = state.sessions.filter((s) => s.status === "completed");
+    const totalFocusMs = completed.reduce((sum, s) => sum + s.duration, 0);
 
-  // Simple streak: count consecutive completed sessions from the end
-  let streak = 0;
-  for (let i = state.sessions.length - 1; i >= 0; i--) {
-    if (state.sessions[i].status === "completed") streak++;
-    else break;
-  }
+    let streak = 0;
+    for (let i = state.sessions.length - 1; i >= 0; i--) {
+      if (state.sessions[i].status === "completed") streak++;
+      else break;
+    }
+
+    const lastCompletedTier = completed.at(-1)?.tier ?? null;
+    const metrics = computeCityMetrics(
+      state.grid,
+      totalFocusMs,
+      state.preferences.demoMode
+    );
+
+    const hasAvailablePlot =
+      Object.keys(state.grid.cells).length < state.grid.size * state.grid.size ||
+      Object.values(state.grid.cells).some((b) => isRuinType(b.type));
+
+    return {
+      totalFocusMs,
+      completedSessions: completed.length,
+      streak,
+      lastCompletedTier,
+      metrics,
+      hasAvailablePlot,
+    };
+  }, [state.grid, state.sessions, state.preferences.demoMode]);
 
   return {
     state,
-    // Timer controls
+    hydrated,
+    nowTick,
+    // Timer
     startFocus,
     pause,
     resume,
@@ -304,13 +695,24 @@ export function useAppState(demoMode = true) {
     resetTimer,
     startRest,
     setTargetDuration,
-    // Grid controls
-    placeBuilding,
-    setGridSize,
+    setIntent,
+    setConstructionSite,
+    // City / Draft
+    selectBlueprint,
+    dismissDraft,
+    placeDraftBuilding,
+    demolishBuilding,
+    updateBuildingIntent,
+    expandIsland,
     resetCity,
-    // Stats
-    totalFocusMs,
-    completedSessions: completedSessions.length,
-    streak,
+    // Preferences
+    setCityName,
+    setTimeOfDay,
+    setSoundEffects,
+    setAmbient,
+    setAmbientVolume,
+    setDemoMode,
+    // Derived
+    ...derived,
   };
 }

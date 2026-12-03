@@ -1,153 +1,206 @@
-import { SessionTier, PendingBuilding } from "./types";
+import {
+  ActiveTimer,
+  BlueprintOption,
+  PendingDraft,
+  Position,
+  SessionTier,
+} from "./types";
+import { getBuildingDef, RUIN_TYPES, TIER_BUILDING_TYPES } from "./buildings";
 
 // ─── Tier thresholds (in ms) ──────────────────────────────────────────────────
 
-/** Demo thresholds — seconds, for quick testing */
+/** Demo thresholds — quick seconds for previewing & testing */
 export const DEMO_TIER_THRESHOLDS: Record<SessionTier, { min: number; max: number }> = {
-  micro:    { min:  5_000, max: 10_000 },
-  standard: { min: 10_000, max: 15_000 },
-  deep:     { min: 15_000, max: 20_000 },
-  hyper:    { min: 20_000, max: Infinity },
+  micro: { min: 5_000, max: 9_999 },
+  standard: { min: 10_000, max: 14_999 },
+  deep: { min: 15_000, max: 19_999 },
+  hyper: { min: 20_000, max: Infinity },
 };
 
-/** Real thresholds — minutes, as per spec */
+/** Real Pomodoro thresholds (in ms) */
 export const REAL_TIER_THRESHOLDS: Record<SessionTier, { min: number; max: number }> = {
-  micro:    { min:  10 * 60_000, max:  15 * 60_000 },
-  standard: { min:  25 * 60_000, max:  30 * 60_000 },
-  deep:     { min:  45 * 60_000, max:  60 * 60_000 },
-  hyper:    { min:  90 * 60_000, max: Infinity },
+  micro: { min: 10 * 60_000, max: 24 * 60_000 },
+  standard: { min: 25 * 60_000, max: 44 * 60_000 },
+  deep: { min: 45 * 60_000, max: 89 * 60_000 },
+  hyper: { min: 90 * 60_000, max: Infinity },
 };
 
-/** Convenience alias — kept for legacy callers, defaults to demo thresholds */
-export const TIER_THRESHOLDS = DEMO_TIER_THRESHOLDS;
+/** Grace period before canceling creates a ruin (prevents accidental-click punishment) */
+export function getCancelGraceMs(demo: boolean): number {
+  return demo ? 2_000 : 15_000;
+}
 
-// ─── Emoji pools (exactly as spec'd) ─────────────────────────────────────────
+export const REAL_PRESETS = [
+  { id: "micro", label: "15m", title: "Micro", ms: 15 * 60_000 },
+  { id: "standard", label: "25m", title: "Standard", ms: 25 * 60_000 },
+  { id: "deep", label: "50m", title: "Deep Work", ms: 50 * 60_000 },
+  { id: "hyper", label: "90m", title: "Hyper-Focus", ms: 90 * 60_000 },
+] as const;
 
-const TIER_POOLS: Record<SessionTier, Array<{ emoji: string; name: string }>> = {
-  micro: [
-    { emoji: "🌳", name: "Park" },
-    { emoji: "⛲", name: "Fountain" },
-  ],
-  standard: [
-    { emoji: "🏘️", name: "House" },
-    { emoji: "🏪", name: "Small Shop" },
-  ],
-  deep: [
-    { emoji: "🏢", name: "Apartment Building" },
-    { emoji: "🏭", name: "Factory" },
-    { emoji: "🏫", name: "School" },
-  ],
-  hyper: [
-    { emoji: "🏙️", name: "Skyscraper" },
-    { emoji: "🏟️", name: "Stadium" },
-    { emoji: "🏛️", name: "Monument" },
-  ],
-};
+export const DEMO_PRESETS = [
+  { id: "micro", label: "5s", title: "Micro", ms: 5_000 },
+  { id: "standard", label: "10s", title: "Standard", ms: 10_000 },
+  { id: "deep", label: "15s", title: "Deep Work", ms: 15_000 },
+  { id: "hyper", label: "20s", title: "Hyper-Focus", ms: 20_000 },
+] as const;
 
-const PENALTY_POOL: Array<{ emoji: string; name: string }> = [
-  { emoji: "🏗️", name: "Abandoned Site" },
-  { emoji: "🏚️", name: "Ruins" },
-];
+// ─── Rest durations ───────────────────────────────────────────────────────────
 
-// ─── Rest durations (in ms) ───────────────────────────────────────────────────
-
-/** Returns [minMs, maxMs] suggested rest range for a given tier. */
-export function getRestRangeMs(tier: SessionTier, demo = true): [number, number] {
+export function getRestRangeMs(tier: SessionTier, demo = false): [number, number] {
   if (demo) {
     switch (tier) {
-      case "micro":    return [2_000, 2_000];
-      case "standard": return [2_000, 2_000];
-      case "deep":     return [3_000, 3_000];
-      case "hyper":    return [3_000, 3_000];
+      case "micro":
+        return [3_000, 3_000];
+      case "standard":
+        return [4_000, 4_000];
+      case "deep":
+        return [5_000, 5_000];
+      case "hyper":
+        return [6_000, 6_000];
     }
   }
-  // Real rest durations per spec
   switch (tier) {
-    case "micro":    return [3 * 60_000,  5 * 60_000];
-    case "standard": return [5 * 60_000,  5 * 60_000];
-    case "deep":     return [10 * 60_000, 15 * 60_000];
-    case "hyper":    return [15 * 60_000, 20 * 60_000];
+    case "micro":
+      return [3 * 60_000, 5 * 60_000];
+    case "standard":
+      return [5 * 60_000, 5 * 60_000];
+    case "deep":
+      return [10 * 60_000, 15 * 60_000];
+    case "hyper":
+      return [15 * 60_000, 20 * 60_000];
   }
 }
 
-/** Returns the default rest duration (midpoint) for a tier. */
-export function getDefaultRestMs(tier: SessionTier, demo = true): number {
+export function getDefaultRestMs(tier: SessionTier, demo = false): number {
   const [min, max] = getRestRangeMs(tier, demo);
   return Math.round((min + max) / 2);
 }
 
 // ─── Tier resolution ──────────────────────────────────────────────────────────
 
-export function getTierForDuration(durationMs: number, demo = true): SessionTier | null {
+export function getTierForDuration(durationMs: number, demo = false): SessionTier | null {
   const t = demo ? DEMO_TIER_THRESHOLDS : REAL_TIER_THRESHOLDS;
-  if (durationMs >= t.hyper.min)    return "hyper";
-  if (durationMs >= t.deep.min)     return "deep";
+  if (durationMs >= t.hyper.min) return "hyper";
+  if (durationMs >= t.deep.min) return "deep";
   if (durationMs >= t.standard.min) return "standard";
-  if (durationMs >= t.micro.min)    return "micro";
-  return null; // too short to reward
+  if (durationMs >= t.micro.min) return "micro";
+  return null;
 }
 
 export function getTierLabel(tier: SessionTier): string {
   switch (tier) {
-    case "micro":    return "Micro Session";
-    case "standard": return "Standard Pomodoro";
-    case "deep":     return "Deep Work";
-    case "hyper":    return "Hyper-Focus";
+    case "micro":
+      return "Micro Session";
+    case "standard":
+      return "Standard Focus";
+    case "deep":
+      return "Deep Work";
+    case "hyper":
+      return "Hyper-Focus";
   }
 }
 
-// ─── Building selection ───────────────────────────────────────────────────────
+export function getTierShortLabel(tier: SessionTier): string {
+  switch (tier) {
+    case "micro":
+      return "Micro";
+    case "standard":
+      return "Standard";
+    case "deep":
+      return "Deep";
+    case "hyper":
+      return "Hyper";
+  }
+}
 
-function pickRandom<T>(arr: T[]): T {
-  return arr[Math.floor(Math.random() * arr.length)];
+// ─── Blueprint drafting ───────────────────────────────────────────────────────
+
+function shuffled<T>(arr: readonly T[]): T[] {
+  const copy = [...arr];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
 }
 
 /**
- * Given a completed focus duration (ms), returns the pending building to place.
- * Returns null if duration was below the minimum tier.
+ * Generates an intentional 3-blueprint draft for a completed focus session.
  */
-export function buildingForDuration(durationMs: number, sessionId: string, demo = true): PendingBuilding | null {
+export function draftForDuration(
+  durationMs: number,
+  sessionId: string,
+  intent: string,
+  suggestedPlot: Position | null,
+  demo = false
+): PendingDraft | null {
   const tier = getTierForDuration(durationMs, demo);
   if (!tier) return null;
-  const picked = pickRandom(TIER_POOLS[tier]);
-  return { emoji: picked.emoji, buildingName: picked.name, tier, sessionId };
-}
 
-/** Returns a random penalty building (for canceled sessions). */
-export function penaltyBuilding(sessionId: string): PendingBuilding {
-  const picked = pickRandom(PENALTY_POOL);
+  const pool = shuffled(TIER_BUILDING_TYPES[tier]).slice(0, 3);
+  const options: BlueprintOption[] = pool.map((type) => {
+    const def = getBuildingDef(type);
+    return {
+      type,
+      buildingName: def.name,
+      category: def.category,
+      tier,
+    };
+  });
+
   return {
-    emoji: picked.emoji,
-    buildingName: picked.name,
-    tier: null, // null → hits default case in getTierScale → standard size
     sessionId,
+    tier,
+    intent,
+    sessionDurationMs: durationMs,
+    options,
+    selectedType: options[0].type,
+    suggestedPlot,
   };
 }
 
-// ─── Elapsed time ─────────────────────────────────────────────────────────────
+/** Generates a ruin penalty draft when a session is abandoned after grace period. */
+export function penaltyDraft(
+  sessionId: string,
+  intent: string,
+  elapsedMs: number,
+  suggestedPlot: Position | null
+): PendingDraft {
+  const picked = RUIN_TYPES[Math.floor(Math.random() * RUIN_TYPES.length)];
+  const def = getBuildingDef(picked);
+  return {
+    sessionId,
+    tier: null,
+    intent,
+    sessionDurationMs: elapsedMs,
+    options: [
+      {
+        type: picked,
+        buildingName: def.name,
+        category: "ruin",
+        tier: null,
+      },
+    ],
+    selectedType: picked,
+    suggestedPlot,
+  };
+}
 
-import { ActiveTimer } from "./types";
+// ─── Elapsed & formatting ─────────────────────────────────────────────────────
 
-/**
- * Computes how many ms have elapsed for the current timer state.
- * Safe to call whether the timer is running, paused, or idle.
- */
 export function getElapsedMs(timer: ActiveTimer): number {
   if (timer.segmentStartedAt === null) return timer.accumulatedMs;
   return timer.accumulatedMs + (Date.now() - timer.segmentStartedAt);
 }
 
-/** Returns elapsed ms clamped to [0, targetMs]. */
 export function getClampedElapsedMs(timer: ActiveTimer): number {
   return Math.min(getElapsedMs(timer), timer.targetMs);
 }
 
-/** Returns remaining ms (never negative). */
 export function getRemainingMs(timer: ActiveTimer): number {
   return Math.max(0, timer.targetMs - getElapsedMs(timer));
 }
 
-/** Formats ms as MM:SS string. */
 export function formatTime(ms: number): string {
   const totalSeconds = Math.max(0, Math.ceil(ms / 1000));
   const minutes = Math.floor(totalSeconds / 60);
@@ -155,11 +208,16 @@ export function formatTime(ms: number): string {
   return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
 }
 
-/** Formats ms as a human-readable duration like "45 min" or "1h 30min". */
+/** Human-readable duration supporting seconds (for demo/short sessions), minutes, and hours. */
 export function formatDuration(ms: number): string {
+  if (ms <= 0) return "0m";
+  if (ms < 60_000) {
+    const secs = Math.max(1, Math.round(ms / 1000));
+    return `${secs}s`;
+  }
   const totalMin = Math.round(ms / 60_000);
-  if (totalMin < 60) return `${totalMin} min`;
+  if (totalMin < 60) return `${totalMin}m`;
   const h = Math.floor(totalMin / 60);
   const m = totalMin % 60;
-  return m === 0 ? `${h}h` : `${h}h ${m}min`;
+  return m === 0 ? `${h}h` : `${h}h ${m}m`;
 }
