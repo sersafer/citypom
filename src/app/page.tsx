@@ -40,6 +40,23 @@ export default function HomePage() {
     toastTimerRef.current = setTimeout(() => setToast(null), 3400);
   }, []);
 
+  const app = useAppState({
+    onFocusComplete: () => {
+      soundEngine.playComplete();
+      pushToast("FOCUS COMPLETE // PICK A BLUEPRINT AND PLACE IT ON YOUR ISLAND");
+    },
+    onRestComplete: () => {
+      soundEngine.playComplete();
+      pushToast("REST COMPLETE // READY FOR NEXT FOCUS BLOCK");
+    },
+    onRuinCreated: () => {
+      soundEngine.playRuin();
+      pushToast("SESSION HALTED // FINISH A FOCUS BLOCK ON THIS RUIN TO RESTORE IT");
+    },
+  });
+
+  const { state, metrics } = app;
+
   // Escape exits Photo Mode; R rotates active blueprint 90°
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
@@ -59,23 +76,6 @@ export default function HomePage() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [app, hoveredPlot, photoMode, state.pendingDraft]);
-
-  const app = useAppState({
-    onFocusComplete: () => {
-      soundEngine.playComplete();
-      pushToast("FOCUS COMPLETE // PICK A BLUEPRINT AND PLACE IT ON YOUR ISLAND");
-    },
-    onRestComplete: () => {
-      soundEngine.playComplete();
-      pushToast("REST COMPLETE // READY FOR NEXT FOCUS BLOCK");
-    },
-    onRuinCreated: () => {
-      soundEngine.playRuin();
-      pushToast("SESSION HALTED // FINISH A FOCUS BLOCK ON THIS RUIN TO RESTORE IT");
-    },
-  });
-
-  const { state, metrics } = app;
 
   useEffect(() => {
     soundEngine.setEnabled(state.preferences.soundEffects);

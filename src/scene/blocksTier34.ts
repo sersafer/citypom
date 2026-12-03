@@ -1,18 +1,19 @@
 import * as THREE from "three";
+import { ResolvedEdges } from "@/lib/topology";
 import { EUROPEAN_PALETTE } from "./palette";
 import { EuropeanTextureSet } from "./textures";
 import {
   addAO,
   addBlockBase,
   addBox,
+  addContextRoundabout,
   addCurvedRibbon,
-  addDiagonalRoad,
+  addDiagonalTangentRoad,
   addMicroLamp,
   addMicroPine,
   addMicroTree,
   addMiniBuilding,
   addMiniGable,
-  addRoundabout,
   addWispySmoke,
   attachCurveTraffic,
   attachOrbitTraffic,
@@ -56,7 +57,10 @@ export function buildCourtyardBlock(tex: EuropeanTextureSet): THREE.Group {
   return g;
 }
 
-export function buildCanalQuarter(tex: EuropeanTextureSet): THREE.Group {
+export function buildCanalQuarter(
+  tex: EuropeanTextureSet,
+  localEdges: ResolvedEdges
+): THREE.Group {
   const g = new THREE.Group();
   const midA = facadeMat(tex.facadeMidA);
   const lowA = facadeMat(tex.facadeLowA);
@@ -66,15 +70,20 @@ export function buildCanalQuarter(tex: EuropeanTextureSet): THREE.Group {
   const stoneMat = texMat(tex.stone, 0.88);
   addBlockBase(g, tex, false);
 
+  const wExt = localEdges.W === "water-link" || localEdges.W === "waterfall" ? -0.45 : -0.37;
+  const eExt = localEdges.E === "water-link" || localEdges.E === "waterfall" ? 0.45 : 0.37;
+  const canalLen = eExt - wExt;
+  const canalMid = (eExt + wExt) / 2;
+
   const canal = new THREE.Mesh(
-    new THREE.BoxGeometry(0.9, 0.022, 0.2),
+    new THREE.BoxGeometry(canalLen, 0.022, 0.2),
     new THREE.MeshStandardMaterial({ color: PAL.water, roughness: 0.14, metalness: 0.16 })
   );
-  canal.position.set(0, 0.026, 0);
+  canal.position.set(canalMid, 0.026, 0);
   g.add(canal);
 
-  addBox(g, 0.9, 0.036, 0.03, 0, 0.024, -0.11, stoneMat);
-  addBox(g, 0.9, 0.036, 0.03, 0, 0.024, 0.11, stoneMat);
+  addBox(g, canalLen, 0.036, 0.03, canalMid, 0.024, -0.11, stoneMat);
+  addBox(g, canalLen, 0.036, 0.03, canalMid, 0.024, 0.11, stoneMat);
   addBox(g, 0.12, 0.022, 0.26, 0, 0.06, 0, stoneMat);
   addBox(g, 0.015, 0.032, 0.25, -0.055, 0.078, 0, stoneMat);
   addBox(g, 0.015, 0.032, 0.25, 0.055, 0.078, 0, stoneMat);
@@ -163,8 +172,11 @@ export function buildAtelierDistrict(tex: EuropeanTextureSet): THREE.Group {
   return g;
 }
 
-/** NEW DEEP #5 — Haussmann Boulevard: wide Parisian 45° diagonal boulevard + 5-story mansard wedges! */
-export function buildHaussmannBoulevard(tex: EuropeanTextureSet): THREE.Group {
+/** NEW DEEP #5 — Haussmann Boulevard: wide Parisian 45° diagonal linking S(0,0.44) ↔ E(0.44,0)! */
+export function buildHaussmannBoulevard(
+  tex: EuropeanTextureSet,
+  localEdges: ResolvedEdges
+): THREE.Group {
   const g = new THREE.Group();
   const midA = facadeMat(tex.facadeMidA);
   const midB = facadeMat(tex.facadeMidB);
@@ -172,30 +184,31 @@ export function buildHaussmannBoulevard(tex: EuropeanTextureSet): THREE.Group {
   const stoneMat = texMat(tex.stone, 0.88);
   addBlockBase(g, tex, false);
 
-  const curve = addDiagonalRoad(g, 0.21, texMat(tex.avenue, 0.92), stoneMat, 0.037);
+  const curve = addDiagonalTangentRoad(g, 0.2, texMat(tex.avenue, 0.92), stoneMat, localEdges, 0.037);
 
-  // NW & SE monumental Haussmann 5-story chamfered apartment wedges along the diagonal!
-  addMiniBuilding(g, 0.42, 0.44, 0.17, -0.18, -0.18, midA, slateRoof, "hip", 0.032, Math.PI / 4);
-  addMiniBuilding(g, 0.18, 0.41, 0.18, -0.32, -0.32, midB, slateRoof, "flat", 0.032, 0);
+  // NW grand 5-story Haussmann chamfered apartment wedge facing the diagonal boulevard!
+  addMiniBuilding(g, 0.36, 0.44, 0.17, -0.12, -0.12, midA, slateRoof, "hip", 0.032, Math.PI / 4);
+  addMiniBuilding(g, 0.2, 0.41, 0.19, -0.31, -0.29, midB, slateRoof, "flat", 0.032, 0);
+  addMiniBuilding(g, 0.22, 0.39, 0.17, 0.16, -0.31, midA, slateRoof, "flat", 0.032, 0);
+  addMiniBuilding(g, 0.17, 0.4, 0.22, -0.31, 0.16, midB, slateRoof, "flat", 0.032, 0);
 
-  addMiniBuilding(g, 0.42, 0.46, 0.17, 0.18, 0.18, midB, slateRoof, "hip", 0.032, Math.PI / 4);
-  addMiniBuilding(g, 0.18, 0.42, 0.18, 0.32, 0.32, midA, slateRoof, "flat", 0.032, 0);
+  // SE triangular corner Haussmann block
+  addMiniBuilding(g, 0.22, 0.42, 0.18, 0.28, 0.28, midB, slateRoof, "hip", 0.032, Math.PI / 4);
 
-  // Twin boulevard linden rows & Parisian streetlamps along both curbs
-  for (const d of [-0.26, -0.06, 0.14]) {
-    addMicroTree(g, d - 0.12, 0.032, -d - 0.12, 0.76, PAL.treeMid);
-    addMicroTree(g, d + 0.12, 0.032, -d + 0.12, 0.76, PAL.treeMid);
-  }
-  addMicroLamp(g, -0.18, 0.036, 0.04);
-  addMicroLamp(g, 0.04, 0.036, -0.18);
-  addMicroLamp(g, 0.18, 0.036, -0.04);
+  addMicroTree(g, -0.15, 0.032, 0.3, 0.78, PAL.treeMid);
+  addMicroTree(g, 0.3, 0.032, -0.16, 0.78, PAL.treeMid);
+  addMicroLamp(g, 0.06, 0.036, 0.24);
+  addMicroLamp(g, 0.24, 0.036, 0.06);
 
   attachCurveTraffic(g, curve, { count: 3, speed: 0.1, y: 0.048 });
   return g;
 }
 
-/** NEW DEEP #6 — Tramway Avenue: central through-boulevard with moving vintage red/cream tram! */
-export function buildTramwayAvenue(tex: EuropeanTextureSet): THREE.Group {
+/** NEW DEEP #6 — Tramway Avenue: central through-boulevard N ↔ S with moving vintage tram! */
+export function buildTramwayAvenue(
+  tex: EuropeanTextureSet,
+  localEdges: ResolvedEdges
+): THREE.Group {
   const g = new THREE.Group();
   const midA = facadeMat(tex.facadeMidA);
   const lowB = facadeMat(tex.facadeLowB);
@@ -205,22 +218,31 @@ export function buildTramwayAvenue(tex: EuropeanTextureSet): THREE.Group {
   const ironMat = matte(PAL.iron, 0.5, 0.4);
   addBlockBase(g, tex, false);
 
-  // Wide central through-boulevard slicing straight North-South!
+  const nEnd = localEdges.N === "road-link" || localEdges.N === "bridge" ? -0.45 : -0.36;
+  const sEnd = localEdges.S === "road-link" || localEdges.S === "bridge" ? 0.45 : 0.36;
+  const len = sEnd - nEnd;
+  const midZ = (sEnd + nEnd) / 2;
+
   const curve = addCurvedRibbon(
     g,
-    [[0, -0.44], [0, 0], [0, 0.44]],
-    0.24,
+    [[0, nEnd], [0, midZ], [0, sEnd]],
+    0.22,
     texMat(tex.avenue, 0.92),
     0.037,
     stoneMat,
     10
   );
 
-  // Twin embedded steel tram rails down the center of the avenue
-  addBox(g, 0.008, 0.004, 0.88, -0.022, 0.04, 0, ironMat);
-  addBox(g, 0.008, 0.004, 0.88, 0.022, 0.04, 0, ironMat);
+  // Twin steel tram rails + bumper stops at dead ends!
+  addBox(g, 0.008, 0.004, len - 0.04, -0.022, 0.04, midZ, ironMat);
+  addBox(g, 0.008, 0.004, len - 0.04, 0.022, 0.04, midZ, ironMat);
+  if (localEdges.N === "culdesac") {
+    addBox(g, 0.08, 0.022, 0.02, 0, 0.048, nEnd + 0.02, ironMat);
+  }
+  if (localEdges.S === "culdesac") {
+    addBox(g, 0.08, 0.022, 0.02, 0, 0.048, sEnd - 0.02, ironMat);
+  }
 
-  // Twin 4-story arcaded European apartment rows framing the tramway
   for (const sx of [-0.28, 0.28]) {
     addMiniBuilding(g, 0.24, 0.36, 0.26, sx, -0.26, midA, roofA, "gableZ");
     addMiniBuilding(g, 0.24, 0.41, 0.26, sx, 0.01, lowB, roofB, "gableZ");
@@ -231,13 +253,15 @@ export function buildTramwayAvenue(tex: EuropeanTextureSet): THREE.Group {
   addMicroLamp(g, 0.13, 0.036, 0.28);
   addMicroLamp(g, -0.13, 0.036, 0.14);
 
-  // Animated miniature vintage European tramcar gliding smoothly along the tracks!
   attachCurveTraffic(g, curve, { count: 1, speed: 0.09, isTram: true, y: 0.04 });
   return g;
 }
 
-/** NEW DEEP #7 — Canal Basin: curved harbor quay with miniature wooden sailboats! */
-export function buildCanalBasin(tex: EuropeanTextureSet): THREE.Group {
+/** NEW DEEP #7 — Canal Basin: harbor open to E & S water sockets, curving road W ↔ N! */
+export function buildCanalBasin(
+  tex: EuropeanTextureSet,
+  localEdges: ResolvedEdges
+): THREE.Group {
   const g = new THREE.Group();
   const midA = facadeMat(tex.facadeMidA);
   const brickMat = facadeMat(tex.facadeBrick);
@@ -246,7 +270,6 @@ export function buildCanalBasin(tex: EuropeanTextureSet): THREE.Group {
   const stoneMat = texMat(tex.stone, 0.88);
   addBlockBase(g, tex, false);
 
-  // Recessed wide harbor basin in south-east quadrant
   const basin = new THREE.Mesh(
     new THREE.BoxGeometry(0.56, 0.022, 0.56),
     new THREE.MeshStandardMaterial({ color: PAL.water, roughness: 0.12, metalness: 0.18 })
@@ -254,10 +277,13 @@ export function buildCanalBasin(tex: EuropeanTextureSet): THREE.Group {
   basin.position.set(0.16, 0.026, 0.16);
   g.add(basin);
 
-  // Curving waterfront road wrapping around the harbor quay
+  const wEnd = localEdges.W === "road-link" || localEdges.W === "bridge" ? -0.45 : -0.37;
+  const nEnd = localEdges.N === "road-link" || localEdges.N === "bridge" ? -0.45 : -0.37;
+
+  // Curving waterfront quay road cleanly linking W(-0.44,0) ↔ N(0,-0.44)!
   const curve = addCurvedRibbon(
     g,
-    [[-0.43, 0.06], [-0.18, 0.04], [-0.14, -0.16], [0.06, -0.18], [0.43, -0.16]],
+    [[wEnd, 0], [-0.18, -0.02], [-0.14, -0.16], [0, nEnd]],
     0.11,
     texMat(tex.avenue, 0.92),
     0.038,
@@ -265,13 +291,10 @@ export function buildCanalBasin(tex: EuropeanTextureSet): THREE.Group {
     20
   );
 
-  // Waterfront merchant warehouses along north & west quays
-  addMiniBuilding(g, 0.24, 0.36, 0.16, -0.26, -0.32, brickMat, roofA, "gable");
-  addMiniBuilding(g, 0.22, 0.42, 0.16, 0.02, -0.32, midA, roofB, "gable");
-  addMiniBuilding(g, 0.2, 0.34, 0.16, 0.28, -0.32, brickMat, roofA, "gable");
-  addMiniBuilding(g, 0.16, 0.32, 0.24, -0.32, 0.26, midA, roofB, "gableZ");
+  addMiniBuilding(g, 0.22, 0.36, 0.16, -0.28, -0.31, brickMat, roofA, "gable");
+  addMiniBuilding(g, 0.22, 0.34, 0.16, 0.26, -0.31, midA, roofB, "gable");
+  addMiniBuilding(g, 0.16, 0.32, 0.24, -0.31, 0.26, midA, roofB, "gableZ");
 
-  // Wooden pier & 3 miniature sailboats docked in the harbor!
   addBox(g, 0.26, 0.015, 0.055, 0.06, 0.044, 0.22, matte(PAL.wood));
   const sailMat = matte(0xf6f2e8, 0.9);
   for (const [bx, bz, rot] of [[0.14, 0.1, 0.3], [0.3, 0.24, -0.4], [0.08, 0.34, 0.15]]) {
@@ -543,21 +566,22 @@ export function buildGrandStation(tex: EuropeanTextureSet): THREE.Group {
   return g;
 }
 
-/** NEW HYPER #5 — Triumphal Rotary: monumental limestone Triumphal Arch inside a circular rotary! */
-export function buildTriumphalRotary(tex: EuropeanTextureSet): THREE.Group {
+/** NEW HYPER #5 — Triumphal Rotary: monumental limestone Triumphal Arch inside a context-aware rotary! */
+export function buildTriumphalRotary(
+  tex: EuropeanTextureSet,
+  localEdges: ResolvedEdges
+): THREE.Group {
   const g = new THREE.Group();
   const stoneMat = texMat(tex.stone, 0.85);
   const midA = facadeMat(tex.facadeMidA);
   const slateRoof = texMat(tex.roofSlate, 0.78);
   addBlockBase(g, tex, false);
 
-  addRoundabout(g, 0.18, 0.3, texMat(tex.avenue, 0.92), stoneMat, 0.037);
+  addContextRoundabout(g, 0.18, 0.3, texMat(tex.avenue, 0.92), stoneMat, localEdges, 0.037);
 
-  // Central stone roundabout island + Monumental Triumphal Arch (Arc de Triomphe!)
   const plinth = new THREE.Mesh(new THREE.CylinderGeometry(0.175, 0.185, 0.032, 18), stoneMat);
   plinth.position.y = 0.045;
   g.add(plinth);
-  // Twin limestone piers + entablature attic (leaving open triumphal vault!)
   addBox(g, 0.06, 0.28, 0.11, -0.068, 0.2, 0, stoneMat);
   addBox(g, 0.06, 0.28, 0.11, 0.068, 0.2, 0, stoneMat);
   addBox(g, 0.21, 0.12, 0.12, 0, 0.38, 0, stoneMat);
@@ -568,7 +592,6 @@ export function buildTriumphalRotary(tex: EuropeanTextureSet): THREE.Group {
   flame.userData.noShadow = true;
   g.add(flame);
 
-  // 4 corner Haussmann wedges framing the star plaza
   for (const [cx, cz, rot] of [
     [-0.34, -0.34, Math.PI / 4],
     [0.34, -0.34, -Math.PI / 4],
@@ -582,8 +605,11 @@ export function buildTriumphalRotary(tex: EuropeanTextureSet): THREE.Group {
   return g;
 }
 
-/** NEW HYPER #6 — Opera & Galleria: grand copper-domed Opera House + glass galleria on a 45° diagonal! */
-export function buildOperaDistrict(tex: EuropeanTextureSet): THREE.Group {
+/** NEW HYPER #6 — Opera & Galleria: grand copper-domed Opera House on tangential 45° diagonal S ↔ E! */
+export function buildOperaDistrict(
+  tex: EuropeanTextureSet,
+  localEdges: ResolvedEdges
+): THREE.Group {
   const g = new THREE.Group();
   const stoneMat = texMat(tex.stone, 0.84);
   const midA = facadeMat(tex.facadeMidA);
@@ -597,11 +623,11 @@ export function buildOperaDistrict(tex: EuropeanTextureSet): THREE.Group {
   });
   addBlockBase(g, tex, false);
 
-  const curve = addDiagonalRoad(g, 0.18, texMat(tex.avenue, 0.92), stoneMat, 0.037);
+  const curve = addDiagonalTangentRoad(g, 0.18, texMat(tex.avenue, 0.92), stoneMat, localEdges, 0.037);
 
-  // Grand Opera House on NW diagonal frontage (rotated 45° to face the grand diagonal boulevard!)
+  // Grand Opera House on NW frontage angled 45° cleanly toward the diagonal boulevard
   const opera = new THREE.Group();
-  opera.position.set(-0.21, 0.032, -0.21);
+  opera.position.set(-0.14, 0.032, -0.14);
   opera.rotation.y = Math.PI / 4;
   addBox(opera, 0.42, 0.3, 0.24, 0, 0.15, 0, stoneMat);
   addBox(opera, 0.38, 0.06, 0.18, 0, 0.33, -0.02, midA);
@@ -614,28 +640,27 @@ export function buildOperaDistrict(tex: EuropeanTextureSet): THREE.Group {
   const finial = new THREE.Mesh(new THREE.SphereGeometry(0.022, 6, 6), matte(PAL.brass, 0.35, 0.5));
   finial.position.set(0, 0.49, -0.01);
   opera.add(finial);
-  // Warm illuminated grand portico loggia
   addBox(opera, 0.32, 0.12, 0.03, 0, 0.18, 0.122, makeLanternMat());
   g.add(opera);
 
-  // Glass-roofed shopping Galleria opposite the Opera House on SE side
+  // Glass-roofed shopping Galleria opposite on SE corner
   const gal = new THREE.Group();
-  gal.position.set(0.21, 0.032, 0.21);
+  gal.position.set(0.27, 0.032, 0.27);
   gal.rotation.y = Math.PI / 4;
-  addMiniBuilding(gal, 0.42, 0.32, 0.18, 0, 0, midA, texMat(tex.roofSlate), "flat", 0, 0);
+  addMiniBuilding(gal, 0.28, 0.3, 0.17, 0, 0, midA, texMat(tex.roofSlate), "flat", 0, 0);
   const vault = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.06, 0.06, 0.4, 10, 1, false, 0, Math.PI),
+    new THREE.CylinderGeometry(0.055, 0.055, 0.26, 10, 1, false, 0, Math.PI),
     glassMat
   );
   vault.rotation.z = Math.PI / 2;
-  vault.position.y = 0.34;
+  vault.position.y = 0.32;
   gal.add(vault);
   g.add(gal);
 
-  addMicroLamp(g, -0.06, 0.036, 0.12);
-  addMicroLamp(g, 0.12, 0.036, -0.06);
-  addMicroTree(g, -0.34, 0.032, 0.14, 0.85, PAL.treeMid);
-  addMicroTree(g, 0.14, 0.032, -0.34, 0.85, PAL.treeMid);
+  addMicroLamp(g, 0.08, 0.036, 0.24);
+  addMicroLamp(g, 0.24, 0.036, 0.08);
+  addMicroTree(g, -0.3, 0.032, 0.24, 0.85, PAL.treeMid);
+  addMicroTree(g, 0.24, 0.032, -0.3, 0.85, PAL.treeMid);
 
   attachCurveTraffic(g, curve, { count: 3, speed: 0.095, y: 0.048 });
   return g;

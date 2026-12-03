@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { Cardinal, ResolvedEdges } from "@/lib/topology";
 import { EUROPEAN_PALETTE } from "./palette";
 import { EuropeanTextureSet, FacadeTexturePair } from "./textures";
 
@@ -270,12 +271,8 @@ export function addWispySmoke(parent: THREE.Object3D, x: number, y: number, z: n
   parent.add(smokeGroup);
 }
 
-// ─── Organic Non-Grid Road & Waterway Primitives ──────────────────────────────
+// ─── Topologically Coherent Road, Waterway & Edge-Termination Primitives ──────
 
-/**
- * Builds a smooth curved road, cobblestone lane, or winding river ribbon along control points!
- * Automatically adds subtle raised stone curbs on both sides when `curbMat` is passed.
- */
 export function addCurvedRibbon(
   parent: THREE.Object3D,
   pts2D: Array<[number, number]>,
@@ -335,41 +332,47 @@ export function addCurvedRibbon(
 }
 
 /**
- * Adds a crisp 45° diagonal boulevard cutting cleanly across the block!
+ * Topologically clean 45° diagonal boulevard that enters smoothly at S (0, 0.44)
+ * and exits cleanly at E (0.44, 0) — joining orthogonal avenues with ZERO dead corners or overlap!
  */
-export function addDiagonalRoad(
+export function addDiagonalTangentRoad(
   parent: THREE.Object3D,
   width: number,
   roadMat: THREE.Material,
   curbMat: THREE.Material,
-  y = 0.036
+  localEdges: ResolvedEdges,
+  y = 0.037
 ): THREE.CatmullRomCurve3 {
-  // Diagonal from (-0.44, 0.44) to (0.44, -0.44) trimmed inside the 0.88 block
+  const sEnd = localEdges.S === "road-link" || localEdges.S === "bridge" ? 0.45 : 0.36;
+  const eEnd = localEdges.E === "road-link" || localEdges.E === "bridge" ? 0.45 : 0.36;
   return addCurvedRibbon(
     parent,
     [
-      [-0.43, 0.43],
-      [-0.14, 0.14],
-      [0.14, -0.14],
-      [0.43, -0.43],
+      [0, sEnd],
+      [0.02, 0.24],
+      [0.14, 0.14],
+      [0.24, 0.02],
+      [eEnd, 0],
     ],
     width,
     roadMat,
     y,
     curbMat,
-    12
+    24
   );
 }
 
 /**
- * Adds a circular European stone/asphalt roundabout rotary with 4 cardinal approach spokes!
+ * Context-aware European roundabout: ONLY emits approach spokes toward edges
+ * that actually connect to a neighboring road or bridge — zero dangling asphalt stubs!
  */
-export function addRoundabout(
+export function addContextRoundabout(
   parent: THREE.Object3D,
   innerR: number,
   outerR: number,
   roadMat: THREE.Material,
   curbMat: THREE.Material,
+  localEdges: ResolvedEdges,
   y = 0.037
 ): void {
   const curbRing = new THREE.Mesh(
@@ -386,16 +389,126 @@ export function addRoundabout(
   ring.receiveShadow = true;
   parent.add(ring);
 
-  // 4 cardinal approach spokes connecting the rotary to outer avenues!
   const spokeW = outerR - innerR;
-  addBox(parent, spokeW, 0.004, 0.9, 0, y - 0.001, 0, roadMat);
-  addBox(parent, 0.9, 0.004, spokeW, 0, y - 0.001, 0, roadMat);
+  const spokeLen = 0.45 - innerR;
+  const mid = innerR + spokeLen / 2;
+
+  const isConn = (dir: Cardinal) =>
+    localEdges[dir] === "road-link" || localEdges[dir] === "bridge";
+
+  if (isConn("N")) {
+    addBox(parent, spokeW + 0.03, 0.003, spokeLen, 0, y - 0.002, -mid, curbMat);
+    addBox(parent, spokeW, 0.004, spokeLen, 0, y - 0.001, -mid, roadMat);
+  }
+  if (isConn("S")) {
+    addBox(parent, spokeW + 0.03, 0.003, spokeLen, 0, y - 0.002, mid, curbMat);
+    addBox(parent, spokeW, 0.004, spokeLen, 0, y - 0.001, mid, roadMat);
+  }
+  if (isConn("E")) {
+    addBox(parent, spokeLen, 0.003, spokeW + 0.03, mid, y - 0.002, 0, curbMat);
+    addBox(parent, spokeLen, 0.004, spokeW, mid, y - 0.001, 0, roadMat);
+  }
+  if (isConn("W")) {
+    addBox(parent, spokeLen, 0.003, spokeW + 0.03, -mid, y - 0.002, 0, curbMat);
+    addBox(parent, spokeLen, 0.004, spokeW, -mid, y - 0.001, 0, roadMat);
+  }
 }
 
 /**
- * Attaches animated micro-traffic (or a vintage European tram!) gliding along any curve or circle inside a block.
- * Animated automatically by IslandDiorama's RAF loop!
+ * Renders physically coherent architectural terminations on every active block edge:
+ *  - "culdesac": paved turnaround plaza + stone bollards (no cut-off asphalt!)
+ *  - "water-cap": rounded stone springhead / lock basin (no water running into walls/roads!)
+ *  - "waterfall": stone spillway over the island cliff edge + animated turquoise cascade!
  */
+export function addEdgeTerminations(
+  parent: THREE.Object3D,
+  tex: EuropeanTextureSet,
+  localEdges: ResolvedEdges,
+  skipCuldesac = false
+): void {
+  const stoneMat = texMat(tex.stone, 0.88);
+  const plazaMat = texMat(tex.plaza, 0.9);
+  const waterMat = new THREE.MeshStandardMaterial({
+    color: EUROPEAN_PALETTE.water,
+    transparent: true,
+    opacity: 0.86,
+    roughness: 0.14,
+    metalness: 0.14,
+  });
+  const mistMat = new THREE.MeshStandardMaterial({
+    color: EUROPEAN_PALETTE.waterFoam,
+    transparent: true,
+    opacity: 0.72,
+    roughness: 1,
+  });
+
+  const dirs: Array<{ dir: Cardinal; x: number; z: number; rotY: number }> = [
+    { dir: "N", x: 0, z: -0.4, rotY: Math.PI },
+    { dir: "S", x: 0, z: 0.4, rotY: 0 },
+    { dir: "E", x: 0.4, z: 0, rotY: Math.PI / 2 },
+    { dir: "W", x: -0.4, z: 0, rotY: -Math.PI / 2 },
+  ];
+
+  for (const { dir, x, z, rotY } of dirs) {
+    const res = localEdges[dir];
+
+    if (res === "culdesac" && !skipCuldesac) {
+      // Crisp stone turnaround / overlook pad with twin stone bollards
+      const cap = new THREE.Group();
+      cap.position.set(x, 0.039, z);
+      cap.rotation.y = rotY;
+      const disk = new THREE.Mesh(new THREE.CylinderGeometry(0.088, 0.092, 0.008, 12), plazaMat);
+      cap.add(disk);
+      for (const bx of [-0.045, 0, 0.045]) {
+        const bollard = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.008, 0.03, 6), stoneMat);
+        bollard.position.set(bx, 0.018, 0.055);
+        cap.add(bollard);
+      }
+      parent.add(cap);
+    } else if (res === "water-cap") {
+      // Rounded limestone springhead / canal lock bulkhead
+      const basin = new THREE.Group();
+      basin.position.set(x, 0.036, z);
+      basin.rotation.y = rotY;
+      const wall = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.032, 0.042), stoneMat);
+      wall.position.set(0, 0.006, 0.035);
+      basin.add(wall);
+      const capPool = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.095, 0.014, 12), waterMat);
+      capPool.position.set(0, 0.002, -0.02);
+      basin.add(capPool);
+      parent.add(basin);
+    } else if (res === "waterfall") {
+      // Stone spillway carrying water over the floating island rim + cascading waterfall!
+      const wf = new THREE.Group();
+      wf.position.set(x * 1.12, 0.03, z * 1.12);
+      wf.rotation.y = rotY;
+
+      // Stone flume channels extending cleanly to the island stone parapet
+      addBox(wf, 0.03, 0.04, 0.36, -0.1, 0.0, 0.16, stoneMat);
+      addBox(wf, 0.03, 0.04, 0.36, 0.1, 0.0, 0.16, stoneMat);
+      addBox(wf, 0.17, 0.016, 0.38, 0, -0.004, 0.17, waterMat);
+
+      // Vertical waterfall sheet plunging over the floating cliff edge
+      const sheet = new THREE.Mesh(new THREE.BoxGeometry(0.16, 1.35, 0.05), waterMat);
+      sheet.position.set(0, -0.68, 0.36);
+      sheet.userData.noShadow = true;
+      wf.add(sheet);
+
+      // Rising mist droplets along the fall
+      for (let m = 0; m < 3; m++) {
+        const drop = new THREE.Mesh(new THREE.DodecahedronGeometry(0.055, 0), mistMat);
+        drop.position.set((m - 1) * 0.04, -0.4, 0.39);
+        drop.userData.animType = "waterfallMist";
+        drop.userData.mistIdx = m;
+        drop.userData.noShadow = true;
+        wf.add(drop);
+      }
+
+      parent.add(wf);
+    }
+  }
+}
+
 export function attachCurveTraffic(
   parent: THREE.Object3D,
   curve: THREE.CatmullRomCurve3,
@@ -411,10 +524,7 @@ export function attachCurveTraffic(
       const tram = new THREE.Group();
       addBox(tram, 0.036, 0.034, 0.115, 0, 0.02, 0, matte(EUROPEAN_PALETTE.tramRed));
       addBox(tram, 0.038, 0.016, 0.105, 0, 0.034, 0, matte(EUROPEAN_PALETTE.tramCream));
-      const headLight = new THREE.Mesh(
-        new THREE.SphereGeometry(0.01, 6, 6),
-        makeLanternMat()
-      );
+      const headLight = new THREE.Mesh(new THREE.SphereGeometry(0.01, 6, 6), makeLanternMat());
       headLight.position.set(0, 0.018, 0.06);
       headLight.userData.noShadow = true;
       tram.add(headLight);

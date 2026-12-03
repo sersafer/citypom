@@ -1,18 +1,19 @@
 import * as THREE from "three";
+import { ResolvedEdges } from "@/lib/topology";
 import { EUROPEAN_PALETTE } from "./palette";
 import { EuropeanTextureSet } from "./textures";
 import {
   addAO,
   addBlockBase,
   addBox,
+  addContextRoundabout,
   addCurvedRibbon,
-  addDiagonalRoad,
+  addDiagonalTangentRoad,
   addMicroLamp,
   addMicroPine,
   addMicroTree,
   addMiniBuilding,
   addMiniGable,
-  addRoundabout,
   addWispySmoke,
   attachCurveTraffic,
   attachOrbitTraffic,
@@ -150,14 +151,17 @@ export function buildTerracedGardens(tex: EuropeanTextureSet): THREE.Group {
   return g;
 }
 
-/** NEW MICRO #4 — Star Roundabout: circular stone rotary orbiting an obelisk! */
-export function buildStarRoundabout(tex: EuropeanTextureSet): THREE.Group {
+/** NEW MICRO #4 — Star Roundabout: circular stone rotary orbiting an obelisk (spokes ONLY on connected sides!) */
+export function buildStarRoundabout(
+  tex: EuropeanTextureSet,
+  localEdges: ResolvedEdges
+): THREE.Group {
   const g = new THREE.Group();
   const stoneMat = texMat(tex.stone, 0.86);
   const roadMat = texMat(tex.avenue, 0.92);
   addBlockBase(g, tex, true);
 
-  addRoundabout(g, 0.19, 0.31, roadMat, stoneMat, 0.037);
+  addContextRoundabout(g, 0.19, 0.31, roadMat, stoneMat, localEdges, 0.037);
 
   // Central green island with slender limestone obelisk
   const island = new THREE.Mesh(new THREE.CylinderGeometry(0.185, 0.195, 0.03, 16), stoneMat);
@@ -188,8 +192,11 @@ export function buildStarRoundabout(tex: EuropeanTextureSet): THREE.Group {
   return g;
 }
 
-/** NEW MICRO #5 — Riverside Bend: gently curving turquoise creek + stone bridge! */
-export function buildRiversideBend(tex: EuropeanTextureSet): THREE.Group {
+/** NEW MICRO #5 — Riverside Bend: gently curving turquoise creek entering W=(−0.44,0) and exiting E=(0.44,0)! */
+export function buildRiversideBend(
+  tex: EuropeanTextureSet,
+  localEdges: ResolvedEdges
+): THREE.Group {
   const g = new THREE.Group();
   const stoneMat = texMat(tex.stone, 0.88);
   const waterMat = new THREE.MeshStandardMaterial({
@@ -199,22 +206,25 @@ export function buildRiversideBend(tex: EuropeanTextureSet): THREE.Group {
   });
   addBlockBase(g, tex, true);
 
-  // Sweeping S-curve stream cutting diagonally across the block
+  const wEnd = localEdges.W === "water-link" || localEdges.W === "waterfall" ? -0.45 : -0.37;
+  const eEnd = localEdges.E === "water-link" || localEdges.E === "waterfall" ? 0.45 : 0.37;
+
+  // Sweeping S-curve stream aligned cleanly to W (z=0) ↔ E (z=0) sockets!
   addCurvedRibbon(
     g,
-    [[-0.44, -0.18], [-0.14, -0.12], [0.12, 0.16], [0.44, 0.2]],
-    0.2,
+    [[wEnd, 0], [-0.16, -0.14], [0.16, 0.14], [eEnd, 0]],
+    0.19,
     waterMat,
     0.036,
     stoneMat,
     24
   );
 
-  // Winding gravel riverside footpath parallel to the bend
+  // Winding gravel park footpath crossing the stream via the stone bridge
   addCurvedRibbon(
     g,
-    [[-0.42, 0.18], [-0.12, 0.24], [0.14, -0.16], [0.42, -0.22]],
-    0.07,
+    [[0, -0.4], [-0.08, -0.16], [0.08, 0.16], [0, 0.4]],
+    0.068,
     texMat(tex.plaza, 0.92),
     0.038,
     undefined,
@@ -222,9 +232,9 @@ export function buildRiversideBend(tex: EuropeanTextureSet): THREE.Group {
   );
 
   // Arched miniature stone footbridge crossing the middle of the creek
-  addBox(g, 0.11, 0.024, 0.28, 0, 0.056, 0.02, stoneMat, -0.65);
-  addBox(g, 0.015, 0.035, 0.27, -0.04, 0.072, 0.04, stoneMat, -0.65);
-  addBox(g, 0.015, 0.035, 0.27, 0.04, 0.072, 0.0, stoneMat, -0.65);
+  addBox(g, 0.11, 0.024, 0.27, 0, 0.056, 0, stoneMat, 0.35);
+  addBox(g, 0.015, 0.035, 0.26, -0.045, 0.072, 0.015, stoneMat, 0.35);
+  addBox(g, 0.015, 0.035, 0.26, 0.045, 0.072, -0.015, stoneMat, 0.35);
 
   // Lush riverbank willows & pines
   for (const [tx, tz, sc, pine] of [
@@ -407,8 +417,11 @@ export function buildGardenVillas(tex: EuropeanTextureSet): THREE.Group {
   return g;
 }
 
-/** NEW STANDARD #4 — Hillside Alfama: S-curved winding street with stepped ochre/clay roofs! */
-export function buildHillsideAlfama(tex: EuropeanTextureSet): THREE.Group {
+/** NEW STANDARD #4 — Hillside Alfama: S-curved street aligned cleanly to S(0,0.44) ↔ N(0,-0.44)! */
+export function buildHillsideAlfama(
+  tex: EuropeanTextureSet,
+  localEdges: ResolvedEdges
+): THREE.Group {
   const g = new THREE.Group();
   const wallA = facadeMat(tex.facadeLowA);
   const wallB = facadeMat(tex.facadeLowB);
@@ -418,13 +431,14 @@ export function buildHillsideAlfama(tex: EuropeanTextureSet): THREE.Group {
   const stoneMat = texMat(tex.stone, 0.88);
   addBlockBase(g, tex, false);
 
-  // Subtle stepped limestone hillside terrace in back half
   addBox(g, 0.86, 0.055, 0.44, 0, 0.056, -0.21, stoneMat);
 
-  // Serpentine S-curved road winding from south edge to north edge!
+  const sEnd = localEdges.S === "road-link" || localEdges.S === "bridge" ? 0.45 : 0.37;
+  const nEnd = localEdges.N === "road-link" || localEdges.N === "bridge" ? -0.45 : -0.37;
+
   const curve = addCurvedRibbon(
     g,
-    [[-0.18, 0.44], [0.14, 0.15], [-0.14, -0.14], [0.16, -0.44]],
+    [[0, sEnd], [0.14, 0.16], [-0.14, -0.16], [0, nEnd]],
     0.13,
     texMat(tex.avenue, 0.92),
     0.04,
@@ -432,26 +446,27 @@ export function buildHillsideAlfama(tex: EuropeanTextureSet): THREE.Group {
     24
   );
 
-  // Staggered rotated hillside cottages hugging both sides of the S-curve!
-  addMiniBuilding(g, 0.18, 0.24, 0.16, -0.29, -0.28, wallC, roofA, "gable", 0.082, 0.28);
-  addMiniBuilding(g, 0.16, 0.29, 0.16, -0.06, -0.32, wallA, roofA, "gable", 0.082, -0.22);
-  addMiniBuilding(g, 0.17, 0.22, 0.17, 0.31, -0.26, wallB, roofB, "gable", 0.082, -0.35);
-  addMiniBuilding(g, 0.18, 0.23, 0.16, -0.3, 0.04, wallB, roofA, "gable", 0.032, -0.3);
-  addMiniBuilding(g, 0.16, 0.2, 0.15, 0.29, 0.02, wallA, roofA, "gable", 0.032, 0.32);
-  addMiniBuilding(g, 0.17, 0.21, 0.16, 0.26, 0.28, wallC, roofB, "gable", 0.032, -0.25);
-  addMiniBuilding(g, 0.15, 0.18, 0.16, -0.34, 0.3, wallA, roofA, "gable", 0.032, 0.22);
+  addMiniBuilding(g, 0.18, 0.24, 0.16, -0.3, -0.27, wallC, roofA, "gable", 0.082, 0.24);
+  addMiniBuilding(g, 0.16, 0.29, 0.15, 0.24, -0.29, wallA, roofA, "gable", 0.082, -0.22);
+  addMiniBuilding(g, 0.16, 0.22, 0.16, -0.3, 0.04, wallB, roofA, "gable", 0.032, -0.28);
+  addMiniBuilding(g, 0.16, 0.2, 0.15, 0.31, 0.02, wallA, roofA, "gable", 0.032, 0.3);
+  addMiniBuilding(g, 0.17, 0.21, 0.16, 0.28, 0.28, wallC, roofB, "gable", 0.032, -0.22);
+  addMiniBuilding(g, 0.17, 0.19, 0.16, -0.28, 0.29, wallA, roofA, "gable", 0.032, 0.2);
 
-  addMicroTree(g, 0.02, 0.032, 0.32, 0.85, PAL.treeMid);
+  addMicroTree(g, -0.15, 0.032, 0.32, 0.85, PAL.treeMid);
   addMicroPine(g, 0.36, 0.082, -0.1, 0.78, PAL.treeDark);
-  addMicroLamp(g, 0.05, 0.04, 0.04);
+  addMicroLamp(g, 0.06, 0.04, 0.04);
   addMicroLamp(g, -0.06, 0.08, -0.2);
 
   attachCurveTraffic(g, curve, { count: 2, speed: 0.075, y: 0.052 });
   return g;
 }
 
-/** NEW STANDARD #5 — Diagonal Arcade: 45° diagonal road slicing between chamfered wedges! */
-export function buildDiagonalArcade(tex: EuropeanTextureSet): THREE.Group {
+/** NEW STANDARD #5 — Diagonal Arcade: 45° diagonal road linking S(0,0.44) ↔ E(0.44,0) tangentially! */
+export function buildDiagonalArcade(
+  tex: EuropeanTextureSet,
+  localEdges: ResolvedEdges
+): THREE.Group {
   const g = new THREE.Group();
   const wallA = facadeMat(tex.facadeLowA);
   const wallB = facadeMat(tex.facadeLowB);
@@ -460,30 +475,31 @@ export function buildDiagonalArcade(tex: EuropeanTextureSet): THREE.Group {
   const stoneMat = texMat(tex.stone, 0.88);
   addBlockBase(g, tex, false);
 
-  const curve = addDiagonalRoad(g, 0.15, texMat(tex.avenue, 0.92), stoneMat, 0.037);
+  const curve = addDiagonalTangentRoad(g, 0.15, texMat(tex.avenue, 0.92), stoneMat, localEdges, 0.037);
 
-  // NW chamfered wedge buildings rotated 45° along the diagonal boulevard!
-  addMiniBuilding(g, 0.22, 0.26, 0.15, -0.22, -0.04, wallA, roofA, "gable", 0.032, Math.PI / 4);
-  addMiniBuilding(g, 0.22, 0.23, 0.15, -0.04, -0.22, wallB, roofB, "gable", 0.032, Math.PI / 4);
-  addMiniBuilding(g, 0.18, 0.2, 0.16, -0.29, -0.29, wallA, roofA, "hip", 0.032, 0);
+  // NW main block buildings aligned cleanly along the 45° diagonal frontage
+  addMiniBuilding(g, 0.24, 0.26, 0.16, -0.1, -0.1, wallA, roofA, "gable", 0.032, Math.PI / 4);
+  addMiniBuilding(g, 0.2, 0.23, 0.17, -0.29, -0.26, wallB, roofB, "gable", 0.032, 0);
+  addMiniBuilding(g, 0.2, 0.21, 0.16, 0.12, -0.3, wallA, roofA, "gable", 0.032, 0);
+  addMiniBuilding(g, 0.17, 0.24, 0.2, -0.3, 0.14, wallB, roofA, "gableZ", 0.032, 0);
 
-  // SE chamfered wedge buildings aligned parallel on the opposite side
-  addMiniBuilding(g, 0.22, 0.25, 0.15, 0.22, 0.04, wallB, roofA, "gable", 0.032, Math.PI / 4);
-  addMiniBuilding(g, 0.22, 0.22, 0.15, 0.04, 0.22, wallA, roofB, "gable", 0.032, Math.PI / 4);
-  addMiniBuilding(g, 0.18, 0.21, 0.16, 0.29, 0.29, wallB, roofA, "hip", 0.032, 0);
+  // SE triangular chamfered shopfront block
+  addMiniBuilding(g, 0.2, 0.22, 0.16, 0.28, 0.28, wallA, roofB, "hip", 0.032, Math.PI / 4);
 
-  // Diagonal boulevard street trees & lamps
-  addMicroTree(g, -0.28, 0.032, 0.14, 0.8, PAL.treeLight);
-  addMicroTree(g, 0.14, 0.032, -0.28, 0.8, PAL.treeLight);
-  addMicroLamp(g, -0.1, 0.036, 0.22);
-  addMicroLamp(g, 0.22, 0.036, -0.1);
+  addMicroTree(g, -0.18, 0.032, 0.3, 0.82, PAL.treeLight);
+  addMicroTree(g, 0.3, 0.032, -0.22, 0.82, PAL.treeLight);
+  addMicroLamp(g, 0.06, 0.036, 0.22);
+  addMicroLamp(g, 0.22, 0.036, 0.06);
 
   attachCurveTraffic(g, curve, { count: 2, speed: 0.09, y: 0.048 });
   return g;
 }
 
-/** NEW STANDARD #6 — Cobble Mews: dead-end cul-de-sac lane opening into circular court! */
-export function buildCobbleMews(tex: EuropeanTextureSet): THREE.Group {
+/** NEW STANDARD #6 — Cobble Mews: dead-end cul-de-sac entering cleanly from S(0,0.44)! */
+export function buildCobbleMews(
+  tex: EuropeanTextureSet,
+  localEdges: ResolvedEdges
+): THREE.Group {
   const g = new THREE.Group();
   const wallA = facadeMat(tex.facadeLowA);
   const wallB = facadeMat(tex.facadeLowC);
@@ -492,9 +508,9 @@ export function buildCobbleMews(tex: EuropeanTextureSet): THREE.Group {
   const stoneMat = texMat(tex.stone, 0.88);
   addBlockBase(g, tex, true);
 
-  // Entry lane from south edge into central circular stone turning court
   const roadMat = texMat(tex.avenue, 0.92);
-  addBox(g, 0.13, 0.006, 0.44, 0, 0.036, 0.22, roadMat);
+  const sLen = localEdges.S === "road-link" || localEdges.S === "bridge" ? 0.45 : 0.37;
+  addBox(g, 0.13, 0.006, sLen, 0, 0.036, sLen / 2, roadMat);
   const court = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.008, 18), roadMat);
   court.position.set(0, 0.036, -0.02);
   g.add(court);
@@ -503,7 +519,6 @@ export function buildCobbleMews(tex: EuropeanTextureSet): THREE.Group {
   g.add(planter);
   addMicroTree(g, 0, 0.055, -0.02, 0.95, PAL.blossom);
 
-  // 6 cozy mews townhouses arranged radially around the cul-de-sac court!
   const ringHomes: Array<[number, number, number, boolean]> = [
     [-0.28, -0.24, 0.55, true],
     [0.0, -0.32, 0, false],
@@ -521,8 +536,11 @@ export function buildCobbleMews(tex: EuropeanTextureSet): THREE.Group {
   return g;
 }
 
-/** NEW STANDARD #7 — Stone Winery Row: curving country lane + 3 farmhouses + vine terraces */
-export function buildStoneWineryRow(tex: EuropeanTextureSet): THREE.Group {
+/** NEW STANDARD #7 — Stone Winery Row: curving country lane aligned to W(-0.44,0) ↔ E(0.44,0)! */
+export function buildStoneWineryRow(
+  tex: EuropeanTextureSet,
+  localEdges: ResolvedEdges
+): THREE.Group {
   const g = new THREE.Group();
   const wallA = facadeMat(tex.facadeLowC);
   const wallB = facadeMat(tex.facadeLowA);
@@ -530,10 +548,12 @@ export function buildStoneWineryRow(tex: EuropeanTextureSet): THREE.Group {
   const stoneMat = texMat(tex.stone, 0.88);
   addBlockBase(g, tex, true);
 
-  // Sweeping rural stone lane curving across south-west to north-east
+  const wEnd = localEdges.W === "road-link" || localEdges.W === "bridge" ? -0.45 : -0.37;
+  const eEnd = localEdges.E === "road-link" || localEdges.E === "bridge" ? 0.45 : 0.37;
+
   const curve = addCurvedRibbon(
     g,
-    [[-0.43, 0.12], [-0.12, 0.2], [0.16, 0.04], [0.43, -0.14]],
+    [[wEnd, 0], [-0.14, 0.12], [0.14, -0.06], [eEnd, 0]],
     0.11,
     texMat(tex.plaza, 0.92),
     0.036,
@@ -541,26 +561,27 @@ export function buildStoneWineryRow(tex: EuropeanTextureSet): THREE.Group {
     20
   );
 
-  // 3 warm stone winery cottages along the north ridge
   addMiniBuilding(g, 0.22, 0.19, 0.16, -0.24, -0.24, wallA, roofA, "gable", 0.032, 0.15);
   addMiniBuilding(g, 0.18, 0.23, 0.15, 0.02, -0.27, wallB, roofA, "gable", 0.032, -0.1);
-  addMiniBuilding(g, 0.2, 0.17, 0.15, 0.26, -0.3, wallA, roofA, "hip", 0.032, -0.2);
+  addMiniBuilding(g, 0.2, 0.17, 0.15, 0.26, -0.29, wallA, roofA, "hip", 0.032, -0.2);
 
-  // Neat parallel rows of miniature Mediterranean vineyard trellises!
   const vineMat = matte(PAL.vine, 0.9);
-  for (let r = 0; r < 5; r++) {
-    addBox(g, 0.36, 0.028, 0.024, 0.14, 0.046, 0.14 + r * 0.06, vineMat, -0.22);
+  for (let r = 0; r < 4; r++) {
+    addBox(g, 0.38, 0.028, 0.024, 0.1, 0.046, 0.18 + r * 0.058, vineMat, -0.14);
   }
-  for (const [tx, tz] of [[-0.36, -0.24], [-0.32, 0.3], [-0.14, 0.34], [0.36, 0.12]]) {
+  for (const [tx, tz] of [[-0.36, -0.24], [-0.32, 0.3], [-0.16, 0.34], [0.36, 0.22]]) {
     addMicroPine(g, tx, 0.032, tz, 0.92, PAL.treeDark);
   }
-  addMicroLamp(g, -0.06, 0.036, 0.1);
+  addMicroLamp(g, -0.06, 0.036, 0.12);
   attachCurveTraffic(g, curve, { count: 1, speed: 0.065, y: 0.046 });
   return g;
 }
 
-/** NEW STANDARD #8 — Artisan Corner: sweeping 90° street bend with corner turret bakery! */
-export function buildArtisanCorner(tex: EuropeanTextureSet): THREE.Group {
+/** NEW STANDARD #8 — Artisan Corner: sweeping 90° street bend aligned cleanly to S(0,0.44) ↔ E(0.44,0)! */
+export function buildArtisanCorner(
+  tex: EuropeanTextureSet,
+  localEdges: ResolvedEdges
+): THREE.Group {
   const g = new THREE.Group();
   const wallA = facadeMat(tex.facadeLowA);
   const wallB = facadeMat(tex.facadeLowB);
@@ -569,10 +590,12 @@ export function buildArtisanCorner(tex: EuropeanTextureSet): THREE.Group {
   const stoneMat = texMat(tex.stone, 0.88);
   addBlockBase(g, tex, false);
 
-  // Sweeping 90-degree curved boulevard connecting south edge to east edge!
+  const sEnd = localEdges.S === "road-link" || localEdges.S === "bridge" ? 0.45 : 0.37;
+  const eEnd = localEdges.E === "road-link" || localEdges.E === "bridge" ? 0.45 : 0.37;
+
   const curve = addCurvedRibbon(
     g,
-    [[-0.08, 0.44], [-0.04, 0.14], [0.14, -0.04], [0.44, -0.08]],
+    [[0, sEnd], [0.02, 0.16], [0.16, 0.02], [eEnd, 0]],
     0.15,
     texMat(tex.avenue, 0.92),
     0.037,
@@ -580,24 +603,21 @@ export function buildArtisanCorner(tex: EuropeanTextureSet): THREE.Group {
     20
   );
 
-  // Iconic corner turret bakery anchoring the inside of the bend
   addMiniBuilding(g, 0.24, 0.28, 0.24, -0.22, -0.22, wallA, roofB, "hip", 0.032, 0);
   const turret = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.07, 0.34, 10), wallB);
-  turret.position.set(-0.1, 0.2, -0.1);
+  turret.position.set(-0.08, 0.2, -0.08);
   g.add(turret);
   const cone = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.12, 10), texMat(tex.roofCopper));
-  cone.position.set(-0.1, 0.43, -0.1);
+  cone.position.set(-0.08, 0.43, -0.08);
   g.add(cone);
 
-  // Flanking artisan shops curving around the outer edge
-  addMiniBuilding(g, 0.18, 0.23, 0.22, -0.3, 0.16, wallB, roofA, "gableZ");
-  addMiniBuilding(g, 0.22, 0.24, 0.18, 0.16, -0.3, wallA, roofA, "gable");
+  addMiniBuilding(g, 0.18, 0.23, 0.22, -0.28, 0.16, wallB, roofA, "gableZ");
+  addMiniBuilding(g, 0.22, 0.24, 0.18, 0.16, -0.28, wallA, roofA, "gable");
 
-  // Pocket triangle café plaza in SE corner
-  addMicroTree(g, 0.26, 0.032, 0.24, 0.92, PAL.treeLight);
-  addMicroTree(g, 0.34, 0.032, 0.14, 0.78, PAL.blossom);
-  addMicroLamp(g, 0.16, 0.036, 0.16);
-  addMicroLamp(g, -0.12, 0.036, 0.26);
+  addMicroTree(g, 0.28, 0.032, 0.26, 0.92, PAL.treeLight);
+  addMicroTree(g, 0.34, 0.032, 0.16, 0.78, PAL.blossom);
+  addMicroLamp(g, 0.18, 0.036, 0.18);
+  addMicroLamp(g, -0.1, 0.036, 0.28);
 
   attachCurveTraffic(g, curve, { count: 2, speed: 0.085, y: 0.048 });
   return g;

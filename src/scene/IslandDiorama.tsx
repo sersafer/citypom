@@ -17,7 +17,13 @@ import {
   TimeOfDay,
 } from "@/lib/types";
 import { isRuinType } from "@/lib/buildings";
-import { cellKey, evaluateSynergiesAt, hasRoadConnection } from "@/lib/gameLogic";
+import { cellKey, evaluateSynergiesAt } from "@/lib/gameLogic";
+import {
+  findBestOrientation,
+  getBoundaryLinkType,
+  resolveWorldEdges,
+  worldEdgesToLocal,
+} from "@/lib/topology";
 import { EUROPEAN_PALETTE, LIGHTING_MOODS } from "./palette";
 import { getEuropeanTextures } from "./textures";
 import {
@@ -152,7 +158,7 @@ export const IslandDiorama = forwardRef<IslandDioramaHandle, Props>(function Isl
     fillLight: THREE.DirectionalLight;
     nightGlowLight: THREE.PointLight;
     tileMeshes: Map<string, THREE.Mesh>;
-    buildingMeshes: Map<string, { id: string; group: THREE.Group }>;
+    buildingMeshes: Map<string, { id: string; sig: string; group: THREE.Group }>;
     trafficAgents: TrafficAgent[];
     hoveredKey: string | null;
     ghostGroup: THREE.Group | null;
@@ -532,7 +538,12 @@ export const IslandDiorama = forwardRef<IslandDioramaHandle, Props>(function Isl
       const hasSynergy = synergies.length > 0;
       const [wx, wz] = tileWorldPos(pos.row, pos.col, g.size);
 
-      const ghost = createGhostMesh(draft.selectedType, hasSynergy);
+      const ghostVariant =
+        draft.rotationOverride ?? findBestOrientation(g, pos, draft.selectedType);
+      const worldEdges = resolveWorldEdges(g, pos, draft.selectedType, ghostVariant);
+      const localEdges = worldEdgesToLocal(worldEdges, ghostVariant);
+
+      const ghost = createGhostMesh(draft.selectedType, hasSynergy, ghostVariant, localEdges);
       ghost.position.set(wx, 0.03, wz);
       eng.overlayGroup.add(ghost);
       eng.ghostGroup = ghost;
@@ -682,6 +693,11 @@ export const IslandDiorama = forwardRef<IslandDioramaHandle, Props>(function Isl
           const a = elapsed * speed + phase;
           obj.position.set(Math.cos(a) * r, yOff, Math.sin(a) * r);
           obj.rotation.y = -a;
+        } else if (anim === "waterfallMist") {
+          const idx = (obj.userData.mistIdx as number) || 0;
+          const cyc = (elapsed * 0.9 + idx * 0.33) % 1;
+          obj.position.y = -0.15 - cyc * 1.15;
+          obj.scale.setScalar(0.5 + Math.sin(cyc * Math.PI) * 0.7);
         } else if (anim === "water") {
           obj.scale.y = 0.88 + Math.sin(elapsed * 6.5) * 0.14;
         } else if (anim === "sway") {
@@ -936,18 +952,30 @@ export const IslandDiorama = forwardRef<IslandDioramaHandle, Props>(function Isl
     eng.controls.update();
   }, [grid.size]);
 
-  // ─── Sync 30 European Neighborhoods, Outer Avenues & Traffic ───────────────
+  // ─── Sync 30 European Neighborhoods, Topologically Coherent Avenues, Bridges & Waterways ─
   useEffect(() => {
     const eng = engineRef.current;
     if (!eng) return;
 
     const tex = getEuropeanTextures();
+    const pal = EUROPEAN_PALETTE;
     const mood = LIGHTING_MOODS[timeOfDay];
     const desiredKeys = new Set(Object.keys(grid.cells));
 
+    // Precompute edge signatures so neighbors automatically adapt (Townscaper-style!)
+    const edgeCache = new Map<string, { sig: string; local: ReturnType<typeof worldEdgesToLocal> }>();
+    for (const key of desiredKeys) {
+      const b = grid.cells[key];
+      const world = resolveWorldEdges(grid, b.position, b.type, b.variant);
+      const local = worldEdgesToLocal(world, b.variant);
+      const sig = `${b.type}:${b.variant}:${local.N},${local.E},${local.S},${local.W}`;
+      edgeCache.set(key, { sig, local });
+    }
+
     for (const [key, entry] of eng.buildingMeshes.entries()) {
       const current: Building | undefined = grid.cells[key];
-      if (!current || current.id !== entry.id) {
+      const cached = edgeCache.get(key);
+      if (!current || current.id !== entry.id || !cached || cached.sig !== entry.sig) {
         eng.buildingsGroup.remove(entry.group);
         eng.buildingMeshes.delete(key);
       }
@@ -957,12 +985,13 @@ export const IslandDiorama = forwardRef<IslandDioramaHandle, Props>(function Isl
       const b = grid.cells[key];
       if (eng.buildingMeshes.has(key)) continue;
 
-      const mesh = createBuildingMesh(b.type, b.variant);
+      const { sig, local } = edgeCache.get(key)!;
+      const mesh = createBuildingMesh(b.type, b.variant, local);
       const [wx, wz] = tileWorldPos(b.position.row, b.position.col, grid.size);
       mesh.position.set(wx, 0, wz);
       syncWindowEmissive(mesh, mood.windowEmissiveIntensity, mood.lanternEmissiveIntensity);
       eng.buildingsGroup.add(mesh);
-      eng.buildingMeshes.set(key, { id: b.id, group: mesh });
+      eng.buildingMeshes.set(key, { id: b.id, sig, group: mesh });
 
       if (Date.now() - b.placedAt < 2500) {
         eng.dropAnims.push({ group: mesh, age: 0, duration: 0.45 });
@@ -970,19 +999,25 @@ export const IslandDiorama = forwardRef<IslandDioramaHandle, Props>(function Isl
       }
     }
 
-    // Outer connecting avenues + micro-traffic
+    // Rebuild topologically coherent boundary seams (avenues, continuous water canals, stone bridges!)
     eng.roadsGroup.clear();
     eng.trafficGroup.clear();
     eng.trafficAgents = [];
 
     const roadMat = new THREE.MeshStandardMaterial({ map: tex.avenue, roughness: 0.92 });
+    const stoneMat = new THREE.MeshStandardMaterial({ map: tex.stone, roughness: 0.88 });
+    const waterMat = new THREE.MeshStandardMaterial({
+      color: pal.water,
+      roughness: 0.14,
+      metalness: 0.16,
+    });
     const trafficMatWarm = new THREE.MeshBasicMaterial({ color: 0xffe9aa });
     const trafficMatTail = new THREE.MeshBasicMaterial({ color: 0xe87150 });
 
     const addTrafficLine = (ax: number, az: number, bx: number, bz: number, count: number) => {
       for (let i = 0; i < count; i++) {
         const dot = new THREE.Mesh(
-          new THREE.BoxGeometry(0.028, 0.014, 0.018),
+          new THREE.BoxGeometry(0.026, 0.014, 0.018),
           i % 2 === 0 ? trafficMatWarm : trafficMatTail
         );
         dot.position.set(ax, 0.025, az);
@@ -999,32 +1034,102 @@ export const IslandDiorama = forwardRef<IslandDioramaHandle, Props>(function Isl
       }
     };
 
+    // Track corner junctions where ≥2 avenues meet so we place clean square intersection pads
+    const cornerCounts = new Map<string, { x: number; z: number; count: number }>();
+    const bumpCorner = (cx: number, cz: number) => {
+      const k = `${cx.toFixed(2)},${cz.toFixed(2)}`;
+      const prev = cornerCounts.get(k);
+      if (prev) prev.count++;
+      else cornerCounts.set(k, { x: cx, z: cz, count: 1 });
+    };
+
     for (const b of Object.values(grid.cells)) {
       if (isRuinType(b.type)) continue;
       const [wx, wz] = tileWorldPos(b.position.row, b.position.col, grid.size);
 
-      if (hasRoadConnection(grid, b.position, { row: 0, col: 1 })) {
-        const ax = wx + TILE_PITCH / 2;
-        const street = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.014, TILE_PITCH), roadMat);
-        street.position.set(ax, 0.008, wz);
+      // ── Shared EAST seam (between col and col+1) ───────────────────────────
+      const linkE = getBoundaryLinkType(grid, b.position, "E");
+      const ex = wx + TILE_PITCH / 2;
+
+      if (linkE === "water-channel") {
+        // Continuous uninterrupted waterway linking two river/canal blocks (ZERO asphalt!)
+        const ch = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.022, 0.2), waterMat);
+        ch.position.set(ex, 0.026, wz);
+        eng.roadsGroup.add(ch);
+        const curbN = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.036, 0.03), stoneMat);
+        curbN.position.set(ex, 0.024, wz - 0.11);
+        const curbS = curbN.clone();
+        curbS.position.z = wz + 0.11;
+        eng.roadsGroup.add(curbN, curbS);
+      } else if (linkE === "bridge") {
+        // Elevated stone arch bridge cleanly crossing where a road meets water!
+        const deck = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.028, 0.16), stoneMat);
+        deck.position.set(ex, 0.05, wz);
+        deck.castShadow = true;
+        deck.receiveShadow = true;
+        const railN = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.026, 0.018), stoneMat);
+        railN.position.set(ex, 0.072, wz - 0.075);
+        const railS = railN.clone();
+        railS.position.z = wz + 0.075;
+        eng.roadsGroup.add(deck, railN, railS);
+      } else if (linkE === "avenue") {
+        // Trimmed clean 0.88 avenue strictly between the two blocks — never juts into empty grass!
+        const street = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.014, 0.88), roadMat);
+        street.position.set(ex, 0.008, wz);
         street.receiveShadow = true;
         eng.roadsGroup.add(street);
 
-        addMicroLamp(eng.roadsGroup, ax - 0.075, 0.014, wz - 0.26);
-        addMicroLamp(eng.roadsGroup, ax + 0.075, 0.014, wz + 0.26);
-        addTrafficLine(ax - 0.022, wz - 0.48, ax - 0.022, wz + 0.48, 2);
+        addMicroLamp(eng.roadsGroup, ex - 0.075, 0.014, wz - 0.26);
+        addMicroLamp(eng.roadsGroup, ex + 0.075, 0.014, wz + 0.26);
+        addTrafficLine(ex - 0.022, wz - 0.4, ex - 0.022, wz + 0.4, 2);
+        bumpCorner(ex, wz - TILE_PITCH / 2);
+        bumpCorner(ex, wz + TILE_PITCH / 2);
       }
 
-      if (hasRoadConnection(grid, b.position, { row: 1, col: 0 })) {
-        const az = wz + TILE_PITCH / 2;
-        const street = new THREE.Mesh(new THREE.BoxGeometry(TILE_PITCH, 0.014, 0.16), roadMat);
-        street.position.set(wx, 0.008, az);
+      // ── Shared SOUTH seam (between row and row+1) ──────────────────────────
+      const linkS = getBoundaryLinkType(grid, b.position, "S");
+      const sz = wz + TILE_PITCH / 2;
+
+      if (linkS === "water-channel") {
+        const ch = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.022, 0.2), waterMat);
+        ch.position.set(wx, 0.026, sz);
+        eng.roadsGroup.add(ch);
+        const curbW = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.036, 0.2), stoneMat);
+        curbW.position.set(wx - 0.11, 0.024, sz);
+        const curbE = curbW.clone();
+        curbE.position.x = wx + 0.11;
+        eng.roadsGroup.add(curbW, curbE);
+      } else if (linkS === "bridge") {
+        const deck = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.028, 0.24), stoneMat);
+        deck.position.set(wx, 0.05, sz);
+        deck.castShadow = true;
+        deck.receiveShadow = true;
+        const railW = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.026, 0.24), stoneMat);
+        railW.position.set(wx - 0.075, 0.072, sz);
+        const railE = railW.clone();
+        railE.position.x = wx + 0.075;
+        eng.roadsGroup.add(deck, railW, railE);
+      } else if (linkS === "avenue") {
+        const street = new THREE.Mesh(new THREE.BoxGeometry(0.88, 0.014, 0.16), roadMat);
+        street.position.set(wx, 0.008, sz);
         street.receiveShadow = true;
         eng.roadsGroup.add(street);
 
-        addMicroLamp(eng.roadsGroup, wx - 0.26, 0.014, az - 0.075);
-        addMicroLamp(eng.roadsGroup, wx + 0.26, 0.014, az + 0.075);
-        addTrafficLine(wx - 0.48, az + 0.022, wx + 0.48, az + 0.022, 2);
+        addMicroLamp(eng.roadsGroup, wx - 0.26, 0.014, sz - 0.075);
+        addMicroLamp(eng.roadsGroup, wx + 0.26, 0.014, sz + 0.075);
+        addTrafficLine(wx - 0.4, sz + 0.022, wx + 0.4, sz + 0.022, 2);
+        bumpCorner(wx - TILE_PITCH / 2, sz);
+        bumpCorner(wx + TILE_PITCH / 2, sz);
+      }
+    }
+
+    // Place crisp square intersection pads wherever ≥2 avenue segments meet at a corner!
+    for (const c of cornerCounts.values()) {
+      if (c.count >= 2) {
+        const pad = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.015, 0.18), roadMat);
+        pad.position.set(c.x, 0.0085, c.z);
+        pad.receiveShadow = true;
+        eng.roadsGroup.add(pad);
       }
     }
 
@@ -1146,7 +1251,7 @@ export const IslandDiorama = forwardRef<IslandDioramaHandle, Props>(function Isl
     }
   }, [timeOfDay]);
 
-  // ─── Re-sync ghost when player switches blueprint ──────────────────────────
+  // ─── Re-sync ghost when player switches blueprint or rotates with [R] ──────
   useEffect(() => {
     const eng = engineRef.current;
     if (!eng || !eng.hoveredKey || !pendingDraft) return;
@@ -1159,12 +1264,22 @@ export const IslandDiorama = forwardRef<IslandDioramaHandle, Props>(function Isl
 
     if (eng.ghostGroup) eng.overlayGroup.remove(eng.ghostGroup);
     const synergies = evaluateSynergiesAt(grid, pos, pendingDraft.selectedType, isRestore);
-    const ghost = createGhostMesh(pendingDraft.selectedType, synergies.length > 0);
+    const ghostVariant =
+      pendingDraft.rotationOverride ??
+      findBestOrientation(grid, pos, pendingDraft.selectedType);
+    const worldEdges = resolveWorldEdges(grid, pos, pendingDraft.selectedType, ghostVariant);
+    const localEdges = worldEdgesToLocal(worldEdges, ghostVariant);
+    const ghost = createGhostMesh(
+      pendingDraft.selectedType,
+      synergies.length > 0,
+      ghostVariant,
+      localEdges
+    );
     const [wx, wz] = tileWorldPos(pos.row, pos.col, grid.size);
     ghost.position.set(wx, 0.055, wz);
     eng.overlayGroup.add(ghost);
     eng.ghostGroup = ghost;
-  }, [pendingDraft?.selectedType, pendingDraft, grid]);
+  }, [pendingDraft?.selectedType, pendingDraft?.rotationOverride, pendingDraft, grid]);
 
   const mood = LIGHTING_MOODS[timeOfDay];
 
