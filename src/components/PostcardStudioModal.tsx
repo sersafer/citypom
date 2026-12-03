@@ -1,8 +1,9 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { CityMetrics, GridSize, TimeOfDay } from "@/lib/types";
+import { CityMetrics, GridSize, Locale, TimeOfDay } from "@/lib/types";
 import { formatDuration } from "@/lib/timerLogic";
+import { localizeDistrictTitle, UI_STRINGS } from "@/lib/i18n";
 import { LIGHTING_MOODS } from "@/scene/palette";
 import { X, Download, RefreshCw, Loader2 } from "lucide-react";
 import styles from "./PostcardStudioModal.module.css";
@@ -10,6 +11,7 @@ import styles from "./PostcardStudioModal.module.css";
 interface Props {
   snapshotDataUrl: string | null;
   cityName: string;
+  locale: Locale;
   gridSize: GridSize;
   metrics: CityMetrics;
   timeOfDay: TimeOfDay;
@@ -23,6 +25,7 @@ type FrameStyle = "plate" | "postcard" | "bleed";
 export function PostcardStudioModal({
   snapshotDataUrl,
   cityName,
+  locale,
   gridSize,
   metrics,
   timeOfDay,
@@ -32,6 +35,7 @@ export function PostcardStudioModal({
 }: Props) {
   const [frameStyle, setFrameStyle] = useState<FrameStyle>("plate");
   const [composedUrl, setComposedUrl] = useState<string | null>(null);
+  const t = UI_STRINGS[locale];
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
@@ -79,11 +83,12 @@ export function PostcardStudioModal({
         ctx.drawImage(img, sx, sy, sw, sh, fx, fy, fw, fh);
       };
 
-      const dateStr = new Date().toLocaleDateString("en-US", {
+      const dateStr = new Date().toLocaleDateString(locale === "es" ? "es-ES" : "en-US", {
         month: "short",
         day: "numeric",
         year: "numeric",
       });
+      const localizedTitle = localizeDistrictTitle(metrics.districtTitle, locale);
 
       if (frameStyle === "bleed") {
         // Pure borderless 3D diorama wallpaper
@@ -155,7 +160,7 @@ export function PostcardStudioModal({
         // Col 1: Island Title
         ctx.fillStyle = signal;
         ctx.font = '700 13px ui-monospace, SFMono-Regular, monospace';
-        ctx.fillText(`PLATE 01 // ${gridSize}×${gridSize} · 1:500 URBAN SURVEY`, fx + 22, ty + 30);
+        ctx.fillText(t.plateSurvey(gridSize), fx + 22, ty + 30);
         ctx.fillStyle = ink;
         ctx.font = '600 36px Georgia, "Times New Roman", serif';
         ctx.fillText(cityName, fx + 22, ty + 74);
@@ -163,11 +168,11 @@ export function PostcardStudioModal({
         // Col 2: District Telemetry
         ctx.fillStyle = soft;
         ctx.font = '700 13px ui-monospace, SFMono-Regular, monospace';
-        ctx.fillText("DISTRICT CLASSIFICATION", c1 + 22, ty + 30);
+        ctx.fillText(t.plateClass, c1 + 22, ty + 30);
         ctx.fillStyle = ink;
-        ctx.font = '600 20px ui-monospace, SFMono-Regular, monospace';
+        ctx.font = '600 19px ui-monospace, SFMono-Regular, monospace';
         ctx.fillText(
-          `${metrics.districtTitle.toUpperCase()}  ·  POP ${metrics.population}  ·  HRM ${metrics.harmony}`,
+          t.plateStats(localizedTitle, metrics.population, metrics.harmony),
           c1 + 22,
           ty + 68
         );
@@ -175,7 +180,7 @@ export function PostcardStudioModal({
         // Col 3: Focus Log & Date
         ctx.fillStyle = soft;
         ctx.font = '700 13px ui-monospace, SFMono-Regular, monospace';
-        ctx.fillText("FOCUS RECORD", c2 + 22, ty + 30);
+        ctx.fillText(t.plateFocus, c2 + 22, ty + 30);
         ctx.fillStyle = ink;
         ctx.font = '600 19px ui-monospace, SFMono-Regular, monospace';
         const logStr =
@@ -203,7 +208,12 @@ export function PostcardStudioModal({
         ctx.fillStyle = "#5e554b";
         ctx.font = '500 18px system-ui, sans-serif';
         ctx.fillText(
-          `${metrics.districtTitle} · ${metrics.buildingCount} Structures · Pop. ${metrics.population} · Harmony ${metrics.harmony}`,
+          t.postcardStats(
+            localizedTitle,
+            metrics.buildingCount,
+            metrics.population,
+            metrics.harmony
+          ),
           pad,
           base + 34
         );
@@ -211,11 +221,11 @@ export function PostcardStudioModal({
         ctx.textAlign = "right";
         ctx.fillStyle = "#cf4a22";
         ctx.font = '700 14px ui-monospace, SFMono-Regular, monospace';
-        ctx.fillText("CITYPOM // ARCHITECTURAL EDITION", W - pad, base - 4);
+        ctx.fillText(t.postcardEdition, W - pad, base - 4);
         ctx.fillStyle = "#6a6056";
         ctx.font = '500 16px ui-monospace, SFMono-Regular, monospace';
         ctx.fillText(
-          totalFocusMs > 0 ? `${formatDuration(totalFocusMs)} Focused · ${dateStr}` : dateStr,
+          totalFocusMs > 0 ? `${t.postcardFocused(formatDuration(totalFocusMs))} · ${dateStr}` : dateStr,
           W - pad,
           base + 28
         );
@@ -228,7 +238,7 @@ export function PostcardStudioModal({
     return () => {
       cancelled = true;
     };
-  }, [snapshotDataUrl, frameStyle, cityName, gridSize, metrics, timeOfDay, totalFocusMs]);
+  }, [snapshotDataUrl, frameStyle, cityName, locale, gridSize, metrics, timeOfDay, totalFocusMs, t]);
 
   function handleDownload() {
     if (!composedUrl) return;
@@ -245,21 +255,21 @@ export function PostcardStudioModal({
       onClick={onClose}
       role="dialog"
       aria-modal="true"
-      aria-label="Architectural Print Studio"
+      aria-label={t.printStudioCode}
     >
       <div className={styles.modal} onClick={(e) => e.stopPropagation()}>
         <div className={styles.header}>
           <div className={styles.headerLeft}>
-            <span className={styles.code}>PRINT STUDIO</span>
+            <span className={styles.code}>{t.printStudioCode}</span>
             <h2 className={styles.title}>{cityName}</h2>
           </div>
 
           <div className={styles.frameSwitch} role="group" aria-label="Frame style">
             {(
               [
-                { id: "plate", label: "GALLERY PLATE" },
-                { id: "postcard", label: "POSTCARD" },
-                { id: "bleed", label: "FULL BLEED" },
+                { id: "plate", label: t.framePlate },
+                { id: "postcard", label: t.framePostcard },
+                { id: "bleed", label: t.frameBleed },
               ] as const
             ).map((opt) => (
               <button
@@ -282,25 +292,23 @@ export function PostcardStudioModal({
             // eslint-disable-next-line @next/next/no-img-element
             <img
               src={composedUrl}
-              alt={`Architectural print of ${cityName}`}
+              alt={`${t.printStudioCode}: ${cityName}`}
               className={styles.previewImg}
             />
           ) : (
             <div className={styles.loading}>
               <Loader2 size={20} className={styles.spin} />
-              <span>COMPOSING 1600×1120 PLATE…</span>
+              <span>{t.composingPlate}</span>
             </div>
           )}
         </div>
 
         <div className={styles.footer}>
-          <span className={styles.hint}>
-            100% native 3D diorama capture · Orbit or switch ISO/3D lens, then recapture anytime.
-          </span>
+          <span className={styles.hint}>{t.printHint}</span>
           <div className={styles.actions}>
             <button className={styles.btnSecondary} onClick={onRecapture}>
               <RefreshCw size={13} />
-              <span>RECAPTURE</span>
+              <span>{t.recapture}</span>
             </button>
             <button
               className={styles.btnPrimary}
@@ -308,7 +316,7 @@ export function PostcardStudioModal({
               onClick={handleDownload}
             >
               <Download size={13} />
-              <span>DOWNLOAD PNG</span>
+              <span>{t.downloadPng}</span>
             </button>
           </div>
         </div>

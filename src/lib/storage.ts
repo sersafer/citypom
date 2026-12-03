@@ -24,6 +24,7 @@ export const DEFAULT_STATE: AppState = {
   constructionSite: null,
   preferences: {
     cityName: "Solis Isle",
+    locale: "en",
     timeOfDay: "golden",
     cameraLens: "iso",
     soundEffects: true,
@@ -119,6 +120,10 @@ function migrateLegacyV1(raw: string): AppState | null {
 
 export function loadState(): AppState {
   if (typeof window === "undefined") return DEFAULT_STATE;
+  const detectedLocale =
+    typeof navigator !== "undefined" && navigator.language?.toLowerCase().startsWith("es")
+      ? "es"
+      : "en";
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
@@ -137,7 +142,11 @@ export function loadState(): AppState {
         version: STATE_VERSION,
         timer: { ...DEFAULT_STATE.timer, ...parsed.timer },
         grid: { ...DEFAULT_STATE.grid, ...parsed.grid, cells: syncedCells },
-        preferences: { ...DEFAULT_STATE.preferences, ...parsed.preferences },
+        preferences: {
+          ...DEFAULT_STATE.preferences,
+          locale: detectedLocale,
+          ...parsed.preferences,
+        },
       };
     }
 
@@ -146,12 +155,16 @@ export function loadState(): AppState {
     if (legacyRaw) {
       const migrated = migrateLegacyV1(legacyRaw);
       if (migrated) {
+        migrated.preferences.locale = detectedLocale;
         saveState(migrated);
         return migrated;
       }
     }
 
-    return DEFAULT_STATE;
+    return {
+      ...DEFAULT_STATE,
+      preferences: { ...DEFAULT_STATE.preferences, locale: detectedLocale },
+    };
   } catch {
     return DEFAULT_STATE;
   }

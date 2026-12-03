@@ -4,18 +4,26 @@ import {
   BuildingTypeId,
   GridSize,
   GridState,
+  Locale,
   PendingDraft,
   Position,
 } from "@/lib/types";
-import { getBuildingDef, isRuinType } from "@/lib/buildings";
+import { isRuinType } from "@/lib/buildings";
 import { cellKey, evaluateSynergiesAt } from "@/lib/gameLogic";
-import { getTierShortLabel } from "@/lib/timerLogic";
+import {
+  getLocalizedBuilding,
+  getRarityLabel,
+  getTierLabelLocalized,
+  localizeSynergyName,
+  UI_STRINGS,
+} from "@/lib/i18n";
 import { Maximize2, RotateCw, X } from "lucide-react";
 import styles from "./BlueprintDock.module.css";
 
 interface Props {
   draft: PendingDraft;
   grid: GridState;
+  locale: Locale;
   hoveredPlot: Position | null;
   hasAvailablePlot: boolean;
   canExpandTo: GridSize | null;
@@ -28,6 +36,7 @@ interface Props {
 export function BlueprintDock({
   draft,
   grid,
+  locale,
   hoveredPlot,
   hasAvailablePlot,
   canExpandTo,
@@ -37,6 +46,7 @@ export function BlueprintDock({
   onDismiss,
 }: Props) {
   const isPenalty = draft.tier === null;
+  const t = UI_STRINGS[locale];
 
   let hoverSynergies: ReturnType<typeof evaluateSynergiesAt> = [];
   let hoverIsRestore = false;
@@ -60,11 +70,14 @@ export function BlueprintDock({
       {/* Live Synergy Readout Strip */}
       {hoverSynergies.length > 0 && (
         <div className={styles.synergyStrip}>
-          <span className={styles.synCode}>SYNERGY</span>
+          <span className={styles.synCode}>{t.synergyBadge}</span>
           <span>
-            {hoverIsRestore ? "RESTORE RUIN · " : ""}
+            {hoverIsRestore ? t.restoreRuinPrefix : ""}
             {hoverSynergies
-              .map((s) => `${s.name.toUpperCase()} (+${s.harmony} HRM)`)
+              .map(
+                (s) =>
+                  `${localizeSynergyName(s.id, s.name, locale).toUpperCase()} (+${s.harmony} ${t.hrmUnit})`
+              )
               .join("  //  ")}
           </span>
         </div>
@@ -75,15 +88,15 @@ export function BlueprintDock({
           <div className={styles.headerMeta}>
             <span className={styles.badge}>
               {isPenalty
-                ? "SITE HALTED"
-                : `${getTierShortLabel(draft.tier!).toUpperCase()} DRAFT`}
+                ? t.siteHaltedBadge
+                : t.tierDraftBadge(getTierLabelLocalized(draft.tier!, locale))}
             </span>
             <span className={styles.instruction}>
               {hasAvailablePlot
                 ? isPenalty
-                  ? "Select an empty plot to place the halted site."
-                  : "Select a blueprint, then click any empty plot or ruin on the island."
-                : "Island full — expand below to place this structure."}
+                  ? t.draftInstrPenalty
+                  : t.draftInstrNormal
+                : t.draftInstrFull}
             </span>
           </div>
 
@@ -92,17 +105,17 @@ export function BlueprintDock({
               <button
                 className={styles.rotateBtn}
                 onClick={onRotateBlueprint}
-                title="Rotate blueprint 90° (Shortcut: R)"
+                title={t.rotateTip}
               >
                 <RotateCw size={12} />
-                <span>ROTATE [R]</span>
+                <span>{t.rotateBtn}</span>
               </button>
             )}
             <button
               className={styles.closeBtn}
               onClick={onDismiss}
-              title="Dismiss blueprint"
-              aria-label="Dismiss blueprint"
+              title={t.dismissTip}
+              aria-label={t.dismissTip}
             >
               <X size={13} />
             </button>
@@ -115,14 +128,15 @@ export function BlueprintDock({
             onClick={() => onExpandIsland(canExpandTo)}
           >
             <Maximize2 size={13} />
-            <span>EXPAND ISLAND TO {canExpandTo}×{canExpandTo} (PRESERVES ALL BUILDINGS)</span>
+            <span>{t.expandDockBtn(canExpandTo)}</span>
           </button>
         )}
 
         <div className={styles.options}>
           {draft.options.map((opt, idx) => {
-            const def = getBuildingDef(opt.type);
+            const def = getLocalizedBuilding(opt.type, locale);
             const selected = draft.selectedType === opt.type;
+            const rarityStamp = getRarityLabel(def.rarity, locale, true);
             const rarityClass =
               def.rarity === "super_rare"
                 ? styles.cardSuperRare
@@ -134,7 +148,7 @@ export function BlueprintDock({
                 key={opt.type}
                 className={`${styles.card} ${rarityClass} ${selected ? styles.cardSelected : ""}`}
                 onClick={() => onSelectBlueprint(opt.type)}
-                aria-label={`${def.name}: ${def.tagline}`}
+                aria-label={`${def.displayName}: ${def.displayTagline}`}
                 aria-pressed={selected}
               >
                 <div className={styles.cardTop}>
@@ -143,8 +157,8 @@ export function BlueprintDock({
                     className={styles.swatch}
                     style={{ backgroundColor: def.swatch }}
                   />
-                  <span className={styles.cardName}>{def.name}</span>
-                  {def.rarity !== "common" && (
+                  <span className={styles.cardName}>{def.displayName}</span>
+                  {rarityStamp && (
                     <span
                       className={
                         def.rarity === "super_rare"
@@ -152,16 +166,22 @@ export function BlueprintDock({
                           : styles.stampRare
                       }
                     >
-                      {def.rarity === "super_rare" ? "★ SUPER" : "RARE"}
+                      {rarityStamp}
                     </span>
                   )}
                 </div>
-                <p className={styles.tagline}>{def.tagline}</p>
+                <p className={styles.tagline}>{def.displayTagline}</p>
                 {!isPenalty && (
                   <div className={styles.stats}>
-                    <span>POP +{def.population}</span>
-                    <span>HRM +{def.harmony}</span>
-                    <span className={styles.cat}>{def.roadLabel.toUpperCase()}</span>
+                    <span title={t.statPopTip}>
+                      {t.cardPop} +{def.population}
+                    </span>
+                    <span title={t.statHarmonyTip}>
+                      {t.cardHrm} +{def.harmony}
+                    </span>
+                    <span className={styles.cat}>
+                      {def.displayRoadLabel.toUpperCase()}
+                    </span>
                   </div>
                 )}
               </button>

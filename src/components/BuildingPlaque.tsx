@@ -1,16 +1,24 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Building, GridState } from "@/lib/types";
-import { getBuildingDef, isRuinType } from "@/lib/buildings";
+import { Building, GridState, Locale } from "@/lib/types";
+import { isRuinType } from "@/lib/buildings";
 import { evaluateSynergiesAt } from "@/lib/gameLogic";
-import { formatDuration, getTierShortLabel } from "@/lib/timerLogic";
+import { formatDuration } from "@/lib/timerLogic";
+import {
+  getLocalizedBuilding,
+  getRarityLabel,
+  getTierLabelLocalized,
+  localizeSynergyName,
+  UI_STRINGS,
+} from "@/lib/i18n";
 import { X, Trash2, Hammer } from "lucide-react";
 import styles from "./BuildingPlaque.module.css";
 
 interface Props {
   building: Building;
   grid: GridState;
+  locale: Locale;
   onClose: () => void;
   onUpdateIntent: (intent: string) => void;
   onDemolish: () => void;
@@ -20,6 +28,7 @@ interface Props {
 export function BuildingPlaque({
   building,
   grid,
+  locale,
   onClose,
   onUpdateIntent,
   onDemolish,
@@ -38,8 +47,10 @@ export function BuildingPlaque({
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
 
-  const def = getBuildingDef(building.type);
+  const t = UI_STRINGS[locale];
+  const def = getLocalizedBuilding(building.type, locale);
   const ruin = isRuinType(building.type);
+  const rarityStamp = getRarityLabel(def.rarity, locale, false);
   const synergies = evaluateSynergiesAt(
     grid,
     building.position,
@@ -47,11 +58,14 @@ export function BuildingPlaque({
     building.restoredFromRuin
   );
 
-  const dateLabel = new Date(building.placedAt).toLocaleDateString("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  });
+  const dateLabel = new Date(building.placedAt).toLocaleDateString(
+    locale === "es" ? "es-ES" : "en-US",
+    {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+    }
+  );
 
   return (
     <aside className={styles.plaque} aria-label="Building survey plaque">
@@ -59,8 +73,10 @@ export function BuildingPlaque({
         <div className={styles.coordBar}>
           <span className={styles.swatch} style={{ backgroundColor: def.swatch }} />
           <span>
-            PLOT {building.position.row + 1},{building.position.col + 1} //{" "}
-            {building.tier ? getTierShortLabel(building.tier).toUpperCase() : "RUIN"}
+            {t.plotPrefix} {building.position.row + 1},{building.position.col + 1} //{" "}
+            {building.tier
+              ? getTierLabelLocalized(building.tier, locale).toUpperCase()
+              : t.ruinTag}
           </span>
         </div>
         <button className={styles.closeBtn} onClick={onClose} aria-label="Close">
@@ -70,8 +86,8 @@ export function BuildingPlaque({
 
       <div className={styles.body}>
         <div className={styles.titleRow}>
-          <h3 className={styles.name}>{building.buildingName}</h3>
-          {def.rarity !== "common" && (
+          <h3 className={styles.name}>{def.displayName}</h3>
+          {rarityStamp && (
             <span
               className={
                 def.rarity === "super_rare"
@@ -79,32 +95,32 @@ export function BuildingPlaque({
                   : styles.stampRare
               }
             >
-              {def.rarity === "super_rare" ? "★ SUPER RARE" : "RARE"}
+              {rarityStamp}
             </span>
           )}
         </div>
-        <p className={styles.tagline}>{def.tagline}</p>
+        <p className={styles.tagline}>{def.displayTagline}</p>
 
         <div className={styles.metaGrid}>
           <div>
-            <span className={styles.metaKey}>DATE</span>
+            <span className={styles.metaKey}>{t.dateKey}</span>
             <span className={styles.metaVal}>{dateLabel}</span>
           </div>
           <div>
-            <span className={styles.metaKey}>FOCUS</span>
+            <span className={styles.metaKey}>{t.focusKey}</span>
             <span className={styles.metaVal}>{formatDuration(building.sessionDurationMs)}</span>
           </div>
         </div>
 
         <div className={styles.memoryBox}>
           <label className={styles.metaKey} htmlFor="building-memory-input">
-            SESSION PLAQUE
+            {t.plaqueKey}
           </label>
           <input
             id="building-memory-input"
             className={styles.memoryInput}
             value={note}
-            placeholder="Engrave what you worked on…"
+            placeholder={t.plaquePlaceholder}
             onChange={(e) => setNote(e.target.value)}
             onBlur={() => onUpdateIntent(note.trim())}
             onKeyDown={(e) => {
@@ -121,8 +137,10 @@ export function BuildingPlaque({
           <div className={styles.synergies}>
             {synergies.map((s) => (
               <div key={s.id} className={styles.synRow}>
-                <span>{s.name.toUpperCase()}</span>
-                <span>+{s.harmony} HRM</span>
+                <span>{localizeSynergyName(s.id, s.name, locale).toUpperCase()}</span>
+                <span>
+                  +{s.harmony} {t.hrmUnit}
+                </span>
               </div>
             ))}
           </div>
@@ -133,12 +151,12 @@ export function BuildingPlaque({
         {ruin && (
           <button className={styles.restoreBtn} onClick={onTargetForRestore}>
             <Hammer size={12} />
-            <span>RESTORE NEXT SESSION</span>
+            <span>{t.restoreNext}</span>
           </button>
         )}
         <button className={styles.demolishBtn} onClick={onDemolish}>
           <Trash2 size={12} />
-          <span>{ruin ? "CLEAR RUBBLE" : "DEMOLISH"}</span>
+          <span>{ruin ? t.clearRubble : t.demolish}</span>
         </button>
       </div>
     </aside>

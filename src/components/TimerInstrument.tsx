@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ActiveTimer, SessionTier } from "@/lib/types";
+import { ActiveTimer, Locale, SessionTier } from "@/lib/types";
 import {
   DEMO_PRESETS,
   REAL_PRESETS,
@@ -12,13 +12,14 @@ import {
   getDefaultRestMs,
   getRemainingMs,
   getTierForDuration,
-  getTierShortLabel,
 } from "@/lib/timerLogic";
+import { getTierLabelLocalized, UI_STRINGS } from "@/lib/i18n";
 import { Play, Pause, Square, Coffee, RotateCcw, Minus, Plus } from "lucide-react";
 import styles from "./TimerInstrument.module.css";
 
 interface Props {
   timer: ActiveTimer;
+  locale: Locale;
   demoMode: boolean;
   lastCompletedTier: SessionTier | null;
   hasPendingDraft: boolean;
@@ -36,6 +37,7 @@ const TICKS = Array.from({ length: 21 }, (_, i) => i);
 
 export function TimerInstrument({
   timer,
+  locale,
   demoMode,
   lastCompletedTier,
   hasPendingDraft,
@@ -52,6 +54,7 @@ export function TimerInstrument({
 
   if (hasPendingDraft) return null;
 
+  const t = UI_STRINGS[locale];
   const presets = demoMode ? DEMO_PRESETS : REAL_PRESETS;
   const elapsed = getClampedElapsedMs(timer);
   const remaining = getRemainingMs(timer);
@@ -66,7 +69,7 @@ export function TimerInstrument({
   const isRest = timer.mode === "rest";
 
   const tier = getTierForDuration(timer.targetMs, demoMode);
-  const tierCode = tier ? getTierShortLabel(tier).toUpperCase() : "FOCUS";
+  const tierCode = tier ? getTierLabelLocalized(tier, locale).toUpperCase() : t.statFocus;
   const restMs = lastCompletedTier
     ? getDefaultRestMs(lastCompletedTier, demoMode)
     : demoMode
@@ -81,19 +84,19 @@ export function TimerInstrument({
       <div className={styles.miniStrip}>
         <span className={`${styles.led} ${isRest ? styles.ledSage : ""}`} />
         <span className={styles.miniDigits}>{formatTime(remaining)}</span>
-        <span className={styles.miniTag}>{isRest ? "REST" : tierCode}</span>
+        <span className={styles.miniTag}>{isRest ? t.restMini : tierCode}</span>
         {timer.intent && <span className={styles.miniIntent}>{timer.intent}</span>}
         <button
           className={styles.miniKey}
           onClick={isRunning ? onPause : onResume}
-          title={isRunning ? "Pause" : "Resume"}
+          title={isRunning ? t.pause : t.resume}
         >
           {isRunning ? <Pause size={12} /> : <Play size={12} />}
         </button>
         <button
           className={styles.miniKey}
           onClick={() => setMinimized(false)}
-          title="Expand console"
+          title={t.expandConsoleTip}
         >
           <Plus size={12} />
         </button>
@@ -102,7 +105,7 @@ export function TimerInstrument({
   }
 
   return (
-    <section className={styles.console} aria-label="Focus timer console">
+    <section className={styles.console} aria-label={t.timerAria}>
       {/* Top Status & Digital Readout */}
       <div className={styles.readoutRow}>
         <div className={styles.digitsBlock}>
@@ -125,19 +128,19 @@ export function TimerInstrument({
         <div className={styles.metaBlock}>
           <span className={styles.modeTag}>
             {isRest
-              ? "REST // RECHARGE"
+              ? t.restTag
               : isCanceled
-              ? "HALTED // RUIN PLACED"
+              ? t.haltedTag
               : isCompleted
-              ? "COMPLETE // READY"
-              : `${tierCode}${demoMode ? " · PREVIEW" : " · FOCUS"}`}
+              ? t.completeTag
+              : `${tierCode}${demoMode ? t.previewSuffix : t.focusSuffix}`}
           </span>
           {(isRunning || isPaused) && (
             <button
               className={styles.collapseBtn}
               onClick={() => setMinimized(true)}
-              title="Minimize console"
-              aria-label="Minimize console"
+              title={t.minimizeTip}
+              aria-label={t.minimizeTip}
             >
               <Minus size={12} />
             </button>
@@ -154,10 +157,10 @@ export function TimerInstrument({
           />
         </div>
         <div className={styles.ticks}>
-          {TICKS.map((t) => (
+          {TICKS.map((tick) => (
             <span
-              key={t}
-              className={`${styles.tick} ${t % 5 === 0 ? styles.tickMajor : ""}`}
+              key={tick}
+              className={`${styles.tick} ${tick % 5 === 0 ? styles.tickMajor : ""}`}
             />
           ))}
         </div>
@@ -167,15 +170,15 @@ export function TimerInstrument({
       {isIdle && isFocus && (
         <>
           <div className={styles.intentRow}>
-            <span className={styles.intentPrefix}>NOTE</span>
+            <span className={styles.intentPrefix}>{t.notePrefix}</span>
             <input
               type="text"
               className={styles.intentInput}
-              placeholder="What are you building this session?"
+              placeholder={t.intentPlaceholder}
               value={timer.intent}
               onChange={(e) => onSetIntent(e.target.value)}
               maxLength={60}
-              aria-label="Session focus intent"
+              aria-label={t.intentPlaceholder}
             />
           </div>
 
@@ -189,7 +192,9 @@ export function TimerInstrument({
                   onClick={() => onSetTarget(p.ms)}
                 >
                   <span className={styles.presetVal}>{p.label.toUpperCase()}</span>
-                  <span className={styles.presetSub}>{p.title}</span>
+                  <span className={styles.presetSub}>
+                    {getTierLabelLocalized(p.id, locale)}
+                  </span>
                 </button>
               );
             })}
@@ -200,7 +205,7 @@ export function TimerInstrument({
       {/* Active session note */}
       {(isRunning || isPaused) && isFocus && timer.intent && (
         <div className={styles.activeNote}>
-          <span className={styles.intentPrefix}>BUILD</span>
+          <span className={styles.intentPrefix}>{t.buildPrefix}</span>
           <span>{timer.intent}</span>
         </div>
       )}
@@ -210,7 +215,7 @@ export function TimerInstrument({
         {isIdle && isFocus && (
           <button className={styles.keyPrimary} onClick={onStart}>
             <Play size={13} fill="currentColor" />
-            <span>BEGIN FOCUS</span>
+            <span>{t.beginFocus}</span>
           </button>
         )}
 
@@ -218,19 +223,15 @@ export function TimerInstrument({
           <>
             <button className={styles.keySecondary} onClick={onPause}>
               <Pause size={13} />
-              <span>PAUSE</span>
+              <span>{t.pause}</span>
             </button>
             <button
               className={styles.keyDanger}
               onClick={onCancel}
-              title={
-                inGraceWindow
-                  ? "Within grace window — cancels cleanly without leaving a ruin"
-                  : "Halts construction and leaves a restorable ruin"
-              }
+              title={inGraceWindow ? t.graceTip : t.abandonTip}
             >
               <Square size={12} />
-              <span>{inGraceWindow ? "CANCEL" : "ABANDON"}</span>
+              <span>{inGraceWindow ? t.cancel : t.abandon}</span>
             </button>
           </>
         )}
@@ -239,18 +240,18 @@ export function TimerInstrument({
           <>
             <button className={styles.keyPrimary} onClick={onResume}>
               <Play size={13} fill="currentColor" />
-              <span>RESUME</span>
+              <span>{t.resume}</span>
             </button>
             <button className={styles.keyDanger} onClick={onCancel}>
               <Square size={12} />
-              <span>{inGraceWindow ? "CANCEL" : "ABANDON"}</span>
+              <span>{inGraceWindow ? t.cancel : t.abandon}</span>
             </button>
           </>
         )}
 
         {isRunning && isRest && (
           <button className={styles.keySecondary} onClick={onCancel}>
-            <span>SKIP REST</span>
+            <span>{t.skipRest}</span>
           </button>
         )}
 
@@ -258,11 +259,11 @@ export function TimerInstrument({
           <>
             <button className={styles.keySage} onClick={onStartRest}>
               <Coffee size={13} />
-              <span>REST · {formatDuration(restMs).toUpperCase()}</span>
+              <span>{t.restBtn(formatDuration(restMs).toUpperCase())}</span>
             </button>
             <button className={styles.keySecondary} onClick={onReset}>
               <RotateCcw size={13} />
-              <span>NEXT FOCUS</span>
+              <span>{t.nextFocus}</span>
             </button>
           </>
         )}
@@ -270,7 +271,7 @@ export function TimerInstrument({
         {isCanceled && (
           <button className={styles.keyPrimary} onClick={onReset}>
             <RotateCcw size={13} />
-            <span>START FRESH & RESTORE</span>
+            <span>{t.startFresh}</span>
           </button>
         )}
       </div>

@@ -7,9 +7,11 @@ import {
   CameraLens,
   CityMetrics,
   GridSize,
+  Locale,
   TimeOfDay,
 } from "@/lib/types";
 import { formatDuration } from "@/lib/timerLogic";
+import { localizeDistrictTitle, UI_STRINGS } from "@/lib/i18n";
 import {
   Sun,
   Sunset,
@@ -33,6 +35,7 @@ interface Props {
   streak: number;
   hasBuildings: boolean;
   onRenameCity: (name: string) => void;
+  onSetLocale: (locale: Locale) => void;
   onSetTimeOfDay: (tod: TimeOfDay) => void;
   onSetCameraLens: (lens: CameraLens) => void;
   onSetSoundEffects: (val: boolean) => void;
@@ -55,6 +58,7 @@ export function TopBar({
   streak,
   hasBuildings,
   onRenameCity,
+  onSetLocale,
   onSetTimeOfDay,
   onSetCameraLens,
   onSetSoundEffects,
@@ -72,6 +76,8 @@ export function TopBar({
   const [draftName, setDraftName] = useState(preferences.cityName);
   const [openMenu, setOpenMenu] = useState<"audio" | "settings" | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
+  const locale = preferences.locale;
+  const t = UI_STRINGS[locale];
 
   useEffect(() => {
     setDraftName(preferences.cityName);
@@ -117,13 +123,13 @@ export function TopBar({
                 }}
                 maxLength={28}
                 autoFocus
-                aria-label="Island name"
+                aria-label={t.islandNameAria}
               />
             ) : (
               <button
                 className={styles.cityNameBtn}
                 onClick={() => setEditingName(true)}
-                title="Click to rename island"
+                title={t.renameTitle}
               >
                 {preferences.cityName}
               </button>
@@ -134,21 +140,23 @@ export function TopBar({
           </div>
 
           <div className={styles.telemetryRow}>
-            <span className={styles.rankCell}>{metrics.districtTitle}</span>
-            <span className={styles.metricCell} title="Population">
-              POP <strong>{String(metrics.population).padStart(2, "0")}</strong>
+            <span className={styles.rankCell}>
+              {localizeDistrictTitle(metrics.districtTitle, locale)}
             </span>
-            <span className={styles.metricCell} title="District harmony">
-              HRM <strong>{String(metrics.harmony).padStart(2, "0")}</strong>
+            <span className={styles.metricCell} title={t.statPopTip}>
+              {t.statPop} <strong>{String(metrics.population).padStart(2, "0")}</strong>
+            </span>
+            <span className={styles.metricCell} title={t.statHarmonyTip}>
+              {t.statHarmony} <strong>{String(metrics.harmony).padStart(2, "0")}</strong>
             </span>
             {totalFocusMs > 0 && (
-              <span className={styles.metricCell} title="Total focus logged">
-                LOG <strong>{formatDuration(totalFocusMs)}</strong>
+              <span className={styles.metricCell} title={t.statFocusTip}>
+                {t.statFocus} <strong>{formatDuration(totalFocusMs)}</strong>
               </span>
             )}
             {streak > 0 && (
-              <span className={styles.metricCell} title="Focus streak">
-                STR <strong>{streak}×</strong>
+              <span className={styles.metricCell} title={t.statStreakTip}>
+                {t.statStreak} <strong>{streak}×</strong>
               </span>
             )}
           </div>
@@ -161,10 +169,10 @@ export function TopBar({
               onPlayClick();
               onExpandIsland(metrics.canExpandTo!);
             }}
-            title={metrics.expandReason ?? "Expand island"}
+            title={metrics.expandReason ?? t.expandTipDefault}
           >
             <Maximize2 size={12} />
-            <span>EXPAND {metrics.canExpandTo}×{metrics.canExpandTo}</span>
+            <span>{t.expandBtn(metrics.canExpandTo)}</span>
           </button>
         )}
       </div>
@@ -175,9 +183,9 @@ export function TopBar({
           {/* Lighting Switches */}
           {(
             [
-              { id: "morning", label: "Morning Light", icon: <Sun size={13} /> },
-              { id: "golden", label: "Golden Hour", icon: <Sunset size={13} /> },
-              { id: "night", label: "Starlight Night", icon: <Moon size={13} /> },
+              { id: "morning", label: t.morning, icon: <Sun size={13} /> },
+              { id: "golden", label: t.golden, icon: <Sunset size={13} /> },
+              { id: "night", label: t.night, icon: <Moon size={13} /> },
             ] as const
           ).map((item) => (
             <button
@@ -203,9 +211,22 @@ export function TopBar({
               onPlayClick();
               onSetCameraLens(preferences.cameraLens === "iso" ? "perspective" : "iso");
             }}
-            title="Switch between Orthographic Isometric (ISO) and Perspective (3D) lens"
+            title={t.lensTip}
           >
             {preferences.cameraLens === "iso" ? "ISO" : "3D"}
+          </button>
+
+          {/* Direct 1-click Language Switch (ES / EN) */}
+          <button
+            className={styles.keyText}
+            onClick={() => {
+              onPlayClick();
+              onSetLocale(locale === "es" ? "en" : "es");
+            }}
+            title={t.langTip}
+            aria-label={t.langTip}
+          >
+            {locale.toUpperCase()}
           </button>
 
           <button
@@ -214,8 +235,8 @@ export function TopBar({
               onPlayClick();
               onResetCamera();
             }}
-            title="Reset camera angle"
-            aria-label="Reset camera angle"
+            title={t.resetCamTip}
+            aria-label={t.resetCamTip}
           >
             <RotateCcw size={13} />
           </button>
@@ -229,8 +250,8 @@ export function TopBar({
               onPlayClick();
               setOpenMenu(openMenu === "audio" ? null : "audio");
             }}
-            title="Soundscape & Audio"
-            aria-label="Soundscape & Audio"
+            title={t.audioTip}
+            aria-label={t.audioTip}
           >
             {preferences.soundEffects || preferences.ambient !== "off" ? (
               <Volume2 size={13} />
@@ -246,8 +267,8 @@ export function TopBar({
               onPlayClick();
               onEnterPhotoMode();
             }}
-            title="Hide HUD — inspect island cleanly"
-            aria-label="Hide HUD"
+            title={t.hideHudTip}
+            aria-label={t.hideHudTip}
           >
             <EyeOff size={13} />
           </button>
@@ -259,10 +280,10 @@ export function TopBar({
               onPlayClick();
               onOpenPostcard();
             }}
-            title="Capture architectural print"
+            title={t.printTip}
           >
             <Camera size={13} />
-            <span className={styles.printLabel}>PRINT</span>
+            <span className={styles.printLabel}>{t.printLabel}</span>
           </button>
 
           {/* Settings / Reference */}
@@ -272,8 +293,8 @@ export function TopBar({
               onPlayClick();
               setOpenMenu(openMenu === "settings" ? null : "settings");
             }}
-            title="System & Tier Reference"
-            aria-label="Island settings & guide"
+            title={t.settingsTip}
+            aria-label={t.settingsTip}
           >
             <SlidersHorizontal size={13} />
           </button>
@@ -282,14 +303,14 @@ export function TopBar({
         {/* Audio Sheet */}
         {openMenu === "audio" && (
           <div className={styles.sheet}>
-            <div className={styles.sheetHeader}>AUDIO // SOUNDSCAPE</div>
+            <div className={styles.sheetHeader}>{t.audioHeader}</div>
             <div className={styles.ambientGrid}>
               {(
                 [
-                  { id: "off", label: "OFF" },
-                  { id: "rain", label: "RAIN" },
-                  { id: "breeze", label: "BREEZE" },
-                  { id: "cafe", label: "HEARTH" },
+                  { id: "off", label: t.ambientOff },
+                  { id: "rain", label: t.ambientRain },
+                  { id: "breeze", label: t.ambientBreeze },
+                  { id: "cafe", label: t.ambientCafe },
                 ] as const
               ).map((a) => (
                 <button
@@ -307,7 +328,7 @@ export function TopBar({
 
             {preferences.ambient !== "off" && (
               <label className={styles.sliderRow}>
-                <span>GAIN</span>
+                <span>{t.gain}</span>
                 <input
                   type="range"
                   min={0.05}
@@ -320,7 +341,7 @@ export function TopBar({
             )}
 
             <label className={styles.checkRow}>
-              <span>MECHANICAL SFX</span>
+              <span>{t.mechanicalSfx}</span>
               <input
                 type="checkbox"
                 checked={preferences.soundEffects}
@@ -333,38 +354,54 @@ export function TopBar({
         {/* Settings & Tier Reference Sheet */}
         {openMenu === "settings" && (
           <div className={styles.sheet}>
-            <div className={styles.sheetHeader}>SYS // 40 EUROPEAN NEIGHBORHOODS</div>
+            <div className={styles.sheetHeader}>{t.settingsHeader}</div>
             <div className={styles.tierTable}>
               <div className={styles.tierLine}>
                 <span>{preferences.demoMode ? "05S" : "15M"} MICRO (10)</span>
-                <span>Parks · Bakery · Hills · Rivers</span>
+                <span>{t.tierMicroDesc}</span>
               </div>
               <div className={styles.tierLine}>
-                <span>{preferences.demoMode ? "10S" : "25M"} STD (10)</span>
-                <span>Old Town · Watermill · Ridge</span>
+                <span>{preferences.demoMode ? "10S" : "25M"} {locale === "es" ? "EST (10)" : "STD (10)"}</span>
+                <span>{t.tierStdDesc}</span>
               </div>
               <div className={styles.tierLine}>
-                <span>{preferences.demoMode ? "15S" : "50M"} DEEP (10)</span>
-                <span>Canals · Trams · Abbey · Aqueduct</span>
+                <span>{preferences.demoMode ? "15S" : "50M"} {locale === "es" ? "PROF (10)" : "DEEP (10)"}</span>
+                <span>{t.tierDeepDesc}</span>
               </div>
               <div className={styles.tierLine}>
-                <span>{preferences.demoMode ? "20S" : "90M"} HYPER (10)</span>
-                <span>Skyline · Lagoon · Funicular · Peak</span>
+                <span>{preferences.demoMode ? "20S" : "90M"} {locale === "es" ? "HIPER (10)" : "HYPER (10)"}</span>
+                <span>{t.tierHyperDesc}</span>
               </div>
             </div>
 
             <div className={styles.sheetDivider} />
 
-            <p className={styles.sheetNote}>
-              Each tier drafts from 7 Common, 2 Rare &amp; 1 Super Rare block. Link rivers, boulevards, old-town lanes &amp; alpine peaks for urban synergies.
-            </p>
+            <p className={styles.sheetNote}>{t.settingsNote}</p>
 
             <div className={styles.sheetDivider} />
 
+            <div className={styles.checkRow}>
+              <span className={styles.checkLabel}>{t.languageRow}</span>
+              <div className={styles.ambientGrid}>
+                {(["es", "en"] as const).map((code) => (
+                  <button
+                    key={code}
+                    className={`${styles.sheetKey} ${locale === code ? styles.sheetKeyActive : ""}`}
+                    onClick={() => {
+                      onPlayClick();
+                      onSetLocale(code);
+                    }}
+                  >
+                    {code === "es" ? "ESPAÑOL" : "ENGLISH"}
+                  </button>
+                ))}
+              </div>
+            </div>
+
             <label className={styles.checkRow}>
               <div>
-                <div className={styles.checkLabel}>QUICK PREVIEW MODE</div>
-                <div className={styles.checkSub}>5–20s timers for testing</div>
+                <div className={styles.checkLabel}>{t.quickPreviewLabel}</div>
+                <div className={styles.checkSub}>{t.quickPreviewSub}</div>
               </div>
               <input
                 type="checkbox"
@@ -385,7 +422,7 @@ export function TopBar({
                 }}
               >
                 <Trash2 size={12} />
-                <span>CLEAR & NEW ISLAND</span>
+                <span>{t.clearIslandBtn}</span>
               </button>
             )}
           </div>

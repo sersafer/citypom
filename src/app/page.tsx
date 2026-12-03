@@ -6,6 +6,7 @@ import { useAppState } from "@/hooks/useAppState";
 import { soundEngine } from "@/lib/sound";
 import { cellKey } from "@/lib/gameLogic";
 import { getClampedElapsedMs } from "@/lib/timerLogic";
+import { getLocalizedBuilding, UI_STRINGS } from "@/lib/i18n";
 import { GridSize, Position } from "@/lib/types";
 import type { IslandDioramaHandle } from "@/scene/IslandDiorama";
 import { TopBar } from "@/components/TopBar";
@@ -40,22 +41,27 @@ export default function HomePage() {
     toastTimerRef.current = setTimeout(() => setToast(null), 3400);
   }, []);
 
+  const localeRef = useRef<"en" | "es">("en");
+
   const app = useAppState({
     onFocusComplete: () => {
       soundEngine.playComplete();
-      pushToast("FOCUS COMPLETE // PICK A BLUEPRINT AND PLACE IT ON YOUR ISLAND");
+      pushToast(UI_STRINGS[localeRef.current].toastFocusComplete);
     },
     onRestComplete: () => {
       soundEngine.playComplete();
-      pushToast("REST COMPLETE // READY FOR NEXT FOCUS BLOCK");
+      pushToast(UI_STRINGS[localeRef.current].toastRestComplete);
     },
     onRuinCreated: () => {
       soundEngine.playRuin();
-      pushToast("SESSION HALTED // FINISH A FOCUS BLOCK ON THIS RUIN TO RESTORE IT");
+      pushToast(UI_STRINGS[localeRef.current].toastHalted);
     },
   });
 
   const { state, metrics } = app;
+  const locale = state.preferences.locale;
+  localeRef.current = locale;
+  const t = UI_STRINGS[locale];
 
   // Escape exits Photo Mode; R rotates active blueprint 90°
   useEffect(() => {
@@ -107,15 +113,12 @@ export default function HomePage() {
         const result = app.placeDraftBuilding(pos);
         if (result) {
           soundEngine.playPlace(result.synergyNames.length, result.restored);
+          const bName = getLocalizedBuilding(result.building.type, locale).displayName;
           const bonusText =
             result.synergyNames.length > 0
-              ? ` // ${result.synergyNames.join(" + ").toUpperCase()}`
+              ? ` // +${result.synergyNames.length} ${t.synergyBadge}`
               : "";
-          pushToast(
-            result.restored
-              ? `${result.building.buildingName.toUpperCase()} RESTORED${bonusText}`
-              : `${result.building.buildingName.toUpperCase()} RAISED${bonusText}`
-          );
+          pushToast(`${t.toastRaised(bName)}${bonusText}`);
           setSelectedPlot(null);
         }
         // Stay in placement mode — never pop open an existing building plaque by misclick
@@ -133,21 +136,21 @@ export default function HomePage() {
         soundEngine.playClick();
         app.setConstructionSite(pos);
         setSelectedPlot(null);
-        pushToast(`PLOT ${pos.row + 1},${pos.col + 1} STAKED FOR NEXT BUILD`);
+        pushToast(`${t.plotPrefix} ${pos.row + 1},${pos.col + 1}`);
       } else {
         setSelectedPlot(null);
       }
     },
-    [app, photoMode, pushToast, state.grid.cells, state.pendingDraft, state.timer.status]
+    [app, locale, photoMode, pushToast, state.grid.cells, state.pendingDraft, state.timer.status, t]
   );
 
   const handleExpandIsland = useCallback(
     (size: GridSize) => {
       app.expandIsland(size);
       soundEngine.playExpand();
-      pushToast(`ISLAND EXPANDED TO ${size}×${size} // ORIGINAL TOWN PRESERVED AT CENTER`);
+      pushToast(t.toastExpanded(size));
     },
-    [app, pushToast]
+    [app, pushToast, t]
   );
 
   const handleOpenPostcard = useCallback(() => {
@@ -186,14 +189,14 @@ export default function HomePage() {
             onClick={handleOpenPostcard}
           >
             <Camera size={12} />
-            <span>PRINT</span>
+            <span>{t.printLabel}</span>
           </button>
           <button
             className={styles.photoKey}
             onClick={() => setPhotoMode(false)}
           >
             <Eye size={12} />
-            <span>SHOW HUD</span>
+            <span>{t.exitPhoto}</span>
           </button>
         </div>
       )}
@@ -209,6 +212,7 @@ export default function HomePage() {
             streak={app.streak}
             hasBuildings={!isEmptyIsland}
             onRenameCity={app.setCityName}
+            onSetLocale={app.setLocale}
             onSetTimeOfDay={app.setTimeOfDay}
             onSetCameraLens={app.setCameraLens}
             onSetSoundEffects={app.setSoundEffects}
@@ -227,9 +231,7 @@ export default function HomePage() {
           />
 
           {isEmptyIsland && state.timer.status === "idle" && !state.pendingDraft && !toast && (
-            <div className={styles.whisper}>
-              DRAG TO ORBIT // SCROLL TO ZOOM // BEGIN FOCUS TO RAISE YOUR FIRST STRUCTURE
-            </div>
+            <div className={styles.whisper}>{t.whisper}</div>
           )}
 
           {toast && (
@@ -242,6 +244,7 @@ export default function HomePage() {
             <BuildingPlaque
               building={selectedBuilding}
               grid={state.grid}
+              locale={locale}
               onClose={() => setSelectedPlot(null)}
               onUpdateIntent={(intent) =>
                 app.updateBuildingIntent(selectedBuilding.position, intent)
@@ -250,13 +253,13 @@ export default function HomePage() {
                 soundEngine.playClick();
                 app.demolishBuilding(selectedBuilding.position);
                 setSelectedPlot(null);
-                pushToast("PLOT CLEARED");
+                pushToast(t.toastPlotCleared);
               }}
               onTargetForRestore={() => {
                 soundEngine.playClick();
                 app.setConstructionSite(selectedBuilding.position);
                 setSelectedPlot(null);
-                pushToast("NEXT FOCUS SESSION WILL RESTORE THIS RUIN");
+                pushToast(t.toastRestoreNext);
               }}
             />
           )}
@@ -264,6 +267,7 @@ export default function HomePage() {
           {!showPostcardModal && (
             <TimerInstrument
               timer={state.timer}
+              locale={locale}
               demoMode={state.preferences.demoMode}
               lastCompletedTier={app.lastCompletedTier}
               hasPendingDraft={state.pendingDraft !== null}
@@ -300,6 +304,7 @@ export default function HomePage() {
             <BlueprintDock
               draft={state.pendingDraft}
               grid={state.grid}
+              locale={locale}
               hoveredPlot={hoveredPlot}
               hasAvailablePlot={app.hasAvailablePlot}
               canExpandTo={metrics.canExpandTo}
@@ -323,14 +328,15 @@ export default function HomePage() {
 
       {showResetConfirm && (
         <ConfirmDialog
-          message="Clear your entire island and start anew on a fresh 3×3 meadow? Your focus history and streak will be preserved."
-          confirmLabel="Clear island"
+          message={t.confirmResetMsg}
+          confirmLabel={t.confirmResetBtn}
+          cancelLabel={t.cancelBtn}
           onConfirm={() => {
             soundEngine.playClick();
             app.resetCity();
             setSelectedPlot(null);
             setShowResetConfirm(false);
-            pushToast("FRESH 3×3 MEADOW PREPARED");
+            pushToast(t.toastReset);
           }}
           onCancel={() => setShowResetConfirm(false)}
         />
@@ -340,6 +346,7 @@ export default function HomePage() {
         <PostcardStudioModal
           snapshotDataUrl={postcardSnapshot}
           cityName={state.preferences.cityName}
+          locale={locale}
           gridSize={state.grid.size}
           metrics={metrics}
           timeOfDay={state.preferences.timeOfDay}
