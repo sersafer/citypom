@@ -27,6 +27,24 @@ export interface ResolvedEdges {
   W: EdgeResolution;
 }
 
+export interface LocalAvenueFlags {
+  N: boolean;
+  E: boolean;
+  S: boolean;
+  W: boolean;
+}
+
+export interface BlockContext {
+  edges: ResolvedEdges;
+  /** True on each local side where a perimeter avenue runs along the boundary! */
+  hasAvenue: LocalAvenueFlags;
+}
+
+export const DEFAULT_BLOCK_CONTEXT: BlockContext = {
+  edges: { N: "none", E: "none", S: "none", W: "none" },
+  hasAvenue: { N: false, E: false, S: false, W: false },
+};
+
 const CARDINALS: Cardinal[] = ["N", "E", "S", "W"];
 
 const DIR_DELTA: Record<Cardinal, { dr: number; dc: number; opposite: Cardinal }> = {
@@ -112,6 +130,56 @@ export function worldEdgesToLocal(world: ResolvedEdges, variant: number): Resolv
   if (v === 1) return { E: world.N, N: world.W, W: world.S, S: world.E };
   if (v === 2) return { S: world.N, W: world.E, N: world.S, E: world.W };
   return { W: world.N, N: world.E, E: world.S, S: world.W };
+}
+
+function worldFlagsToLocal(world: LocalAvenueFlags, variant: number): LocalAvenueFlags {
+  const v = ((variant % 4) + 4) % 4;
+  if (v === 0) return { ...world };
+  if (v === 1) return { E: world.N, N: world.W, W: world.S, S: world.E };
+  if (v === 2) return { S: world.N, W: world.E, N: world.S, E: world.W };
+  return { W: world.N, N: world.E, E: world.S, S: world.W };
+}
+
+/**
+ * Resolves full local neighbor context (edge resolutions + which sides have active perimeter avenues)
+ * so every 3D neighborhood block seamlessly adapts its internal roads, driveways, and gates to its surroundings!
+ */
+export function resolveLocalBlockContext(
+  grid: GridState,
+  pos: Position,
+  type: BuildingTypeId,
+  variant: number
+): BlockContext {
+  const worldEdges = resolveWorldEdges(grid, pos, type, variant);
+  const mySockets = getWorldSockets(type, variant);
+  const worldAvenues: LocalAvenueFlags = { N: false, E: false, S: false, W: false };
+
+  if (!isRuinType(type)) {
+    for (const dir of CARDINALS) {
+      const { dr, dc, opposite } = DIR_DELTA[dir];
+      const nr = pos.row + dr;
+      const nc = pos.col + dc;
+      if (nr < 0 || nr >= grid.size || nc < 0 || nc >= grid.size) continue;
+      const nb = grid.cells[`${nr},${nc}`];
+      if (!nb || isRuinType(nb.type)) continue;
+      const sockA = mySockets[dir];
+      const sockB = getWorldSockets(nb.type, nb.variant)[opposite];
+      if (sockA === "water" || sockB === "water") continue;
+      if (sockA === "park" && sockB === "park") continue;
+      worldAvenues[dir] = true;
+    }
+  }
+
+  return {
+    edges: worldEdgesToLocal(worldEdges, variant),
+    hasAvenue: worldFlagsToLocal(worldAvenues, variant),
+  };
+}
+
+/** True when a local side connects seamlessly into a neighboring road, avenue, or bridge */
+export function edgeConnectsRoad(ctx: BlockContext, dir: Cardinal): boolean {
+  const r = ctx.edges[dir];
+  return r === "road-link" || r === "bridge" || ctx.hasAvenue[dir];
 }
 
 /**

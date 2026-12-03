@@ -20,6 +20,7 @@ export interface EuropeanTextureSet {
   stone: THREE.CanvasTexture;
   plaza: THREE.CanvasTexture;
   avenue: THREE.CanvasTexture;
+  asphaltPlain: THREE.CanvasTexture;
   meadow: THREE.CanvasTexture;
   cliff: THREE.CanvasTexture;
   contactAO: THREE.CanvasTexture;
@@ -208,18 +209,20 @@ function createPlazaTexture(seed: number): THREE.CanvasTexture {
   return toTexture(canvas, 2, 2, true);
 }
 
-function createAvenueTexture(seed: number): THREE.CanvasTexture {
+function createAvenueTexture(seed: number, withDashes = true): THREE.CanvasTexture {
   const [canvas, ctx] = makeCanvas(128);
   const rand = mulberry32(seed);
   ctx.fillStyle = EUROPEAN_PALETTE.avenueBase;
   ctx.fillRect(0, 0, 128, 128);
   for (let i = 0; i < 450; i++) {
-    ctx.fillStyle = rand() > 0.5 ? "rgba(255,255,255,0.05)" : "rgba(0,0,0,0.07)";
+    ctx.fillStyle = rand() > 0.5 ? "rgba(255,255,255,0.045)" : "rgba(0,0,0,0.065)";
     ctx.fillRect(rand() * 128, rand() * 128, 2, 2);
   }
-  ctx.fillStyle = "rgba(245, 240, 228, 0.28)";
-  for (let y = 8; y < 128; y += 24) {
-    ctx.fillRect(62, y, 4, 12);
+  if (withDashes) {
+    ctx.fillStyle = "rgba(245, 240, 228, 0.24)";
+    for (let y = 10; y < 128; y += 26) {
+      ctx.fillRect(62, y, 3, 11);
+    }
   }
   return toTexture(canvas, 1, 1, true);
 }
@@ -294,7 +297,8 @@ export function getEuropeanTextures(): EuropeanTextureSet {
     roofCopper: createRoofTexture(pal.roofCopper, 112),
     stone: createStoneTexture(pal.stone, 113),
     plaza: createPlazaTexture(114),
-    avenue: createAvenueTexture(115),
+    avenue: createAvenueTexture(115, true),
+    asphaltPlain: createAvenueTexture(118, false),
     meadow: createMeadowTexture(116),
     cliff: createCliffTexture(117),
     contactAO: createContactAOTexture(),

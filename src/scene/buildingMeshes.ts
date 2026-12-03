@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { BuildingTypeId } from "@/lib/types";
-import { ResolvedEdges } from "@/lib/topology";
+import { BlockContext, DEFAULT_BLOCK_CONTEXT } from "@/lib/topology";
 import { EUROPEAN_PALETTE } from "./palette";
 import { getEuropeanTextures } from "./textures";
 import {
@@ -51,12 +51,10 @@ import {
 
 export { addMicroLamp, addMicroPine, addMicroTree } from "./blockPrimitives";
 
-const DEFAULT_EDGES: ResolvedEdges = { N: "none", E: "none", S: "none", W: "none" };
-
 export function createBuildingMesh(
   type: BuildingTypeId,
   variant = 0,
-  localEdges: ResolvedEdges = DEFAULT_EDGES
+  ctx: BlockContext = DEFAULT_BLOCK_CONTEXT
 ): THREE.Group {
   const tex = getEuropeanTextures();
   let group: THREE.Group;
@@ -73,10 +71,10 @@ export function createBuildingMesh(
       group = buildTerracedGardens(tex);
       break;
     case "roundabout_park":
-      group = buildStarRoundabout(tex, localEdges);
+      group = buildStarRoundabout(tex, ctx);
       break;
     case "river_promenade":
-      group = buildRiversideBend(tex, localEdges);
+      group = buildRiversideBend(tex, ctx);
       break;
     case "botanical_meadow":
       group = buildOrchardCloister(tex);
@@ -87,28 +85,28 @@ export function createBuildingMesh(
 
     // Standard (8)
     case "cottage":
-      group = buildOldTownQuarter(tex);
+      group = buildOldTownQuarter(tex, ctx);
       break;
     case "cafe":
-      group = buildMarketStreet(tex);
+      group = buildMarketStreet(tex, ctx);
       break;
     case "bookshop":
       group = buildGardenVillas(tex);
       break;
     case "winding_lane":
-      group = buildHillsideAlfama(tex, localEdges);
+      group = buildHillsideAlfama(tex, ctx);
       break;
     case "diagonal_row":
-      group = buildDiagonalArcade(tex, localEdges);
+      group = buildDiagonalArcade(tex, ctx);
       break;
     case "culdesac_mews":
-      group = buildCobbleMews(tex, localEdges);
+      group = buildCobbleMews(tex, ctx);
       break;
     case "vineyard_hamlet":
-      group = buildStoneWineryRow(tex, localEdges);
+      group = buildStoneWineryRow(tex, ctx);
       break;
     case "artisan_corner":
-      group = buildArtisanCorner(tex, localEdges);
+      group = buildArtisanCorner(tex, ctx);
       break;
 
     // Deep Work (8)
@@ -116,7 +114,7 @@ export function createBuildingMesh(
       group = buildCourtyardBlock(tex);
       break;
     case "bakery":
-      group = buildCanalQuarter(tex, localEdges);
+      group = buildCanalQuarter(tex, ctx);
       break;
     case "library":
       group = buildUniversityQuad(tex);
@@ -125,16 +123,16 @@ export function createBuildingMesh(
       group = buildAtelierDistrict(tex);
       break;
     case "grand_boulevard":
-      group = buildHaussmannBoulevard(tex, localEdges);
+      group = buildHaussmannBoulevard(tex, ctx);
       break;
     case "tram_avenue":
-      group = buildTramwayAvenue(tex, localEdges);
+      group = buildTramwayAvenue(tex, ctx);
       break;
     case "harbor_basin":
-      group = buildCanalBasin(tex, localEdges);
+      group = buildCanalBasin(tex, ctx);
       break;
     case "civic_hospital":
-      group = buildCivicConservatory(tex);
+      group = buildCivicConservatory(tex, ctx);
       break;
 
     // Hyper-Focus (7)
@@ -145,19 +143,19 @@ export function createBuildingMesh(
       group = buildCathedralSquare(tex);
       break;
     case "observatory":
-      group = buildObservatoryPark(tex);
+      group = buildObservatoryPark(tex, ctx);
       break;
     case "conservatory":
       group = buildGrandStation(tex);
       break;
     case "triumph_plaza":
-      group = buildTriumphalRotary(tex, localEdges);
+      group = buildTriumphalRotary(tex, ctx);
       break;
     case "opera_district":
-      group = buildOperaDistrict(tex, localEdges);
+      group = buildOperaDistrict(tex, ctx);
       break;
     case "citadel_terrace":
-      group = buildCitadelTerrace(tex);
+      group = buildCitadelTerrace(tex, ctx);
       break;
 
     // Penalty (2)
@@ -169,9 +167,17 @@ export function createBuildingMesh(
       break;
   }
 
-  // Roundabouts already omit unconnected spokes, so skip cul-de-sac caps on them
-  const isRoundabout = type === "roundabout_park" || type === "triumph_plaza";
-  addEdgeTerminations(group, tex, localEdges, isRoundabout);
+  // Roundabouts and Civic Conservatory handle their own isolated forecourt cleanly, so skip generic culdesac bulbs on them
+  const skipCuldesac =
+    type === "roundabout_park" ||
+    type === "triumph_plaza" ||
+    type === "civic_hospital" ||
+    type === "cottage" ||
+    type === "cafe" ||
+    type === "library" ||
+    type === "cathedral" ||
+    type === "conservatory";
+  addEdgeTerminations(group, tex, ctx, skipCuldesac);
 
   group.rotation.y = (variant % 4) * (Math.PI / 2);
   enableShadows(group);
@@ -182,9 +188,9 @@ export function createGhostMesh(
   type: BuildingTypeId,
   hasSynergy: boolean,
   variant = 0,
-  localEdges: ResolvedEdges = DEFAULT_EDGES
+  ctx: BlockContext = DEFAULT_BLOCK_CONTEXT
 ): THREE.Group {
-  const group = createBuildingMesh(type, variant, localEdges);
+  const group = createBuildingMesh(type, variant, ctx);
   const tint = hasSynergy ? 0x52c788 : 0xe59c4d;
   group.traverse((child) => {
     if (child instanceof THREE.Mesh) {

@@ -1,7 +1,14 @@
 import * as THREE from "three";
-import { Cardinal, ResolvedEdges } from "@/lib/topology";
+import { BlockContext, Cardinal, edgeConnectsRoad } from "@/lib/topology";
 import { EUROPEAN_PALETTE } from "./palette";
 import { EuropeanTextureSet, FacadeTexturePair } from "./textures";
+
+// ─── Unified City Elevation Constants (Zero height-steps between blocks & avenues) ──
+export const BLOCK_SLAB_TOP_Y = 0.032;
+export const ROAD_CURB_Y = 0.034;
+export const AVENUE_TOP_Y = 0.0355;
+export const INTERNAL_ROAD_Y = 0.0362;
+export const WATER_TOP_Y = 0.03;
 
 // ─── Material Helpers (Unified European 1:500 Scale) ──────────────────────────
 
@@ -82,8 +89,9 @@ export function addBlockBase(
   grassTop = false
 ): void {
   const slabMat = grassTop ? texMat(tex.meadow, 0.92) : texMat(tex.plaza, 0.9);
-  addBox(parent, 0.88, 0.032, 0.88, 0, 0.016, 0, slabMat);
-  addBox(parent, 0.9, 0.018, 0.9, 0, 0.009, 0, texMat(tex.stone, 0.88));
+  // 0.86 slab reaches ±0.43 — kissing the 0.14-wide perimeter avenue [0.43..0.57] with zero gap!
+  addBox(parent, 0.86, 0.032, 0.86, 0, 0.016, 0, slabMat);
+  addBox(parent, 0.88, 0.018, 0.88, 0, 0.009, 0, texMat(tex.stone, 0.88));
 }
 
 export function addAO(
@@ -278,14 +286,15 @@ export function addCurvedRibbon(
   pts2D: Array<[number, number]>,
   width: number,
   mat: THREE.Material,
-  y = 0.036,
+  y = INTERNAL_ROAD_Y,
   curbMat?: THREE.Material,
-  segments = 24
+  segments = 28
 ): THREE.CatmullRomCurve3 {
   const curve = new THREE.CatmullRomCurve3(
     pts2D.map(([x, z]) => new THREE.Vector3(x, y, z))
   );
   const pts = curve.getPoints(segments);
+  const uvRepeat = Math.max(1.2, curve.getLength() * 2.6);
 
   const buildStrip = (w: number, heightY: number, material: THREE.Material) => {
     const positions: number[] = [];
@@ -304,7 +313,7 @@ export function addCurvedRibbon(
       positions.push(p.x - perpX * halfW, heightY, p.z - perpZ * halfW);
       positions.push(p.x + perpX * halfW, heightY, p.z + perpZ * halfW);
       const v = i / (pts.length - 1);
-      uvs.push(0, v * 3, 1, v * 3);
+      uvs.push(0, v * uvRepeat, 1, v * uvRepeat);
 
       if (i < pts.length - 1) {
         const idx = i * 2;
@@ -325,109 +334,119 @@ export function addCurvedRibbon(
   };
 
   if (curbMat) {
-    buildStrip(width + 0.036, y - 0.002, curbMat);
+    // Curb sits at ROAD_CURB_Y (0.034) < AVENUE_TOP_Y (0.0355) so perimeter asphalt cleanly hides it at T-junctions!
+    buildStrip(width + 0.034, Math.min(ROAD_CURB_Y, y - 0.002), curbMat);
   }
   buildStrip(width, y, mat);
   return curve;
 }
 
 /**
- * Topologically clean 45° diagonal boulevard that enters smoothly at S (0, 0.44)
- * and exits cleanly at E (0.44, 0) — joining orthogonal avenues with ZERO dead corners or overlap!
+ * Topologically clean 45° diagonal boulevard that enters PERPENDICULARLY at S (0, 0.50)
+ * and exits PERPENDICULARLY at E (0.50, 0) — fusing flush into perimeter avenues with zero gaps!
  */
 export function addDiagonalTangentRoad(
   parent: THREE.Object3D,
   width: number,
   roadMat: THREE.Material,
   curbMat: THREE.Material,
-  localEdges: ResolvedEdges,
-  y = 0.037
+  ctx: BlockContext,
+  y = INTERNAL_ROAD_Y
 ): THREE.CatmullRomCurve3 {
-  const sEnd = localEdges.S === "road-link" || localEdges.S === "bridge" ? 0.45 : 0.36;
-  const eEnd = localEdges.E === "road-link" || localEdges.E === "bridge" ? 0.45 : 0.36;
-  return addCurvedRibbon(
-    parent,
-    [
-      [0, sEnd],
-      [0.02, 0.24],
-      [0.14, 0.14],
-      [0.24, 0.02],
-      [eEnd, 0],
-    ],
-    width,
-    roadMat,
-    y,
-    curbMat,
-    24
-  );
+  const sConn = edgeConnectsRoad(ctx, "S");
+  const eConn = edgeConnectsRoad(ctx, "E");
+  const pts: Array<[number, number]> = [];
+  if (sConn) {
+    pts.push([0, 0.5], [0, 0.36]);
+  } else {
+    pts.push([0, 0.34]);
+  }
+  pts.push([0.04, 0.22], [0.13, 0.13], [0.22, 0.04]);
+  if (eConn) {
+    pts.push([0.36, 0], [0.5, 0]);
+  } else {
+    pts.push([0.34, 0]);
+  }
+  return addCurvedRibbon(parent, pts, width, roadMat, y, curbMat, 28);
 }
 
 /**
  * Context-aware European roundabout: ONLY emits approach spokes toward edges
- * that actually connect to a neighboring road or bridge — zero dangling asphalt stubs!
+ * that actually connect to a neighboring road, avenue, or bridge — flush all the way to ±0.50!
  */
 export function addContextRoundabout(
   parent: THREE.Object3D,
   innerR: number,
   outerR: number,
-  roadMat: THREE.Material,
+  tex: EuropeanTextureSet,
   curbMat: THREE.Material,
-  localEdges: ResolvedEdges,
-  y = 0.037
+  ctx: BlockContext,
+  y = INTERNAL_ROAD_Y
 ): void {
+  const plainRoad = texMat(tex.asphaltPlain, 0.92);
+  const dashedRoad = texMat(tex.avenue, 0.92);
+
   const curbRing = new THREE.Mesh(
-    new THREE.RingGeometry(innerR - 0.015, outerR + 0.016, 28),
+    new THREE.RingGeometry(innerR - 0.016, outerR + 0.017, 32),
     curbMat
   );
   curbRing.rotation.x = -Math.PI / 2;
-  curbRing.position.y = y - 0.002;
+  curbRing.position.y = ROAD_CURB_Y;
   parent.add(curbRing);
 
-  const ring = new THREE.Mesh(new THREE.RingGeometry(innerR, outerR, 28), roadMat);
+  const ring = new THREE.Mesh(new THREE.RingGeometry(innerR, outerR, 32), plainRoad);
   ring.rotation.x = -Math.PI / 2;
   ring.position.y = y;
   ring.receiveShadow = true;
   parent.add(ring);
 
-  const spokeW = outerR - innerR;
-  const spokeLen = 0.45 - innerR;
+  const spokeW = Math.min(0.14, outerR - innerR + 0.012);
+  const spokeLen = 0.502 - innerR;
   const mid = innerR + spokeLen / 2;
+  const curbLen = 0.435 - innerR;
+  const curbMid = innerR + curbLen / 2;
 
-  const isConn = (dir: Cardinal) =>
-    localEdges[dir] === "road-link" || localEdges[dir] === "bridge";
+  const addSpoke = (dir: Cardinal) => {
+    if (!edgeConnectsRoad(ctx, dir)) return;
+    const isNS = dir === "N" || dir === "S";
+    const sign = dir === "S" || dir === "E" ? 1 : -1;
 
-  if (isConn("N")) {
-    addBox(parent, spokeW + 0.03, 0.003, spokeLen, 0, y - 0.002, -mid, curbMat);
-    addBox(parent, spokeW, 0.004, spokeLen, 0, y - 0.001, -mid, roadMat);
-  }
-  if (isConn("S")) {
-    addBox(parent, spokeW + 0.03, 0.003, spokeLen, 0, y - 0.002, mid, curbMat);
-    addBox(parent, spokeW, 0.004, spokeLen, 0, y - 0.001, mid, roadMat);
-  }
-  if (isConn("E")) {
-    addBox(parent, spokeLen, 0.003, spokeW + 0.03, mid, y - 0.002, 0, curbMat);
-    addBox(parent, spokeLen, 0.004, spokeW, mid, y - 0.001, 0, roadMat);
-  }
-  if (isConn("W")) {
-    addBox(parent, spokeLen, 0.003, spokeW + 0.03, -mid, y - 0.002, 0, curbMat);
-    addBox(parent, spokeLen, 0.004, spokeW, -mid, y - 0.001, 0, roadMat);
-  }
+    // Curb runs strictly inside the block up to ±0.435 so it never crosses into the perimeter avenue
+    const curb = new THREE.Mesh(new THREE.PlaneGeometry(spokeW + 0.032, curbLen), curbMat);
+    curb.rotation.x = -Math.PI / 2;
+    if (!isNS) curb.rotation.z = Math.PI / 2;
+    curb.position.set(isNS ? 0 : sign * curbMid, ROAD_CURB_Y, isNS ? sign * curbMid : 0);
+    parent.add(curb);
+
+    // Asphalt runs all the way to ±0.502, fusing flush into the perimeter avenue centerline!
+    const road = new THREE.Mesh(new THREE.PlaneGeometry(spokeW, spokeLen), dashedRoad);
+    road.rotation.x = -Math.PI / 2;
+    if (!isNS) road.rotation.z = Math.PI / 2;
+    road.position.set(isNS ? 0 : sign * mid, y - 0.0002, isNS ? sign * mid : 0);
+    road.receiveShadow = true;
+    parent.add(road);
+  };
+
+  addSpoke("N");
+  addSpoke("S");
+  addSpoke("E");
+  addSpoke("W");
 }
 
 /**
  * Renders physically coherent architectural terminations on every active block edge:
- *  - "culdesac": paved turnaround plaza + stone bollards (no cut-off asphalt!)
- *  - "water-cap": rounded stone springhead / lock basin (no water running into walls/roads!)
- *  - "waterfall": stone spillway over the island cliff edge + animated turquoise cascade!
+ *  - "culdesac": flush rounded asphalt turnaround bulb + stone curb & bollards (NEVER cut-off asphalt!)
+ *  - "water-cap": rounded stone springhead / lock basin (NEVER water running into walls/roads!)
+ *  - "waterfall": stone spillway over the island cliff edge + tapered misty cascade!
  */
 export function addEdgeTerminations(
   parent: THREE.Object3D,
   tex: EuropeanTextureSet,
-  localEdges: ResolvedEdges,
+  ctx: BlockContext,
   skipCuldesac = false
 ): void {
   const stoneMat = texMat(tex.stone, 0.88);
-  const plazaMat = texMat(tex.plaza, 0.9);
+  const plainRoad = texMat(tex.asphaltPlain, 0.92);
   const waterMat = new THREE.MeshStandardMaterial({
     color: EUROPEAN_PALETTE.water,
     transparent: true,
@@ -443,35 +462,45 @@ export function addEdgeTerminations(
   });
 
   const dirs: Array<{ dir: Cardinal; x: number; z: number; rotY: number }> = [
-    { dir: "N", x: 0, z: -0.4, rotY: Math.PI },
-    { dir: "S", x: 0, z: 0.4, rotY: 0 },
-    { dir: "E", x: 0.4, z: 0, rotY: Math.PI / 2 },
-    { dir: "W", x: -0.4, z: 0, rotY: -Math.PI / 2 },
+    { dir: "N", x: 0, z: -0.35, rotY: Math.PI },
+    { dir: "S", x: 0, z: 0.35, rotY: 0 },
+    { dir: "E", x: 0.35, z: 0, rotY: Math.PI / 2 },
+    { dir: "W", x: -0.35, z: 0, rotY: -Math.PI / 2 },
   ];
 
   for (const { dir, x, z, rotY } of dirs) {
-    const res = localEdges[dir];
+    const res = ctx.edges[dir];
 
-    if (res === "culdesac" && !skipCuldesac) {
-      // Crisp stone turnaround / overlook pad with twin stone bollards
+    if (res === "culdesac" && !ctx.hasAvenue[dir] && !skipCuldesac) {
+      // Flush rounded asphalt turnaround bulb + stone curb & bollards matching the unified road plane!
       const cap = new THREE.Group();
-      cap.position.set(x, 0.039, z);
+      cap.position.set(x, 0, z);
       cap.rotation.y = rotY;
-      const disk = new THREE.Mesh(new THREE.CylinderGeometry(0.088, 0.092, 0.008, 12), plazaMat);
-      cap.add(disk);
-      for (const bx of [-0.045, 0, 0.045]) {
-        const bollard = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.008, 0.03, 6), stoneMat);
-        bollard.position.set(bx, 0.018, 0.055);
+
+      const curbDisk = new THREE.Mesh(new THREE.CircleGeometry(0.105, 18), stoneMat);
+      curbDisk.rotation.x = -Math.PI / 2;
+      curbDisk.position.y = ROAD_CURB_Y + 0.0002;
+      cap.add(curbDisk);
+
+      const asphaltDisk = new THREE.Mesh(new THREE.CircleGeometry(0.088, 18), plainRoad);
+      asphaltDisk.rotation.x = -Math.PI / 2;
+      asphaltDisk.position.y = INTERNAL_ROAD_Y + 0.0002;
+      asphaltDisk.receiveShadow = true;
+      cap.add(asphaltDisk);
+
+      for (const a of [-0.55, 0, 0.55]) {
+        const bollard = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.007, 0.028, 6), stoneMat);
+        bollard.position.set(Math.sin(a) * 0.092, ROAD_CURB_Y + 0.015, Math.cos(a) * 0.092);
         cap.add(bollard);
       }
       parent.add(cap);
     } else if (res === "water-cap") {
       // Rounded limestone springhead / canal lock bulkhead
       const basin = new THREE.Group();
-      basin.position.set(x, 0.036, z);
+      basin.position.set(x * 1.12, WATER_TOP_Y, z * 1.12);
       basin.rotation.y = rotY;
       const wall = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.032, 0.042), stoneMat);
-      wall.position.set(0, 0.006, 0.035);
+      wall.position.set(0, 0.008, 0.035);
       basin.add(wall);
       const capPool = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.095, 0.014, 12), waterMat);
       capPool.position.set(0, 0.002, -0.02);
@@ -480,7 +509,7 @@ export function addEdgeTerminations(
     } else if (res === "waterfall") {
       // Sculpted limestone spillway + tapered misty cascade dissolving under the floating rim
       const wf = new THREE.Group();
-      wf.position.set(x * 1.12, 0.03, z * 1.12);
+      wf.position.set(x * 1.28, WATER_TOP_Y, z * 1.28);
       wf.rotation.y = rotY;
 
       // Stone flume walls & projecting aqueduct spout lip over the parapet

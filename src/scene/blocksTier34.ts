@@ -1,8 +1,11 @@
 import * as THREE from "three";
-import { ResolvedEdges } from "@/lib/topology";
+import { BlockContext, edgeConnectsRoad } from "@/lib/topology";
 import { EUROPEAN_PALETTE } from "./palette";
 import { EuropeanTextureSet } from "./textures";
 import {
+  INTERNAL_ROAD_Y,
+  ROAD_CURB_Y,
+  WATER_TOP_Y,
   addAO,
   addBlockBase,
   addBox,
@@ -59,7 +62,7 @@ export function buildCourtyardBlock(tex: EuropeanTextureSet): THREE.Group {
 
 export function buildCanalQuarter(
   tex: EuropeanTextureSet,
-  localEdges: ResolvedEdges
+  ctx: BlockContext
 ): THREE.Group {
   const g = new THREE.Group();
   const midA = facadeMat(tex.facadeMidA);
@@ -70,8 +73,8 @@ export function buildCanalQuarter(
   const stoneMat = texMat(tex.stone, 0.88);
   addBlockBase(g, tex, false);
 
-  const wExt = localEdges.W === "water-link" || localEdges.W === "waterfall" ? -0.45 : -0.37;
-  const eExt = localEdges.E === "water-link" || localEdges.E === "waterfall" ? 0.45 : 0.37;
+  const wExt = ctx.edges.W === "water-link" || ctx.edges.W === "waterfall" ? -0.505 : -0.37;
+  const eExt = ctx.edges.E === "water-link" || ctx.edges.E === "waterfall" ? 0.505 : 0.37;
   const canalLen = eExt - wExt;
   const canalMid = (eExt + wExt) / 2;
 
@@ -79,7 +82,7 @@ export function buildCanalQuarter(
     new THREE.BoxGeometry(canalLen, 0.022, 0.2),
     new THREE.MeshStandardMaterial({ color: PAL.water, roughness: 0.14, metalness: 0.16 })
   );
-  canal.position.set(canalMid, 0.026, 0);
+  canal.position.set(canalMid, WATER_TOP_Y - 0.006, 0);
   g.add(canal);
 
   addBox(g, canalLen, 0.036, 0.03, canalMid, 0.024, -0.11, stoneMat);
@@ -172,10 +175,10 @@ export function buildAtelierDistrict(tex: EuropeanTextureSet): THREE.Group {
   return g;
 }
 
-/** NEW DEEP #5 — Haussmann Boulevard: wide Parisian 45° diagonal linking S(0,0.44) ↔ E(0.44,0)! */
+/** NEW DEEP #5 — Haussmann Boulevard: wide Parisian 45° diagonal linking S(0,0.50) ↔ E(0.50,0) perpendicularly! */
 export function buildHaussmannBoulevard(
   tex: EuropeanTextureSet,
-  localEdges: ResolvedEdges
+  ctx: BlockContext
 ): THREE.Group {
   const g = new THREE.Group();
   const midA = facadeMat(tex.facadeMidA);
@@ -184,7 +187,7 @@ export function buildHaussmannBoulevard(
   const stoneMat = texMat(tex.stone, 0.88);
   addBlockBase(g, tex, false);
 
-  const curve = addDiagonalTangentRoad(g, 0.2, texMat(tex.avenue, 0.92), stoneMat, localEdges, 0.037);
+  const curve = addDiagonalTangentRoad(g, 0.17, texMat(tex.avenue, 0.92), stoneMat, ctx, INTERNAL_ROAD_Y);
 
   // NW grand 5-story Haussmann chamfered apartment wedge facing the diagonal boulevard!
   addMiniBuilding(g, 0.36, 0.44, 0.17, -0.12, -0.12, midA, slateRoof, "hip", 0.032, Math.PI / 4);
@@ -204,10 +207,10 @@ export function buildHaussmannBoulevard(
   return g;
 }
 
-/** NEW DEEP #6 — Tramway Avenue: central through-boulevard N ↔ S with moving vintage tram! */
+/** NEW DEEP #6 — Tramway Avenue: central through-boulevard N ↔ S flush to ±0.50 with moving vintage tram! */
 export function buildTramwayAvenue(
   tex: EuropeanTextureSet,
-  localEdges: ResolvedEdges
+  ctx: BlockContext
 ): THREE.Group {
   const g = new THREE.Group();
   const midA = facadeMat(tex.facadeMidA);
@@ -218,28 +221,30 @@ export function buildTramwayAvenue(
   const ironMat = matte(PAL.iron, 0.5, 0.4);
   addBlockBase(g, tex, false);
 
-  const nEnd = localEdges.N === "road-link" || localEdges.N === "bridge" ? -0.45 : -0.36;
-  const sEnd = localEdges.S === "road-link" || localEdges.S === "bridge" ? 0.45 : 0.36;
+  const nConn = edgeConnectsRoad(ctx, "N");
+  const sConn = edgeConnectsRoad(ctx, "S");
+  const nEnd = nConn ? -0.502 : -0.35;
+  const sEnd = sConn ? 0.502 : 0.35;
   const len = sEnd - nEnd;
   const midZ = (sEnd + nEnd) / 2;
 
   const curve = addCurvedRibbon(
     g,
     [[0, nEnd], [0, midZ], [0, sEnd]],
-    0.22,
+    0.19,
     texMat(tex.avenue, 0.92),
-    0.037,
+    INTERNAL_ROAD_Y,
     stoneMat,
-    10
+    12
   );
 
   // Twin steel tram rails + bumper stops at dead ends!
-  addBox(g, 0.008, 0.004, len - 0.04, -0.022, 0.04, midZ, ironMat);
-  addBox(g, 0.008, 0.004, len - 0.04, 0.022, 0.04, midZ, ironMat);
-  if (localEdges.N === "culdesac") {
+  addBox(g, 0.008, 0.004, len - 0.04, -0.022, INTERNAL_ROAD_Y + 0.002, midZ, ironMat);
+  addBox(g, 0.008, 0.004, len - 0.04, 0.022, INTERNAL_ROAD_Y + 0.002, midZ, ironMat);
+  if (!nConn) {
     addBox(g, 0.08, 0.022, 0.02, 0, 0.048, nEnd + 0.02, ironMat);
   }
-  if (localEdges.S === "culdesac") {
+  if (!sConn) {
     addBox(g, 0.08, 0.022, 0.02, 0, 0.048, sEnd - 0.02, ironMat);
   }
 
@@ -257,10 +262,10 @@ export function buildTramwayAvenue(
   return g;
 }
 
-/** NEW DEEP #7 — Canal Basin: harbor open to E & S water sockets, curving road W ↔ N! */
+/** NEW DEEP #7 — Canal Basin: harbor open to E & S water sockets, curving quay road perpendicular W ↔ N! */
 export function buildCanalBasin(
   tex: EuropeanTextureSet,
-  localEdges: ResolvedEdges
+  ctx: BlockContext
 ): THREE.Group {
   const g = new THREE.Group();
   const midA = facadeMat(tex.facadeMidA);
@@ -270,25 +275,35 @@ export function buildCanalBasin(
   const stoneMat = texMat(tex.stone, 0.88);
   addBlockBase(g, tex, false);
 
+  const eWater = ctx.edges.E === "water-link" || ctx.edges.E === "waterfall";
+  const sWater = ctx.edges.S === "water-link" || ctx.edges.S === "waterfall";
+  const bw = eWater ? 0.62 : 0.54;
+  const bd = sWater ? 0.62 : 0.54;
   const basin = new THREE.Mesh(
-    new THREE.BoxGeometry(0.56, 0.022, 0.56),
+    new THREE.BoxGeometry(bw, 0.022, bd),
     new THREE.MeshStandardMaterial({ color: PAL.water, roughness: 0.12, metalness: 0.18 })
   );
-  basin.position.set(0.16, 0.026, 0.16);
+  basin.position.set(eWater ? 0.195 : 0.155, WATER_TOP_Y - 0.006, sWater ? 0.195 : 0.155);
   g.add(basin);
 
-  const wEnd = localEdges.W === "road-link" || localEdges.W === "bridge" ? -0.45 : -0.37;
-  const nEnd = localEdges.N === "road-link" || localEdges.N === "bridge" ? -0.45 : -0.37;
+  const wConn = edgeConnectsRoad(ctx, "W");
+  const nConn = edgeConnectsRoad(ctx, "N");
+  const pts: Array<[number, number]> = [];
+  if (wConn) pts.push([-0.502, 0], [-0.35, 0]);
+  else pts.push([-0.35, 0]);
+  pts.push([-0.18, -0.02], [-0.14, -0.16], [-0.02, -0.19]);
+  if (nConn) pts.push([0, -0.35], [0, -0.502]);
+  else pts.push([0, -0.35]);
 
-  // Curving waterfront quay road cleanly linking W(-0.44,0) ↔ N(0,-0.44)!
+  // Curving waterfront quay road seamlessly entering W(-0.50,0) ↔ N(0,-0.50)!
   const curve = addCurvedRibbon(
     g,
-    [[wEnd, 0], [-0.18, -0.02], [-0.14, -0.16], [0, nEnd]],
-    0.11,
+    pts,
+    0.12,
     texMat(tex.avenue, 0.92),
-    0.038,
+    INTERNAL_ROAD_Y,
     stoneMat,
-    20
+    24
   );
 
   addMiniBuilding(g, 0.22, 0.36, 0.16, -0.28, -0.31, brickMat, roofA, "gable");
@@ -314,8 +329,11 @@ export function buildCanalBasin(
   return g;
 }
 
-/** NEW DEEP #8 — Civic Conservatory: symmetrical stone pavilions + central glass hall & entry drive */
-export function buildCivicConservatory(tex: EuropeanTextureSet): THREE.Group {
+/** NEW DEEP #8 — Civic Conservatory: symmetrical stone pavilions + glass hall + context-adaptive carriage drive! */
+export function buildCivicConservatory(
+  tex: EuropeanTextureSet,
+  ctx: BlockContext
+): THREE.Group {
   const g = new THREE.Group();
   const stoneMat = texMat(tex.stone, 0.86);
   const midA = facadeMat(tex.facadeMidA);
@@ -329,16 +347,86 @@ export function buildCivicConservatory(tex: EuropeanTextureSet): THREE.Group {
   });
   addBlockBase(g, tex, true);
 
-  // Curved semi-circular arrival driveway in front of the conservatory
-  const curve = addCurvedRibbon(
-    g,
-    [[-0.36, 0.42], [-0.18, 0.22], [0, 0.18], [0.18, 0.22], [0.36, 0.42]],
-    0.09,
-    texMat(tex.avenue, 0.92),
-    0.036,
-    stoneMat,
-    20
-  );
+  const sConn = edgeConnectsRoad(ctx, "S");
+  const eConn = edgeConnectsRoad(ctx, "E");
+  const wConn = edgeConnectsRoad(ctx, "W");
+
+  if (sConn) {
+    // Grand symmetrical horseshoe carriage drive entering & exiting PERPENDICULARLY flush into the South avenue at z=+0.502!
+    const curve = addCurvedRibbon(
+      g,
+      [
+        [-0.24, 0.502],
+        [-0.24, 0.36],
+        [-0.17, 0.22],
+        [0, 0.17],
+        [0.17, 0.22],
+        [0.24, 0.36],
+        [0.24, 0.502],
+      ],
+      0.1,
+      texMat(tex.asphaltPlain, 0.92),
+      INTERNAL_ROAD_Y,
+      stoneMat,
+      30
+    );
+    attachCurveTraffic(g, curve, { count: 1, speed: 0.07, y: 0.048 });
+    // Sculpted stone basin in the landscaped lawn inside the horseshoe
+    const basin = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.075, 0.024, 14), stoneMat);
+    basin.position.set(0, 0.044, 0.32);
+    g.add(basin);
+    const pool = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.052, 0.052, 0.012, 14),
+      new THREE.MeshStandardMaterial({ color: PAL.water, roughness: 0.14, metalness: 0.16 })
+    );
+    pool.position.set(0, 0.054, 0.32);
+    g.add(pool);
+  } else if (eConn || wConn) {
+    // Adapts gracefully to an adjacent East or West avenue via a clean perpendicular sweep into a circular forecourt!
+    const side = eConn ? 1 : -1;
+    const curve = addCurvedRibbon(
+      g,
+      [
+        [side * 0.502, 0.24],
+        [side * 0.34, 0.24],
+        [side * 0.16, 0.22],
+        [0, 0.22],
+      ],
+      0.1,
+      texMat(tex.asphaltPlain, 0.92),
+      INTERNAL_ROAD_Y,
+      stoneMat,
+      18
+    );
+    const courtCurb = new THREE.Mesh(new THREE.CircleGeometry(0.145, 20), stoneMat);
+    courtCurb.rotation.x = -Math.PI / 2;
+    courtCurb.position.set(0, ROAD_CURB_Y, 0.22);
+    g.add(courtCurb);
+    const court = new THREE.Mesh(new THREE.CircleGeometry(0.13, 20), texMat(tex.asphaltPlain, 0.92));
+    court.rotation.x = -Math.PI / 2;
+    court.position.set(0, INTERNAL_ROAD_Y + 0.0002, 0.22);
+    court.receiveShadow = true;
+    g.add(court);
+    const planter = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.06, 0.026, 12), stoneMat);
+    planter.position.set(0, 0.045, 0.22);
+    g.add(planter);
+    attachCurveTraffic(g, curve, { count: 1, speed: 0.065, y: 0.048 });
+  } else {
+    // Isolated conservatory: formal stone parterre court with central fountain (zero cut-off road stubs!)
+    const plazaDisk = new THREE.Mesh(new THREE.CircleGeometry(0.16, 20), texMat(tex.plaza, 0.9));
+    plazaDisk.rotation.x = -Math.PI / 2;
+    plazaDisk.position.set(0, 0.0345, 0.22);
+    g.add(plazaDisk);
+    const basin = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.078, 0.026, 12), stoneMat);
+    basin.position.set(0, 0.045, 0.22);
+    g.add(basin);
+    const pool = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.055, 0.055, 0.012, 12),
+      new THREE.MeshStandardMaterial({ color: PAL.water, roughness: 0.14, metalness: 0.16 })
+    );
+    pool.position.set(0, 0.055, 0.22);
+    g.add(pool);
+  }
 
   // Twin symmetrical stone flanking pavilions
   addMiniBuilding(g, 0.22, 0.3, 0.28, -0.28, -0.18, midA, copperMat, "hip");
@@ -358,12 +446,11 @@ export function buildCivicConservatory(tex: EuropeanTextureSet): THREE.Group {
   glow.userData.noShadow = true;
   g.add(glow);
 
-  for (const [tx, tz] of [[-0.28, 0.22], [0.28, 0.22], [0, 0.32], [-0.12, -0.36], [0.12, -0.36]]) {
+  for (const [tx, tz] of [[-0.33, 0.26], [0.33, 0.26], [-0.12, -0.36], [0.12, -0.36]]) {
     addMicroTree(g, tx, 0.032, tz, 0.85, PAL.treeMid);
   }
-  addMicroLamp(g, -0.1, 0.036, 0.12);
-  addMicroLamp(g, 0.1, 0.036, 0.12);
-  attachCurveTraffic(g, curve, { count: 1, speed: 0.07, y: 0.048 });
+  addMicroLamp(g, -0.11, 0.036, 0.12);
+  addMicroLamp(g, 0.11, 0.036, 0.12);
   return g;
 }
 
@@ -455,23 +542,27 @@ export function buildCathedralSquare(tex: EuropeanTextureSet): THREE.Group {
   return g;
 }
 
-export function buildObservatoryPark(tex: EuropeanTextureSet): THREE.Group {
+export function buildObservatoryPark(
+  tex: EuropeanTextureSet,
+  ctx: BlockContext
+): THREE.Group {
   const g = new THREE.Group();
   const stoneMat = texMat(tex.stone, 0.86);
   const copperMat = texMat(tex.roofCopper, 0.56, 0.24);
   const midA = facadeMat(tex.facadeMidA);
   addBlockBase(g, tex, true);
 
-  // Curving hillside access lane ascending around the observatory base
-  addCurvedRibbon(
-    g,
-    [[-0.4, 0.36], [-0.1, 0.34], [0.24, 0.24], [0.34, -0.08]],
-    0.08,
-    texMat(tex.plaza, 0.92),
-    0.036,
-    stoneMat,
-    18
-  );
+  // Context-aware hillside access lane entering flush from S (0, 0.50) and curving cleanly to E (0.50, 0)!
+  const sConn = edgeConnectsRoad(ctx, "S");
+  const eConn = edgeConnectsRoad(ctx, "E");
+  const lanePts: Array<[number, number]> = [];
+  if (sConn) lanePts.push([0, 0.502], [0, 0.36]);
+  else lanePts.push([0, 0.35]);
+  lanePts.push([0.16, 0.28], [0.28, 0.16]);
+  if (eConn) lanePts.push([0.36, 0], [0.502, 0]);
+  else lanePts.push([0.35, 0]);
+
+  addCurvedRibbon(g, lanePts, 0.095, texMat(tex.plaza, 0.92), INTERNAL_ROAD_Y, stoneMat, 22);
 
   const hillA = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.36, 0.09, 10), stoneMat);
   hillA.position.set(-0.04, 0.075, -0.06);
@@ -569,7 +660,7 @@ export function buildGrandStation(tex: EuropeanTextureSet): THREE.Group {
 /** NEW HYPER #5 — Triumphal Rotary: monumental limestone Triumphal Arch inside a context-aware rotary! */
 export function buildTriumphalRotary(
   tex: EuropeanTextureSet,
-  localEdges: ResolvedEdges
+  ctx: BlockContext
 ): THREE.Group {
   const g = new THREE.Group();
   const stoneMat = texMat(tex.stone, 0.85);
@@ -577,7 +668,7 @@ export function buildTriumphalRotary(
   const slateRoof = texMat(tex.roofSlate, 0.78);
   addBlockBase(g, tex, false);
 
-  addContextRoundabout(g, 0.18, 0.3, texMat(tex.avenue, 0.92), stoneMat, localEdges, 0.037);
+  addContextRoundabout(g, 0.18, 0.3, tex, stoneMat, ctx, INTERNAL_ROAD_Y);
 
   const plinth = new THREE.Mesh(new THREE.CylinderGeometry(0.175, 0.185, 0.032, 18), stoneMat);
   plinth.position.y = 0.045;
@@ -608,7 +699,7 @@ export function buildTriumphalRotary(
 /** NEW HYPER #6 — Opera & Galleria: grand copper-domed Opera House on tangential 45° diagonal S ↔ E! */
 export function buildOperaDistrict(
   tex: EuropeanTextureSet,
-  localEdges: ResolvedEdges
+  ctx: BlockContext
 ): THREE.Group {
   const g = new THREE.Group();
   const stoneMat = texMat(tex.stone, 0.84);
@@ -623,7 +714,7 @@ export function buildOperaDistrict(
   });
   addBlockBase(g, tex, false);
 
-  const curve = addDiagonalTangentRoad(g, 0.18, texMat(tex.avenue, 0.92), stoneMat, localEdges, 0.037);
+  const curve = addDiagonalTangentRoad(g, 0.16, texMat(tex.avenue, 0.92), stoneMat, ctx, INTERNAL_ROAD_Y);
 
   // Grand Opera House on NW frontage angled 45° cleanly toward the diagonal boulevard
   const opera = new THREE.Group();
@@ -682,8 +773,11 @@ export function buildOperaDistrict(
   return g;
 }
 
-/** NEW HYPER #7 — Citadel Acropolis: fortified limestone terrace, zigzag ramp & watchtower! */
-export function buildCitadelTerrace(tex: EuropeanTextureSet): THREE.Group {
+/** NEW HYPER #7 — Citadel Acropolis: fortified limestone terrace, zigzag ramp entering flush from S & watchtower! */
+export function buildCitadelTerrace(
+  tex: EuropeanTextureSet,
+  ctx: BlockContext
+): THREE.Group {
   const g = new THREE.Group();
   const stoneMat = texMat(tex.stone, 0.88);
   const lowA = facadeMat(tex.facadeLowA);
@@ -696,15 +790,19 @@ export function buildCitadelTerrace(tex: EuropeanTextureSet): THREE.Group {
   addBox(g, 0.62, 0.14, 0.46, -0.08, 0.1, -0.16, stoneMat);
   addBox(g, 0.48, 0.12, 0.34, -0.1, 0.23, -0.18, stoneMat);
 
-  // Zigzag switchback stone ramp winding up to the citadel gate
+  // Zigzag switchback stone ramp entering perpendicularly from S (0, 0.50) when connected!
+  const sConn = edgeConnectsRoad(ctx, "S");
+  const rampPts: Array<[number, number]> = sConn
+    ? [[0, 0.502], [0, 0.36], [0.18, 0.22], [0.04, 0.08], [0.02, -0.04]]
+    : [[0, 0.35], [0.18, 0.22], [0.04, 0.08], [0.02, -0.04]];
   addCurvedRibbon(
     g,
-    [[0.36, 0.38], [0.02, 0.24], [0.24, 0.08], [0.02, -0.04]],
-    0.07,
+    rampPts,
+    0.085,
     texMat(tex.plaza, 0.92),
-    0.045,
+    INTERNAL_ROAD_Y,
     stoneMat,
-    18
+    22
   );
 
   // Citadel palace keep + slender tall watchtower rising high above!
