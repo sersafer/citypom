@@ -393,6 +393,10 @@ export default function HomePage() {
                 app.setTargetDuration(ms);
               }}
               onSetIntent={app.setIntent}
+              onSetDemoMode={(val) => {
+                soundEngine.playClick();
+                app.setDemoMode(val);
+              }}
             />
           )}
 

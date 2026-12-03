@@ -1050,8 +1050,10 @@ export function useAppState(callbacks?: AppCallbacks) {
           prev.timer.status === "idle" ||
           prev.timer.status === "completed" ||
           prev.timer.status === "canceled";
+        const prevTier = getTierForDuration(prev.timer.targetMs, prev.preferences.demoMode);
+        const matchingPreset = nextPresets.find((p) => p.id === prevTier) ?? nextPresets[1];
         const nextTimer = canResetTarget
-          ? { ...prev.timer, targetMs: nextPresets[1].ms }
+          ? { ...prev.timer, targetMs: matchingPreset.ms }
           : prev.timer;
         return {
           ...prev,

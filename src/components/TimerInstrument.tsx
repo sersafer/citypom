@@ -14,7 +14,7 @@ import {
   getTierForDuration,
 } from "@/lib/timerLogic";
 import { getTierLabelLocalized, UI_STRINGS } from "@/lib/i18n";
-import { Play, Pause, Square, Coffee, RotateCcw, Minus, Plus } from "lucide-react";
+import { Play, Pause, Square, Coffee, RotateCcw, Minus, Plus, Zap } from "lucide-react";
 import { BookplateCorners, InkNibMark } from "./CraftOrnaments";
 import styles from "./TimerInstrument.module.css";
 
@@ -32,6 +32,7 @@ interface Props {
   onStartRest: () => void;
   onSetTarget: (ms: number) => void;
   onSetIntent: (intent: string) => void;
+  onSetDemoMode: (val: boolean) => void;
 }
 
 const TICKS = Array.from({ length: 21 }, (_, i) => i);
@@ -50,6 +51,7 @@ export function TimerInstrument({
   onStartRest,
   onSetTarget,
   onSetIntent,
+  onSetDemoMode,
 }: Props) {
   const [minimized, setMinimized] = useState(false);
 
@@ -146,6 +148,22 @@ export function TimerInstrument({
               ? t.completeTag
               : `${tierCode}${demoMode ? t.previewSuffix : t.focusSuffix}`}
           </span>
+          {!isRunning && !isPaused && (
+            <button
+              type="button"
+              role="switch"
+              aria-checked={demoMode}
+              className={`${styles.quickToggle} ${demoMode ? styles.quickToggleActive : ""}`}
+              onClick={() => onSetDemoMode(!demoMode)}
+              title={t.quickToggleTip}
+            >
+              <Zap size={11} strokeWidth={2.2} />
+              <span>{t.quickToggleLabel}</span>
+              <span className={styles.toggleTrack} aria-hidden>
+                <span className={styles.toggleThumb} />
+              </span>
+            </button>
+          )}
           {(isRunning || isPaused) && (
             <button
               className={styles.collapseBtn}

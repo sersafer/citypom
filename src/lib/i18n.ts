@@ -610,6 +610,8 @@ export const UI_STRINGS = {
       "Every tier draws from 7 Common, 2 Rare & 1 Rare Gem neighborhood. Pair rivers, plazas, old lanes & peaks to spark synergies.",
     quickPreviewLabel: "Quick sandbox pace",
     quickPreviewSub: "5–20s sessions to explore & test",
+    quickToggleLabel: "Quick test",
+    quickToggleTip: "Switch to 5–20s sessions to test & explore without waiting",
     clearIslandBtn: "Clear this island",
 
     // Timer Desk Folio
@@ -766,6 +768,8 @@ export const UI_STRINGS = {
       "Cada duración reparte entre 7 barrios Comunes, 2 Raros y 1 Joya única. Enlaza ríos, plazas, callejuelas y cumbres para despertar sinergias.",
     quickPreviewLabel: "Modo prueba rápida",
     quickPreviewSub: "Sesiones de 5 a 20 s para curiosear",
+    quickToggleLabel: "Modo rápido",
+    quickToggleTip: "Activa sesiones de 5 a 20 s para probar la isla sin esperar",
     clearIslandBtn: "Vaciar esta isla",
 
     // Reloj de sobremesa

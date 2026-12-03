@@ -4,7 +4,7 @@
   left: 50%;
   transform: translateX(-50%);
   z-index: 20;
-  width: min(414px, calc(100vw - 1.5rem));
+  width: min(432px, calc(100vw - 1.5rem));
   background-color: var(--paper);
   background-image: var(--paper-grain);
   border: 1px solid var(--line-strong);
@@ -33,7 +33,7 @@
 
 .readoutRow {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: 0.6rem;
 }
@@ -81,6 +81,8 @@
   display: flex;
   align-items: center;
   gap: 0.45rem;
+  flex-wrap: wrap;
+  justify-content: flex-end;
 }
 
 .modeTag {
@@ -92,6 +94,68 @@
   color: var(--ink-soft);
   border-bottom: 1px solid var(--line);
   padding-bottom: 1px;
+  white-space: nowrap;
+}
+
+.quickToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.22rem 0.42rem 0.22rem 0.48rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--paper-bright);
+  box-shadow: var(--tile-shadow);
+  color: var(--ink-soft);
+  font-family: var(--font-sans);
+  font-size: 0.68rem;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease, transform 0.1s ease;
+}
+.quickToggle:hover {
+  border-color: var(--brass);
+  color: var(--ink);
+}
+.quickToggle:active {
+  transform: translateY(1px);
+}
+
+.quickToggleActive {
+  background: var(--brass-tint);
+  border-color: var(--brass);
+  color: var(--brass);
+}
+.quickToggleActive:hover {
+  color: var(--brass);
+}
+
+.toggleTrack {
+  width: 22px;
+  height: 12px;
+  border-radius: 999px;
+  background: var(--line);
+  padding: 2px;
+  display: inline-flex;
+  align-items: center;
+  transition: background-color 0.16s ease;
+}
+
+.toggleThumb {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--paper-bright);
+  box-shadow: 0 1px 2px rgba(42, 30, 18, 0.28);
+  transition: transform 0.16s ease;
+}
+
+.quickToggleActive .toggleTrack {
+  background: var(--brass);
+}
+
+.quickToggleActive .toggleThumb {
+  transform: translateX(10px);
 }
 
 .collapseBtn {
