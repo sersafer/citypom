@@ -40,15 +40,25 @@ export default function HomePage() {
     toastTimerRef.current = setTimeout(() => setToast(null), 3400);
   }, []);
 
-  // Escape exits Photo Mode
+  // Escape exits Photo Mode; R rotates active blueprint 90°
   useEffect(() => {
-    if (!photoMode) return;
     function onKey(e: KeyboardEvent) {
-      if (e.key === "Escape") setPhotoMode(false);
+      if (e.key === "Escape" && photoMode) {
+        setPhotoMode(false);
+        return;
+      }
+      if (
+        (e.key === "r" || e.key === "R") &&
+        state.pendingDraft &&
+        document.activeElement?.tagName !== "INPUT"
+      ) {
+        soundEngine.playClick();
+        app.rotateBlueprint(hoveredPlot);
+      }
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [photoMode]);
+  }, [app, hoveredPlot, photoMode, state.pendingDraft]);
 
   const app = useAppState({
     onFocusComplete: () => {
@@ -296,6 +306,10 @@ export default function HomePage() {
               onSelectBlueprint={(type) => {
                 soundEngine.playClick();
                 app.selectBlueprint(type);
+              }}
+              onRotateBlueprint={() => {
+                soundEngine.playClick();
+                app.rotateBlueprint(hoveredPlot);
               }}
               onExpandIsland={handleExpandIsland}
               onDismiss={() => {

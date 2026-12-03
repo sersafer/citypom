@@ -21,6 +21,7 @@ import {
   expandGridPreservingBuildings,
   pickCozyPlot,
 } from "@/lib/gameLogic";
+import { findBestOrientation } from "@/lib/topology";
 import {
   DEMO_PRESETS,
   REAL_PRESETS,
@@ -434,7 +435,32 @@ export function useAppState(callbacks?: AppCallbacks) {
         if (!prev.pendingDraft) return prev;
         return {
           ...prev,
-          pendingDraft: { ...prev.pendingDraft, selectedType: type },
+          pendingDraft: {
+            ...prev.pendingDraft,
+            selectedType: type,
+            rotationOverride: null,
+          },
+        };
+      });
+    },
+    [setState]
+  );
+
+  const rotateBlueprint = useCallback(
+    (hoveredPlot?: Position | null) => {
+      setState((prev) => {
+        if (!prev.pendingDraft) return prev;
+        const base =
+          prev.pendingDraft.rotationOverride ??
+          (hoveredPlot
+            ? findBestOrientation(prev.grid, hoveredPlot, prev.pendingDraft.selectedType)
+            : 0);
+        return {
+          ...prev,
+          pendingDraft: {
+            ...prev.pendingDraft,
+            rotationOverride: (base + 1) % 4,
+          },
         };
       });
     },
@@ -460,6 +486,8 @@ export function useAppState(callbacks?: AppCallbacks) {
       if (existing && !isRestoration) return null;
 
       const def = getBuildingDef(draft.selectedType);
+      const chosenVariant =
+        draft.rotationOverride ?? findBestOrientation(prev.grid, pos, draft.selectedType);
       const building: Building = {
         id: nanoid(),
         type: draft.selectedType,
@@ -471,7 +499,7 @@ export function useAppState(callbacks?: AppCallbacks) {
         intent: draft.intent,
         position: pos,
         placedAt: Date.now(),
-        variant: Math.floor(Math.random() * 4),
+        variant: chosenVariant,
         restoredFromRuin: isRestoration,
       };
 
@@ -710,6 +738,7 @@ export function useAppState(callbacks?: AppCallbacks) {
     setConstructionSite,
     // City / Draft
     selectBlueprint,
+    rotateBlueprint,
     dismissDraft,
     placeDraftBuilding,
     demolishBuilding,

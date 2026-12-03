@@ -155,6 +155,7 @@ export function draftForDuration(
     sessionDurationMs: durationMs,
     options,
     selectedType: options[0].type,
+    rotationOverride: null,
     suggestedPlot,
   };
 }
@@ -182,6 +183,7 @@ export function penaltyDraft(
       },
     ],
     selectedType: picked,
+    rotationOverride: null,
     suggestedPlot,
   };
 }

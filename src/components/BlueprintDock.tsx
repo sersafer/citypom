@@ -10,7 +10,7 @@ import {
 import { getBuildingDef, isRuinType } from "@/lib/buildings";
 import { cellKey, evaluateSynergiesAt } from "@/lib/gameLogic";
 import { getTierShortLabel } from "@/lib/timerLogic";
-import { Maximize2, X } from "lucide-react";
+import { Maximize2, RotateCw, X } from "lucide-react";
 import styles from "./BlueprintDock.module.css";
 
 interface Props {
@@ -20,6 +20,7 @@ interface Props {
   hasAvailablePlot: boolean;
   canExpandTo: GridSize | null;
   onSelectBlueprint: (type: BuildingTypeId) => void;
+  onRotateBlueprint: () => void;
   onExpandIsland: (size: GridSize) => void;
   onDismiss: () => void;
 }
@@ -31,6 +32,7 @@ export function BlueprintDock({
   hasAvailablePlot,
   canExpandTo,
   onSelectBlueprint,
+  onRotateBlueprint,
   onExpandIsland,
   onDismiss,
 }: Props) {
@@ -85,14 +87,26 @@ export function BlueprintDock({
             </span>
           </div>
 
-          <button
-            className={styles.closeBtn}
-            onClick={onDismiss}
-            title="Dismiss blueprint"
-            aria-label="Dismiss blueprint"
-          >
-            <X size={13} />
-          </button>
+          <div className={styles.headerActions}>
+            {!isPenalty && (
+              <button
+                className={styles.rotateBtn}
+                onClick={onRotateBlueprint}
+                title="Rotate blueprint 90° (Shortcut: R)"
+              >
+                <RotateCw size={12} />
+                <span>ROTATE [R]</span>
+              </button>
+            )}
+            <button
+              className={styles.closeBtn}
+              onClick={onDismiss}
+              title="Dismiss blueprint"
+              aria-label="Dismiss blueprint"
+            >
+              <X size={13} />
+            </button>
+          </div>
         </div>
 
         {!hasAvailablePlot && canExpandTo && (

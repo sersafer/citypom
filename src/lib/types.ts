@@ -130,6 +130,8 @@ export interface PendingDraft {
   sessionDurationMs: number;
   options: BlueprintOption[];
   selectedType: BuildingTypeId;
+  /** Optional manual 90° rotation override (null = auto-orient to match neighbors!) */
+  rotationOverride: number | null;
   suggestedPlot: Position | null;
 }
 
