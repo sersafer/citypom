@@ -136,9 +136,11 @@ export interface CityMetrics {
 export type TimeOfDay = "morning" | "golden" | "night";
 export type AmbientSoundscape = "off" | "rain" | "breeze" | "cafe";
 export type CameraLens = "iso" | "perspective";
+export type CityStyle = "european" | "editorial" | "nordic";
 
 export interface AppPreferences {
   cityName: string;
+  cityStyle: CityStyle;
   timeOfDay: TimeOfDay;
   cameraLens: CameraLens;
   soundEffects: boolean;

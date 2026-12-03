@@ -55,78 +55,103 @@ export function evaluateSynergiesAt(
   const civicNeighbors = neighbors.filter((n) => n.category === "civic");
   const urbanNeighbors = neighbors.filter((n) => n.category !== "nature");
 
-  // 1. Garden View: Homes next to parks/water/gardens (or nature placed next to homes)
+  // 1. Parkside Living: Residential blocks next to green public spaces
   if (
     (def.category === "residential" && natureNeighbors.length > 0) ||
     (def.category === "nature" && residentialNeighbors.length > 0)
   ) {
     bonuses.push({
-      id: "garden-view",
-      name: "Garden View",
-      description: "Lush greenery framing cozy homes",
-      harmony: 2,
-      population: 2,
+      id: "parkside-living",
+      name: "Parkside Living",
+      description: "Green public spaces breathing life into residential blocks",
+      harmony: 3,
+      population: 6,
     });
   }
 
-  // 2. Market Promenade: Shops/cafés next to homes or other shops
+  // 2. Commercial Spine: Market/Atelier/Canal next to residential or commerce
   if (
     (def.category === "commerce" && (commerceNeighbors.length > 0 || residentialNeighbors.length > 0)) ||
     (def.category === "residential" && commerceNeighbors.length > 0)
   ) {
     bonuses.push({
-      id: "market-promenade",
-      name: "Market Lane",
-      description: "Lively neighborhood commerce street",
-      harmony: 2,
-      population: 3,
+      id: "commercial-spine",
+      name: "Commercial Spine",
+      description: "Active ground-floor streets serving nearby neighborhoods",
+      harmony: 3,
+      population: 8,
     });
   }
 
-  // 3. Cultural Quarter: Civic landmarks next to nature or other civic buildings
+  // 3. Canal Promenade: Canal Quarters linked together or to Portico Square
+  if (
+    type === "bakery" &&
+    neighbors.some((n) => n.type === "bakery" || n.type === "fountain")
+  ) {
+    bonuses.push({
+      id: "canal-promenade",
+      name: "Canal Promenade",
+      description: "Connected waterfront embankments and stone bridges",
+      harmony: 4,
+      population: 10,
+    });
+  }
+
+  // 4. Cultural Axis: Civic blocks paired with nature or civic neighbors
   if (
     (def.category === "civic" && (natureNeighbors.length > 0 || civicNeighbors.length > 0)) ||
     (def.category === "nature" && civicNeighbors.length > 0)
   ) {
     bonuses.push({
-      id: "cultural-quarter",
-      name: "Cultural Quarter",
-      description: "Civic architecture harmonized with public space",
-      harmony: 3,
-      population: 2,
-    });
-  }
-
-  // 4. Town Plaza: Fountain or Pavilion bordering 2+ urban buildings
-  if ((type === "fountain" || type === "gazebo") && urbanNeighbors.length >= 2) {
-    bonuses.push({
-      id: "town-plaza",
-      name: "Town Plaza",
-      description: "A vibrant gathering square at the heart of the block",
+      id: "cultural-axis",
+      name: "Cultural Axis",
+      description: "Monumental civic spaces framed by greenery and plazas",
       harmony: 4,
-      population: 4,
+      population: 8,
     });
   }
 
-  // 5. Heart of the Island: Hyper-focus landmark surrounded by 3+ buildings
+  // 5. Transit Hub: Grand Station boosts every adjacent developed block
+  if (type === "conservatory" && neighbors.length >= 1) {
+    bonuses.push({
+      id: "transit-hub",
+      name: "Transit Hub",
+      description: "Central railway boulevard energizing neighboring districts",
+      harmony: 4,
+      population: 14,
+    });
+  }
+
+  // 6. Town Plaza: Portico Square bordering 2+ urban neighborhoods
+  if (type === "fountain" && urbanNeighbors.length >= 2) {
+    bonuses.push({
+      id: "civic-plaza",
+      name: "Grand Square",
+      description: "A vibrant gathering plaza anchoring the surrounding avenues",
+      harmony: 5,
+      population: 10,
+    });
+  }
+
+  // 7. Metropolitan Core: Hyper-focus district surrounded by 3+ blocks
   if (def.tier === "hyper" && neighbors.length >= 3) {
     bonuses.push({
-      id: "civic-heart",
-      name: "Civic Heart",
-      description: "Landmark anchoring a thriving district",
-      harmony: 5,
-      population: 6,
+      id: "metropolitan-core",
+      name: "Metropolitan Core",
+      description: "Iconic centerpiece anchoring a dense urban skyline",
+      harmony: 6,
+      population: 18,
     });
   }
 
-  // 6. Restored Heritage: Rebuilding on top of an abandoned ruin
+  // 8. Urban Renewal: Rebuilding on top of a halted/overgrown block
   if (restoredFromRuin) {
     bonuses.push({
-      id: "restored-heritage",
-      name: "Restored Heritage",
-      description: "Reclaimed a stalled plot through steady focus",
-      harmony: 3,
-      population: 2,
+      id: "urban-renewal",
+      name: "Urban Renewal",
+      description: "Reclaimed a stalled block through steady focus",
+      harmony: 5,
+      population: 8,
     });
   }
 

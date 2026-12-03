@@ -24,6 +24,7 @@ export const DEFAULT_STATE: AppState = {
   constructionSite: null,
   preferences: {
     cityName: "Solis Isle",
+    cityStyle: "european",
     timeOfDay: "golden",
     cameraLens: "iso",
     soundEffects: true,
@@ -123,12 +124,20 @@ export function loadState(): AppState {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw) as Partial<AppState>;
+      // Sync display names & categories to current 1:500 neighborhood catalog
+      const syncedCells: Record<string, Building> = {};
+      for (const [k, cell] of Object.entries(parsed.grid?.cells ?? {})) {
+        const def = getBuildingDef(cell.type);
+        syncedCells[k] = def
+          ? { ...cell, buildingName: def.name, category: def.category }
+          : cell;
+      }
       return {
         ...DEFAULT_STATE,
         ...parsed,
         version: STATE_VERSION,
         timer: { ...DEFAULT_STATE.timer, ...parsed.timer },
-        grid: { ...DEFAULT_STATE.grid, ...parsed.grid },
+        grid: { ...DEFAULT_STATE.grid, ...parsed.grid, cells: syncedCells },
         preferences: { ...DEFAULT_STATE.preferences, ...parsed.preferences },
       };
     }

@@ -8,248 +8,184 @@ export interface BuildingDefinition {
   tagline: string;
   population: number;
   harmony: number;
-  /** Accent swatch color used in UI cards & map previews */
+  /** Accent swatch color used in architectural blueprint sheets */
   swatch: string;
-  /** Architectural prompt description for optional AI Render */
-  aiVisual: {
-    full: string;
-    short: string;
-  };
 }
 
+/**
+ * 1:500 Architectural Neighborhood Catalog
+ * Each tile represents a complete urban city block (6–18 miniature structures),
+ * scaling organically from green public spaces (Micro) up to metropolitan cores (Hyper).
+ */
 export const BUILDING_CATALOG: Record<BuildingTypeId, BuildingDefinition> = {
-  // ── Micro (10–15 min) ───────────────────────────────────────────────────────
+  // ── Tier 1: Micro (10–15 min) — Public Spaces & Green Lungs ────────────────
   park: {
     type: "park",
-    name: "Pine Grove",
+    name: "Urban Arboretum",
     tier: "micro",
     category: "nature",
-    tagline: "Clustered alpine pines, stone bench & warm path lamp.",
-    population: 2,
-    harmony: 3,
-    swatch: "#6b9b6e",
-    aiVisual: {
-      full: "a serene miniature pine grove park with manicured grass lawns, clusters of conifers, a stone bench, and a warm garden lantern",
-      short: "serene pine grove parks with stone benches and lanterns",
-    },
+    tagline: "Wooded city park with winding gravel walks, pond & fine park lamps.",
+    population: 4,
+    harmony: 5,
+    swatch: "#5f8461",
   },
   fountain: {
     type: "fountain",
-    name: "Courtyard Fountain",
+    name: "Portico Square",
     tier: "micro",
     category: "nature",
-    tagline: "Limestone tiered fountain bringing life to nearby squares.",
-    population: 1,
-    harmony: 4,
-    swatch: "#6ba7b8",
-    aiVisual: {
-      full: "an octagonal limestone courtyard fountain with sparkling turquoise tiered water jets surrounded by cobbled paving",
-      short: "limestone courtyard fountains with turquoise water",
-    },
+    tagline: "Paved civic plaza with slender fountain, linden grid & corner kiosk.",
+    population: 6,
+    harmony: 6,
+    swatch: "#7b9aa8",
   },
   gazebo: {
     type: "gazebo",
-    name: "Tea Pavilion",
+    name: "Terraced Gardens",
     tier: "micro",
     category: "nature",
-    tagline: "Timber garden pavilion nestled beneath cherry blossoms.",
-    population: 2,
-    harmony: 3,
-    swatch: "#d99282",
-    aiVisual: {
-      full: "a cozy timber garden tea pavilion with a terracotta roof surrounded by blossoming pink trees and stone stepping paths",
-      short: "timber garden tea pavilions with blossoming trees",
-    },
+    tagline: "Stepped botanical parterres, miniature glasshouse & cypress hedges.",
+    population: 4,
+    harmony: 5,
+    swatch: "#8ca37d",
   },
 
-  // ── Standard (25–30 min) ────────────────────────────────────────────────────
+  // ── Tier 2: Standard (25–30 min) — Residential & Local Street Fabric ───────
   cottage: {
     type: "cottage",
-    name: "Terracotta Cottage",
+    name: "Old Town Quarter",
     tier: "standard",
     category: "residential",
-    tagline: "Sun-warmed plaster home with clay tiles and hearth chimney.",
-    population: 6,
-    harmony: 2,
-    swatch: "#c86d51",
-    aiVisual: {
-      full: "a charming cream-plaster hillside cottage with a pitched terracotta-tile roof, warm glowing dormer windows, and a smoking stone chimney",
-      short: "cream-plaster hillside cottages with pitched terracotta roofs",
-    },
+    tagline: "8 narrow terraced homes framing a quiet pedestrian lane & courtyard.",
+    population: 28,
+    harmony: 3,
+    swatch: "#b86b52",
   },
   cafe: {
     type: "cafe",
-    name: "Corner Café",
+    name: "Market Street",
     tier: "standard",
     category: "commerce",
-    tagline: "Striped awning, terrace tables & fresh morning espresso.",
-    population: 5,
-    harmony: 3,
-    swatch: "#d49a4c",
-    aiVisual: {
-      full: "a cozy corner artisan café with a cream-and-ochre striped fabric awning, small outdoor bistro tables, and warmly lit display windows",
-      short: "cozy corner cafés with striped awnings and bistro tables",
-    },
+    tagline: "Low shopfront rows with linen awnings around an open market lane.",
+    population: 22,
+    harmony: 4,
+    swatch: "#c79252",
   },
   bookshop: {
     type: "bookshop",
-    name: "Lantern Bookshop",
+    name: "Garden Villas",
     tier: "standard",
-    category: "commerce",
-    tagline: "Slate-blue timber shop with bay windows and glowing shelves.",
-    population: 5,
-    harmony: 3,
-    swatch: "#5a7c91",
-    aiVisual: {
-      full: "a quaint slate-blue two-story neighborhood bookshop with a mansard roof, warm glowing bay windows, and a hanging wrought-iron lantern",
-      short: "slate-blue neighborhood bookshops with warm bay windows",
-    },
+    category: "residential",
+    tagline: "Four detached town villas tucked inside hedged private gardens.",
+    population: 18,
+    harmony: 5,
+    swatch: "#6b8594",
   },
 
-  // ── Deep Work (45–60 min) ───────────────────────────────────────────────────
+  // ── Tier 3: Deep Work (45–60 min) — Mid-Rise Urban Districts ───────────────
   townhouse: {
     type: "townhouse",
-    name: "Canal Rowhouses",
+    name: "Courtyard Block",
     tier: "deep",
     category: "residential",
-    tagline: "Twin stepped-gable homes in sage and warm ochre.",
-    population: 14,
-    harmony: 3,
-    swatch: "#7b937a",
-    aiVisual: {
-      full: "a pair of tall narrow European stepped-gable townhouses painted in sage green and warm ochre with shuttered windows and terracotta roofs",
-      short: "tall narrow stepped-gable townhouses in pastel sage and ochre",
-    },
+    tagline: "5-story European perimeter block enclosing a lush inner garden court.",
+    population: 68,
+    harmony: 5,
+    swatch: "#9c8d79",
   },
   bakery: {
     type: "bakery",
-    name: "Windmill Atelier",
+    name: "Canal Quarter",
     tier: "deep",
     category: "commerce",
-    tagline: "Stone craft mill with turning wooden sails & golden hearth.",
-    population: 12,
-    harmony: 4,
-    swatch: "#b88a64",
-    aiVisual: {
-      full: "a storybook cylindrical limestone windmill atelier with slowly turning wooden lattice sails, conical red-clay cap, and warm hearth glow",
-      short: "limestone windmill ateliers with wooden sails",
-    },
+    tagline: "Slender stone-bridged canal lined with 6 tall narrow merchant houses.",
+    population: 52,
+    harmony: 6,
+    swatch: "#5f8c96",
   },
   library: {
     type: "library",
-    name: "Civic Library",
+    name: "University Quad",
     tier: "deep",
     category: "civic",
-    tagline: "Sandstone colonnade and domed reading hall for deep study.",
-    population: 10,
-    harmony: 5,
-    swatch: "#c7a97b",
-    aiVisual: {
-      full: "a warm sandstone civic library with a classical arched colonnade, tall arched reading-room windows, and a patinated copper dome",
-      short: "sandstone civic libraries with arched colonnades and copper domes",
-    },
+    tagline: "Academic cloister wings, copper library dome & tree-lined lawn.",
+    population: 44,
+    harmony: 7,
+    swatch: "#b8a68a",
   },
   clocktower: {
     type: "clocktower",
-    name: "Bell Clocktower",
+    name: "Atelier District",
     tier: "deep",
-    category: "civic",
-    tagline: "Slender limestone campanile keeping rhythm over the island.",
-    population: 12,
+    category: "commerce",
+    tagline: "Restored sawtooth-roof craft workshops, brick stack & studio yard.",
+    population: 48,
     harmony: 5,
-    swatch: "#8998a3",
-    aiVisual: {
-      full: "a graceful tall limestone bell clocktower with glowing brass clock faces, an arched belfry, and a slender verdigris copper spire",
-      short: "slender limestone clocktowers with copper spires",
-    },
+    swatch: "#a36e58",
   },
 
-  // ── Hyper-Focus (90+ min) ───────────────────────────────────────────────────
-  observatory: {
-    type: "observatory",
-    name: "Star Observatory",
+  // ── Tier 4: Hyper-Focus (90+ min) — Metropolitan Core & Landmarks ──────────
+  spire: {
+    type: "spire",
+    name: "Financial Skyline",
     tier: "hyper",
     category: "civic",
-    tagline: "Ivory domed rotunda and brass telescope facing the sky.",
-    population: 18,
+    tagline: "Cluster of 5 slender stone-and-glass towers rising over an urban podium.",
+    population: 140,
     harmony: 8,
-    swatch: "#5e7599",
-    aiVisual: {
-      full: "an architectural ivory-stone hilltop astronomical observatory with a split copper dome, protruding brass telescope, and terraced walkway",
-      short: "ivory astronomical observatories with copper domes",
-    },
+    swatch: "#5c7a8c",
   },
   cathedral: {
     type: "cathedral",
-    name: "Sunlit Citadel",
+    name: "Cathedral Square",
     tier: "hyper",
     category: "civic",
-    tagline: "Monumental arched sanctuary crowned with twin ivory spires.",
-    population: 24,
-    harmony: 9,
-    swatch: "#d68c72",
-    aiVisual: {
-      full: "a breathtaking Monument-Valley-inspired grand stone sanctuary with geometric arches, glowing rose window, terraced steps, and twin slender spires",
-      short: "grand architectural sanctuaries with geometric arches and twin spires",
-    },
+    tagline: "Limestone basilica & needle spire anchored by surrounding old-town roofs.",
+    population: 85,
+    harmony: 11,
+    swatch: "#c7987c",
   },
-  spire: {
-    type: "spire",
-    name: "Cloud Spire",
+  observatory: {
+    type: "observatory",
+    name: "Observatory Park",
     tier: "hyper",
     category: "civic",
-    tagline: "Tapered limestone and sunlit glass tower with sky beacon.",
-    population: 28,
-    harmony: 8,
-    swatch: "#6a95a8",
-    aiVisual: {
-      full: "a soaring tapered art-deco limestone and sunlit glass landmark tower rising high above surrounding rooftops with a golden lantern crown",
-      short: "soaring tapered limestone-and-glass landmark towers",
-    },
+    tagline: "Terraced hillside science park with twin astronomical domes & pines.",
+    population: 60,
+    harmony: 12,
+    swatch: "#5c7494",
   },
   conservatory: {
     type: "conservatory",
-    name: "Botanical Dome",
+    name: "Grand Station",
     tier: "hyper",
-    category: "nature",
-    tagline: "Glass-and-iron pavilion sheltering a luminous indoor forest.",
-    population: 16,
+    category: "civic",
+    tagline: "Vaulted iron-and-glass train hall, slender clocktower & transit plaza.",
+    population: 110,
     harmony: 10,
-    swatch: "#5ca082",
-    aiVisual: {
-      full: "a grand Victorian glass-and-wrought-iron botanical conservatory dome glowing softly from within with lush emerald palm trees and warm lanterns",
-      short: "grand glass botanical conservatory domes",
-    },
+    swatch: "#638a7c",
   },
 
-  // ── Penalty / Unfinished ────────────────────────────────────────────────────
+  // ── Penalty / Unfinished (Restorable) ──────────────────────────────────────
   scaffold: {
     type: "scaffold",
-    name: "Halted Scaffold",
+    name: "Excavation Site",
     tier: null,
     category: "ruin",
-    tagline: "Work paused mid-build. Complete a session here to restore it.",
+    tagline: "Fenced foundation pit & slender tower crane. Complete a focus block to build.",
     population: 0,
-    harmony: -2,
-    swatch: "#9e8b7b",
-    aiVisual: {
-      full: "an unfinished construction plot with exposed wooden scaffolding, stacked stone blocks, and waiting masonry",
-      short: "unfinished plots with wooden scaffolding",
-    },
+    harmony: -3,
+    swatch: "#9c8a78",
   },
   ruins: {
     type: "ruins",
-    name: "Mossy Ruin",
+    name: "Overgrown Block",
     tier: null,
     category: "ruin",
-    tagline: "Weathered arches reclaimed by ivy. Ready for restoration.",
+    tagline: "Empty stone foundations reclaimed by wild meadow. Ready for renewal.",
     population: 0,
-    harmony: -2,
-    swatch: "#888378",
-    aiVisual: {
-      full: "quiet weathered stone ruins with partially collapsed arches draped in green ivy and soft moss",
-      short: "weathered stone ruins draped in ivy",
-    },
+    harmony: -3,
+    swatch: "#7d7a72",
   },
 };
 
@@ -257,7 +193,7 @@ export const TIER_BUILDING_TYPES: Record<SessionTier, BuildingTypeId[]> = {
   micro: ["park", "fountain", "gazebo"],
   standard: ["cottage", "cafe", "bookshop"],
   deep: ["townhouse", "bakery", "library", "clocktower"],
-  hyper: ["observatory", "cathedral", "spire", "conservatory"],
+  hyper: ["spire", "cathedral", "observatory", "conservatory"],
 };
 
 export const RUIN_TYPES: BuildingTypeId[] = ["scaffold", "ruins"];
