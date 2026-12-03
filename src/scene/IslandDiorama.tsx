@@ -695,9 +695,9 @@ export const IslandDiorama = forwardRef<IslandDioramaHandle, Props>(function Isl
           obj.rotation.y = -a;
         } else if (anim === "waterfallMist") {
           const idx = (obj.userData.mistIdx as number) || 0;
-          const cyc = (elapsed * 0.9 + idx * 0.33) % 1;
-          obj.position.y = -0.15 - cyc * 1.15;
-          obj.scale.setScalar(0.5 + Math.sin(cyc * Math.PI) * 0.7);
+          const cyc = (elapsed * 1.05 + idx * 0.25) % 1;
+          obj.position.y = -0.06 - cyc * 0.56;
+          obj.scale.setScalar(0.35 + Math.sin(cyc * Math.PI) * 0.85);
         } else if (anim === "water") {
           obj.scale.y = 0.88 + Math.sin(elapsed * 6.5) * 0.14;
         } else if (anim === "sway") {

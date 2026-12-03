@@ -629,18 +629,34 @@ export function buildOperaDistrict(
   const opera = new THREE.Group();
   opera.position.set(-0.14, 0.032, -0.14);
   opera.rotation.y = Math.PI / 4;
-  addBox(opera, 0.42, 0.3, 0.24, 0, 0.15, 0, stoneMat);
-  addBox(opera, 0.38, 0.06, 0.18, 0, 0.33, -0.02, midA);
+  // Classical multi-window limestone opera house with cornice & colonnade loggia
+  addBox(opera, 0.44, 0.045, 0.28, 0, 0.022, 0.01, stoneMat); // grand stepped plinth
+  addBox(opera, 0.42, 0.26, 0.24, 0, 0.17, 0, midA); // fenestrated main volume
+  addBox(opera, 0.44, 0.025, 0.26, 0, 0.305, 0, stoneMat); // classical cornice
+  addBox(opera, 0.36, 0.055, 0.18, 0, 0.34, -0.02, midA); // upper attic stage house
   const opDome = new THREE.Mesh(
     new THREE.SphereGeometry(0.13, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2),
     copperMat
   );
-  opDome.position.set(0, 0.35, -0.01);
+  opDome.position.set(0, 0.36, -0.01);
   opera.add(opDome);
   const finial = new THREE.Mesh(new THREE.SphereGeometry(0.022, 6, 6), matte(PAL.brass, 0.35, 0.5));
-  finial.position.set(0, 0.49, -0.01);
+  finial.position.set(0, 0.5, -0.01);
   opera.add(finial);
-  addBox(opera, 0.32, 0.12, 0.03, 0, 0.18, 0.122, makeLanternMat());
+  // Recessed warm-lit grand foyer behind a 5-column limestone portico
+  addBox(opera, 0.24, 0.095, 0.016, 0, 0.125, 0.122, makeLanternMat());
+  for (const cx of [-0.14, -0.07, 0, 0.07, 0.14]) {
+    const col = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.013, 0.14, 6), stoneMat);
+    col.position.set(cx, 0.115, 0.142);
+    opera.add(col);
+  }
+  addBox(opera, 0.33, 0.026, 0.048, 0, 0.195, 0.138, stoneMat); // portico entablature
+  const pedGeo = new THREE.CylinderGeometry(0, 0.16, 0.045, 3);
+  pedGeo.rotateY(Math.PI / 6);
+  const pediment = new THREE.Mesh(pedGeo, stoneMat);
+  pediment.scale.set(1.05, 1, 0.28);
+  pediment.position.set(0, 0.228, 0.138);
+  opera.add(pediment);
   g.add(opera);
 
   // Glass-roofed shopping Galleria opposite on SE corner

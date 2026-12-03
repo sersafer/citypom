@@ -478,26 +478,35 @@ export function addEdgeTerminations(
       basin.add(capPool);
       parent.add(basin);
     } else if (res === "waterfall") {
-      // Stone spillway carrying water over the floating island rim + cascading waterfall!
+      // Sculpted limestone spillway + tapered misty cascade dissolving under the floating rim
       const wf = new THREE.Group();
       wf.position.set(x * 1.12, 0.03, z * 1.12);
       wf.rotation.y = rotY;
 
-      // Stone flume channels extending cleanly to the island stone parapet
-      addBox(wf, 0.03, 0.04, 0.36, -0.1, 0.0, 0.16, stoneMat);
-      addBox(wf, 0.03, 0.04, 0.36, 0.1, 0.0, 0.16, stoneMat);
-      addBox(wf, 0.17, 0.016, 0.38, 0, -0.004, 0.17, waterMat);
+      // Stone flume walls & projecting aqueduct spout lip over the parapet
+      addBox(wf, 0.032, 0.044, 0.38, -0.095, 0.002, 0.17, stoneMat);
+      addBox(wf, 0.032, 0.044, 0.38, 0.095, 0.002, 0.17, stoneMat);
+      addBox(wf, 0.19, 0.022, 0.06, 0, -0.014, 0.35, stoneMat);
+      addBox(wf, 0.16, 0.016, 0.38, 0, -0.003, 0.175, waterMat);
 
-      // Vertical waterfall sheet plunging over the floating cliff edge
-      const sheet = new THREE.Mesh(new THREE.BoxGeometry(0.16, 1.35, 0.05), waterMat);
-      sheet.position.set(0, -0.68, 0.36);
+      // Tapered waterfall ribbon hugging the island rim and dissolving into mist
+      const fallGeo = new THREE.CylinderGeometry(0.072, 0.032, 0.56, 6);
+      const sheet = new THREE.Mesh(fallGeo, waterMat);
+      sheet.scale.set(1.15, 1, 0.42);
+      sheet.position.set(0, -0.29, 0.365);
       sheet.userData.noShadow = true;
       wf.add(sheet);
 
-      // Rising mist droplets along the fall
-      for (let m = 0; m < 3; m++) {
-        const drop = new THREE.Mesh(new THREE.DodecahedronGeometry(0.055, 0), mistMat);
-        drop.position.set((m - 1) * 0.04, -0.4, 0.39);
+      // White foam crest right at the spill lip
+      const crest = new THREE.Mesh(new THREE.BoxGeometry(0.155, 0.022, 0.045), mistMat);
+      crest.position.set(0, -0.012, 0.365);
+      crest.userData.noShadow = true;
+      wf.add(crest);
+
+      // Animated falling mist puffs dissolving cleanly beneath the cliff
+      for (let m = 0; m < 4; m++) {
+        const drop = new THREE.Mesh(new THREE.DodecahedronGeometry(0.042, 0), mistMat);
+        drop.position.set(((m % 3) - 1) * 0.045, -0.25, 0.385);
         drop.userData.animType = "waterfallMist";
         drop.userData.mistIdx = m;
         drop.userData.noShadow = true;
