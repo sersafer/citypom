@@ -77,58 +77,123 @@ export function localizeDistrictTitle(title: string, locale: Locale): string {
   return DISTRICT_TITLES_ES[title] ?? title;
 }
 
-// ─── Localized Synergies (11) ─────────────────────────────────────────────────
+// ─── Localized Synergies (11) with Clear Trigger Rules ────────────────────────
 
-const SYNERGY_ES: Record<string, { name: string; description: string }> = {
+const SYNERGY_INFO: Record<
+  string,
+  {
+    enName: string;
+    esName: string;
+    enRule: string;
+    esRule: string;
+    enShort: string;
+    esShort: string;
+  }
+> = {
   "parkside-living": {
-    name: "Vida junto al Parque",
-    description: "Zonas verdes dando respiro a los barrios residenciales",
+    enName: "Parkside Living",
+    esName: "Vida junto al Parque",
+    enRule: "Place a Residential block next to a Park / Nature block (or vice versa).",
+    esRule: "Coloca un barrio Residencial junto a un Parque o zona natural (o viceversa).",
+    enShort: "Residential + Park",
+    esShort: "Viviendas + Parque",
   },
   "commercial-spine": {
-    name: "Eje Comercial",
-    description: "Calles activas con comercio sirviendo a los barrios vecinos",
+    enName: "Commercial Spine",
+    esName: "Eje Comercial",
+    enRule: "Place a Commerce block next to Residential or another Commerce block.",
+    esRule: "Coloca un barrio Comercial junto a Viviendas u otro barrio Comercial.",
+    enShort: "Commerce + Homes/Shops",
+    esShort: "Comercio + Viviendas",
   },
   "waterfront-promenade": {
-    name: "Paseo Fluvial",
-    description: "Ríos, canales y dársenas conectados de forma continua",
+    enName: "Waterfront Promenade",
+    esName: "Paseo Fluvial",
+    enRule: "Connect any Water block (River, Millstream, Canal, Harbor, Aqueduct, Lagoon) to another Water block or Portico Square.",
+    esRule: "Conecta cualquier bloque de Agua (Río, Molino, Canal, Dársena, Acueducto, Laguna) con otro de Agua o Plaza Porticada.",
+    enShort: "Water + Water",
+    esShort: "Agua + Agua",
   },
   "grand-axis": {
-    name: "Gran Eje Urbano",
-    description: "Bulevares diagonales, rotondas y tranvías enlazados",
+    enName: "Grand Urban Axis",
+    esName: "Gran Eje Urbano",
+    enRule: "Link a Diagonal boulevard, Roundabout, or Tramway Avenue next to another Diagonal, Roundabout, Tramway, or Grand Station.",
+    esRule: "Enlaza una calle Diagonal, Rotonda o Tranvía junto a otra Diagonal, Rotonda, Tranvía o Gran Estación.",
+    enShort: "Diagonal / Rotary / Tram",
+    esShort: "Diagonal / Rotonda / Tranvía",
   },
   "historic-quarter": {
-    name: "Casco Histórico",
-    description: "Calles sinuosas y callejones formando un barrio antiguo",
+    enName: "Historic Quarter",
+    esName: "Casco Histórico",
+    enRule: "Group Winding lanes, Cul-de-sacs, or Old Town Quarters next to each other or Cathedral Square.",
+    esRule: "Agrupa calles Sinuosas, Fondos de Saco o Barrio Antiguo entre sí o junto a la Catedral.",
+    enShort: "Winding / Old Town",
+    esShort: "Calles Sinuosas / Antiguo",
   },
   "cultural-axis": {
-    name: "Eje Cultural",
-    description: "Edificios cívicos arropados por plazas y jardines",
+    enName: "Cultural Axis",
+    esName: "Eje Cultural",
+    enRule: "Place a Civic landmark next to a Park / Nature block or another Civic landmark.",
+    esRule: "Coloca un edificio Cívico junto a un Parque o junto a otro edificio Cívico.",
+    enShort: "Civic + Park/Civic",
+    esShort: "Cívico + Parque/Cívico",
   },
   "transit-hub": {
-    name: "Nodo de Transporte",
-    description: "Tren y tranvía dinamizando los barrios colindantes",
+    enName: "Transit Hub",
+    esName: "Nodo de Transporte",
+    enRule: "Place Grand Station or Tramway Avenue next to any built neighborhood.",
+    esRule: "Coloca Gran Estación o Avenida del Tranvía junto a cualquier barrio construido.",
+    enShort: "Station/Tram + Any Block",
+    esShort: "Estación/Tranvía + Vecino",
   },
   "civic-plaza": {
-    name: "Gran Plaza",
-    description: "Plaza central articulando las avenidas de alrededor",
+    enName: "Grand Square",
+    esName: "Gran Plaza",
+    enRule: "Surround Portico Square or Star Roundabout with 2 or more urban (non-park) blocks.",
+    esRule: "Rodea Plaza Porticada o Rotonda de la Estrella con 2 o más barrios urbanos.",
+    enShort: "Square/Rotary + ≥2 Urban",
+    esShort: "Plaza/Rotonda + ≥2 Urbanos",
   },
   "metropolitan-core": {
-    name: "Núcleo Metropolitano",
-    description: "Hito urbano rodeado por un denso tejido de ciudad",
+    enName: "Metropolitan Core",
+    esName: "Núcleo Metropolitano",
+    enRule: "Place any Hyper-Focus landmark surrounded by 3 or more neighboring blocks.",
+    esRule: "Coloca cualquier barrio de Hiperfoco rodeado por 3 o más barrios vecinos.",
+    enShort: "Hyper Block + ≥3 Neighbors",
+    esShort: "Hiperfoco + ≥3 Vecinos",
   },
   "alpine-panorama": {
-    name: "Panorama Alpino",
-    description: "Colinas y cumbres enmarcando ríos, pinos y vistas",
+    enName: "Alpine Panorama",
+    esName: "Panorama Alpino",
+    enRule: "Place any Hill or Mountain block next to another Mountain, a Water block, or a Park.",
+    esRule: "Coloca cualquier Colina o Montaña junto a otra Montaña, un bloque de Agua o un Parque.",
+    enShort: "Mountain + Peak/Water/Park",
+    esShort: "Montaña + Agua/Parque/Pico",
   },
   "urban-renewal": {
-    name: "Renovación Urbana",
-    description: "Parcela abandonada recuperada gracias a tu concentración",
+    enName: "Urban Renewal",
+    esName: "Renovación Urbana",
+    enRule: "Place any completed focus blueprint directly on top of an abandoned Ruin / Halted Site to restore it.",
+    esRule: "Coloca cualquier plano ganado directamente encima de una Ruina u Obra Detenida para restaurarla.",
+    enShort: "Build over Ruin",
+    esShort: "Construir sobre Ruina",
   },
 };
 
 export function localizeSynergyName(id: string, fallbackName: string, locale: Locale): string {
-  if (locale === "en") return fallbackName;
-  return SYNERGY_ES[id]?.name ?? fallbackName;
+  const info = SYNERGY_INFO[id];
+  if (!info) return fallbackName;
+  return locale === "es" ? info.esName : info.enName;
+}
+
+export function getSynergyRuleText(id: string, locale: Locale): { name: string; rule: string; short: string } {
+  const info = SYNERGY_INFO[id];
+  if (!info) return { name: id, rule: "", short: "" };
+  return {
+    name: locale === "es" ? info.esName : info.enName,
+    rule: locale === "es" ? info.esRule : info.enRule,
+    short: locale === "es" ? info.esShort : info.enShort,
+  };
 }
 
 // ─── Localized 40 Neighborhoods + 2 Ruins ─────────────────────────────────────
@@ -445,6 +510,8 @@ export const UI_STRINGS = {
     printTip: "Capture architectural print",
     printLabel: "PRINT",
     settingsTip: "System, Language & Catalog",
+    guideTip: "Urban Field Guide — Rules, Synergies & 40 Neighborhoods",
+    guideLabel: "GUIDE",
     langTip: "Switch language (EN / ES)",
 
     audioHeader: "AUDIO // SOUNDSCAPE",
@@ -581,6 +648,8 @@ export const UI_STRINGS = {
     printTip: "Capturar lámina arquitectónica",
     printLabel: "LÁMINA",
     settingsTip: "Sistema, idioma y catálogo",
+    guideTip: "Guía Urbana — Reglas, Sinergias y los 40 Barrios",
+    guideLabel: "GUÍA",
     langTip: "Cambiar idioma (ES / EN)",
 
     audioHeader: "AUDIO // AMBIENTE",

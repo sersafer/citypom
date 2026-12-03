@@ -217,6 +217,63 @@ export function evaluateSynergiesAt(
   return bonuses;
 }
 
+export interface SynergyRuleMeta {
+  id: string;
+  name: string;
+  harmony: number;
+  population: number;
+}
+
+export const SYNERGY_RULES_CATALOG: SynergyRuleMeta[] = [
+  { id: "parkside-living", name: "Parkside Living", harmony: 3, population: 6 },
+  { id: "commercial-spine", name: "Commercial Spine", harmony: 3, population: 8 },
+  { id: "waterfront-promenade", name: "Waterfront Promenade", harmony: 5, population: 10 },
+  { id: "grand-axis", name: "Grand Urban Axis", harmony: 5, population: 12 },
+  { id: "historic-quarter", name: "Historic Quarter", harmony: 4, population: 8 },
+  { id: "cultural-axis", name: "Cultural Axis", harmony: 4, population: 8 },
+  { id: "transit-hub", name: "Transit Hub", harmony: 4, population: 14 },
+  { id: "civic-plaza", name: "Grand Square", harmony: 5, population: 10 },
+  { id: "metropolitan-core", name: "Metropolitan Core", harmony: 6, population: 18 },
+  { id: "alpine-panorama", name: "Alpine Panorama", harmony: 6, population: 10 },
+  { id: "urban-renewal", name: "Urban Renewal", harmony: 5, population: 8 },
+];
+
+/** Counts how many blocks on the current island activate each synergy ID */
+export function getActiveSynergyCounts(grid: GridState): Record<string, number> {
+  const counts: Record<string, number> = {};
+  for (const b of Object.values(grid.cells)) {
+    if (isRuinType(b.type)) continue;
+    for (const s of evaluateSynergiesAt(grid, b.position, b.type, b.restoredFromRuin)) {
+      counts[s.id] = (counts[s.id] ?? 0) + 1;
+    }
+  }
+  return counts;
+}
+
+/** Returns all synergy IDs that a given building type can potentially trigger */
+export function getPotentialSynergyIds(type: BuildingTypeId): string[] {
+  if (isRuinType(type)) return [];
+  const def = getBuildingDef(type);
+  const ids: string[] = [];
+
+  if (def.category === "residential" || def.category === "nature") ids.push("parkside-living");
+  if (def.category === "commerce" || def.category === "residential") ids.push("commercial-spine");
+  if (def.roadPattern === "water") ids.push("waterfront-promenade");
+  if (def.roadPattern === "diagonal" || def.roadPattern === "roundabout" || type === "tram_avenue") {
+    ids.push("grand-axis");
+  }
+  if (def.roadPattern === "winding" || def.roadPattern === "culdesac" || type === "cottage") {
+    ids.push("historic-quarter");
+  }
+  if (def.category === "civic" || def.category === "nature") ids.push("cultural-axis");
+  if (type === "conservatory" || type === "tram_avenue") ids.push("transit-hub");
+  if (type === "fountain" || type === "roundabout_park") ids.push("civic-plaza");
+  if (def.tier === "hyper") ids.push("metropolitan-core");
+  if (def.roadPattern === "mountain" || type === "aqueduct_valley") ids.push("alpine-panorama");
+
+  return ids;
+}
+
 export function resolveHarmonyTier(
   harmony: number,
   buildingCount: number,

@@ -126,6 +126,53 @@
   letter-spacing: 0.06em;
 }
 
+.clueBar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.34rem 0.65rem;
+  border-bottom: 1px solid var(--line);
+  background: var(--paper-alt);
+  font-size: 0.67rem;
+  color: var(--ink-soft);
+}
+
+.clueTag {
+  font-family: var(--font-mono);
+  font-size: 0.58rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--sage);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.clueList {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1;
+}
+
+.clueGuideBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--ink);
+  padding: 0.14rem 0.4rem;
+  font-family: var(--font-mono);
+  font-size: 0.58rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  flex-shrink: 0;
+}
+.clueGuideBtn:hover {
+  background: var(--ink);
+  color: var(--paper);
+}
+
 .options {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));

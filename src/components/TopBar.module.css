@@ -119,6 +119,18 @@
   gap: 0.36rem;
 }
 
+.harmonyBtn {
+  border: none;
+  border-left: 1px solid var(--line);
+  background: transparent;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: inherit;
+}
+.harmonyBtn:hover {
+  background: var(--paper-alt);
+}
+
 .harmonyStrained {
   color: var(--danger) !important;
 }

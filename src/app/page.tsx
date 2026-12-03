@@ -15,6 +15,7 @@ import { BlueprintDock } from "@/components/BlueprintDock";
 import { BuildingPlaque } from "@/components/BuildingPlaque";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { PostcardStudioModal } from "@/components/PostcardStudioModal";
+import { FieldGuideModal, GuideTab } from "@/components/FieldGuideModal";
 import { Eye, Camera } from "lucide-react";
 import styles from "./page.module.css";
 
@@ -32,6 +33,7 @@ export default function HomePage() {
   const [showResetConfirm, setShowResetConfirm] = useState(false);
   const [postcardSnapshot, setPostcardSnapshot] = useState<string | null>(null);
   const [showPostcardModal, setShowPostcardModal] = useState(false);
+  const [guideTab, setGuideTab] = useState<GuideTab | null>(null);
   const [photoMode, setPhotoMode] = useState(false);
 
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -220,6 +222,7 @@ export default function HomePage() {
             onSetAmbientVolume={app.setAmbientVolume}
             onSetDemoMode={app.setDemoMode}
             onExpandIsland={handleExpandIsland}
+            onOpenGuide={(tab) => setGuideTab(tab)}
             onOpenPostcard={handleOpenPostcard}
             onEnterPhotoMode={() => {
               setSelectedPlot(null);
@@ -316,6 +319,10 @@ export default function HomePage() {
                 soundEngine.playClick();
                 app.rotateBlueprint(hoveredPlot);
               }}
+              onOpenSynergyGuide={() => {
+                soundEngine.playClick();
+                setGuideTab("synergies");
+              }}
               onExpandIsland={handleExpandIsland}
               onDismiss={() => {
                 soundEngine.playClick();
@@ -339,6 +346,17 @@ export default function HomePage() {
             pushToast(t.toastReset);
           }}
           onCancel={() => setShowResetConfirm(false)}
+        />
+      )}
+
+      {guideTab && (
+        <FieldGuideModal
+          initialTab={guideTab}
+          locale={locale}
+          grid={state.grid}
+          metrics={metrics}
+          demoMode={state.preferences.demoMode}
+          onClose={() => setGuideTab(null)}
         />
       )}
 

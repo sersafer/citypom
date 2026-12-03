@@ -24,7 +24,9 @@ import {
   EyeOff,
   Maximize2,
   Trash2,
+  BookOpen,
 } from "lucide-react";
+import type { GuideTab } from "./FieldGuideModal";
 import styles from "./TopBar.module.css";
 
 interface Props {
@@ -43,6 +45,7 @@ interface Props {
   onSetAmbientVolume: (vol: number) => void;
   onSetDemoMode: (val: boolean) => void;
   onExpandIsland: (size: GridSize) => void;
+  onOpenGuide: (tab: GuideTab) => void;
   onOpenPostcard: () => void;
   onEnterPhotoMode: () => void;
   onResetCamera: () => void;
@@ -66,6 +69,7 @@ export function TopBar({
   onSetAmbientVolume,
   onSetDemoMode,
   onExpandIsland,
+  onOpenGuide,
   onOpenPostcard,
   onEnterPhotoMode,
   onResetCamera,
@@ -150,8 +154,13 @@ export function TopBar({
             <span className={styles.metricCell} title={t.statPopTip}>
               {t.statPop} <strong>{String(metrics.population).padStart(2, "0")}</strong>
             </span>
-            <span
-              className={`${styles.metricCell} ${styles.harmonyCell}`}
+            <button
+              type="button"
+              className={`${styles.metricCell} ${styles.harmonyCell} ${styles.harmonyBtn}`}
+              onClick={() => {
+                onPlayClick();
+                onOpenGuide("rules");
+              }}
               title={harmonyTooltip}
             >
               <span>{t.statHarmony}</span>
@@ -184,7 +193,7 @@ export function TopBar({
                   />
                 ))}
               </span>
-            </span>
+            </button>
             {totalFocusMs > 0 && (
               <span className={styles.metricCell} title={t.statFocusTip}>
                 {t.statFocus} <strong>{formatDuration(totalFocusMs)}</strong>
@@ -307,6 +316,19 @@ export function TopBar({
             aria-label={t.hideHudTip}
           >
             <EyeOff size={13} />
+          </button>
+
+          {/* Urban Field Guide (Synergies, Rules & 40 Blocks) */}
+          <button
+            className={styles.keyPrint}
+            onClick={() => {
+              onPlayClick();
+              onOpenGuide("synergies");
+            }}
+            title={t.guideTip}
+          >
+            <BookOpen size={13} />
+            <span className={styles.printLabel}>{t.guideLabel}</span>
           </button>
 
           {/* Print / Postcard Capture */}

@@ -1,0 +1,441 @@
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  background: rgba(16, 15, 13, 0.56);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.2rem;
+  animation: fadeIn 0.14s ease;
+}
+
+.modal {
+  width: min(860px, 100%);
+  max-height: min(84dvh, 720px);
+  background: var(--paper);
+  border: 1px solid var(--line-strong);
+  box-shadow: 6px 6px 0 rgba(20, 18, 15, 0.28);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.header {
+  display: flex;
+  align-items: stretch;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--line-strong);
+  background: var(--paper-alt);
+  flex-shrink: 0;
+  flex-wrap: wrap;
+}
+
+.headerLeft {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.5rem 0.85rem;
+}
+
+.code {
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  background: var(--ink);
+  color: var(--paper);
+  padding: 0.2rem 0.45rem;
+}
+
+.title {
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.tabs {
+  display: inline-flex;
+  align-items: stretch;
+  margin-left: auto;
+}
+
+.tab {
+  border: none;
+  border-left: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink-soft);
+  padding: 0.55rem 0.8rem;
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}
+.tab:hover {
+  background: var(--paper);
+  color: var(--ink);
+}
+.tabActive {
+  background: var(--signal);
+  color: #fff;
+}
+.tabActive:hover {
+  background: var(--signal);
+  color: #fff;
+}
+
+.closeBtn {
+  width: 38px;
+  border: none;
+  border-left: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink-soft);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.closeBtn:hover {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.body {
+  padding: 1rem 1.1rem 1.2rem;
+  overflow-y: auto;
+  flex: 1;
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.lead {
+  font-size: 0.78rem;
+  line-height: 1.5;
+  color: var(--ink-soft);
+  border-left: 2px solid var(--signal);
+  padding-left: 0.7rem;
+}
+
+/* ── Synergies Grid ──────────────────────────────────────── */
+.synGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(248px, 1fr));
+  gap: 0.55rem;
+}
+
+.synCard {
+  border: 1px solid var(--line);
+  background: var(--paper-alt);
+  padding: 0.65rem 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.synCardActive {
+  border-color: var(--sage);
+  background: var(--sage-tint);
+}
+
+.synTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+}
+
+.synName {
+  font-family: var(--font-display);
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.activePill,
+.inactivePill {
+  font-family: var(--font-mono);
+  font-size: 0.56rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  padding: 0.12rem 0.36rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  white-space: nowrap;
+}
+
+.activePill {
+  background: var(--sage);
+  color: #fff;
+}
+
+.inactivePill {
+  border: 1px solid var(--line);
+  color: var(--ink-faint);
+}
+
+.synRule {
+  font-size: 0.72rem;
+  line-height: 1.44;
+  color: var(--ink-soft);
+}
+
+.synMeta {
+  margin-top: auto;
+  padding-top: 0.35rem;
+  border-top: 1px solid var(--line);
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  font-weight: 700;
+  color: var(--ink);
+  letter-spacing: 0.04em;
+}
+
+/* ── Rules & Harmony Ladder ──────────────────────────────── */
+.platesGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 0.6rem;
+}
+
+.rulePlate {
+  border: 1px solid var(--line);
+  background: var(--paper-alt);
+  padding: 0.75rem 0.85rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.32rem;
+}
+
+.plateNum {
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  font-weight: 700;
+  color: var(--signal);
+  letter-spacing: 0.08em;
+}
+
+.plateTitle {
+  font-family: var(--font-display);
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.plateText {
+  font-size: 0.73rem;
+  line-height: 1.48;
+  color: var(--ink-soft);
+}
+
+.ladderWrap {
+  border: 1px solid var(--line-strong);
+  background: var(--paper);
+}
+
+.ladderHeader {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  padding: 0.45rem 0.75rem;
+  background: var(--paper-alt);
+  border-bottom: 1px solid var(--line);
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  font-weight: 700;
+  color: var(--ink-soft);
+  letter-spacing: 0.05em;
+}
+
+.ladderRows {
+  display: flex;
+  flex-direction: column;
+}
+
+.ladderRow {
+  display: grid;
+  grid-template-columns: 28px 104px 42px 1fr auto;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.48rem 0.75rem;
+  border-bottom: 1px solid var(--line);
+  font-size: 0.72rem;
+}
+.ladderRow:last-child {
+  border-bottom: none;
+}
+
+.ladderRowActive {
+  background: var(--signal-tint);
+  box-shadow: inset 3px 0 0 var(--signal);
+}
+
+.ladderNum {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  color: var(--ink-faint);
+}
+
+.ladderName {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: var(--ink);
+  letter-spacing: 0.04em;
+}
+
+.ladderPips {
+  display: inline-flex;
+  gap: 2px;
+}
+
+.pip {
+  width: 5px;
+  height: 9px;
+  background: var(--line);
+}
+.pipSage {
+  background: var(--sage);
+}
+.pipDanger {
+  background: var(--danger);
+}
+.pipGold {
+  background: #b8882c;
+}
+
+.ladderHint {
+  color: var(--ink-soft);
+  line-height: 1.35;
+}
+
+.currentBadge {
+  font-family: var(--font-mono);
+  font-size: 0.58rem;
+  font-weight: 700;
+  background: var(--signal);
+  color: #fff;
+  padding: 0.14rem 0.38rem;
+  letter-spacing: 0.06em;
+}
+
+/* ── 40-Block Catalog Index ──────────────────────────────── */
+.catalogTiers {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.tierBlock {
+  border: 1px solid var(--line);
+}
+
+.tierBlockHead {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  padding: 0.4rem 0.7rem;
+  background: var(--paper-alt);
+  border-bottom: 1px solid var(--line);
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--ink);
+}
+
+.tierGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+}
+
+.blockItem {
+  padding: 0.46rem 0.6rem;
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 0.22rem;
+}
+
+.blockItemBuilt {
+  background: var(--sage-tint);
+}
+
+.blockHead {
+  display: flex;
+  align-items: center;
+  gap: 0.36rem;
+}
+
+.swatch {
+  width: 9px;
+  height: 9px;
+  flex-shrink: 0;
+  border: 1px solid rgba(0, 0, 0, 0.25);
+}
+
+.blockName {
+  font-family: var(--font-display);
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stampRare,
+.stampSuper {
+  font-family: var(--font-mono);
+  font-size: 0.5rem;
+  font-weight: 700;
+  padding: 0.06rem 0.26rem;
+  color: #fff;
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
+.stampRare {
+  background: #9e772b;
+}
+
+.stampSuper {
+  background: #b84a27;
+}
+
+.builtCheck {
+  color: var(--sage);
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.blockMeta {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.3rem;
+  font-family: var(--font-mono);
+  font-size: 0.56rem;
+  color: var(--ink-faint);
+  white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+  .ladderRow {
+    grid-template-columns: 24px 86px 1fr;
+  }
+  .ladderPips,
+  .currentBadge {
+    display: none;
+  }
+}
