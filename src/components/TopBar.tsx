@@ -11,7 +11,7 @@ import {
   TimeOfDay,
 } from "@/lib/types";
 import { formatDuration } from "@/lib/timerLogic";
-import { localizeDistrictTitle, UI_STRINGS } from "@/lib/i18n";
+import { getHarmonyTierInfo, localizeDistrictTitle, UI_STRINGS } from "@/lib/i18n";
 import {
   Sun,
   Sunset,
@@ -78,6 +78,10 @@ export function TopBar({
   const menuRef = useRef<HTMLDivElement>(null);
   const locale = preferences.locale;
   const t = UI_STRINGS[locale];
+  const harmonyInfo = getHarmonyTierInfo(metrics.harmonyTier, locale);
+  const harmonyTooltip = `${t.statHarmony} · ${harmonyInfo.label.toUpperCase()}${
+    metrics.harmonyLevel > 0 ? ` (${harmonyInfo.roman}/V)` : ""
+  } — ${harmonyInfo.hint}`;
 
   useEffect(() => {
     setDraftName(preferences.cityName);
@@ -146,8 +150,40 @@ export function TopBar({
             <span className={styles.metricCell} title={t.statPopTip}>
               {t.statPop} <strong>{String(metrics.population).padStart(2, "0")}</strong>
             </span>
-            <span className={styles.metricCell} title={t.statHarmonyTip}>
-              {t.statHarmony} <strong>{String(metrics.harmony).padStart(2, "0")}</strong>
+            <span
+              className={`${styles.metricCell} ${styles.harmonyCell}`}
+              title={harmonyTooltip}
+            >
+              <span>{t.statHarmony}</span>
+              <strong
+                className={
+                  metrics.harmonyTier === "strained"
+                    ? styles.harmonyStrained
+                    : metrics.harmonyTier === "idyllic"
+                    ? styles.harmonyIdyllic
+                    : metrics.harmonyTier === "thriving" || metrics.harmonyTier === "balanced"
+                    ? styles.harmonyGood
+                    : ""
+                }
+              >
+                {harmonyInfo.label.toUpperCase()}
+              </strong>
+              <span className={styles.tierPips} aria-hidden>
+                {[1, 2, 3, 4, 5].map((n) => (
+                  <span
+                    key={n}
+                    className={`${styles.pip} ${
+                      n <= metrics.harmonyLevel
+                        ? metrics.harmonyTier === "strained"
+                          ? styles.pipStrained
+                          : metrics.harmonyTier === "idyllic"
+                          ? styles.pipIdyllic
+                          : styles.pipFilled
+                        : ""
+                    }`}
+                  />
+                ))}
+              </span>
             </span>
             {totalFocusMs > 0 && (
               <span className={styles.metricCell} title={t.statFocusTip}>

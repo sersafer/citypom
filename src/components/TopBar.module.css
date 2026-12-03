@@ -113,6 +113,49 @@
   font-weight: 700;
 }
 
+.harmonyCell {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.36rem;
+}
+
+.harmonyStrained {
+  color: var(--danger) !important;
+}
+
+.harmonyGood {
+  color: var(--sage) !important;
+}
+
+.harmonyIdyllic {
+  color: #9e772b !important;
+}
+
+.tierPips {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: 1px;
+}
+
+.pip {
+  width: 4px;
+  height: 8px;
+  background: var(--line);
+}
+
+.pipFilled {
+  background: var(--sage);
+}
+
+.pipStrained {
+  background: var(--danger);
+}
+
+.pipIdyllic {
+  background: #b8882c;
+}
+
 /* ── Expand Button ───────────────────────────────── */
 .expandBtn {
   display: inline-flex;

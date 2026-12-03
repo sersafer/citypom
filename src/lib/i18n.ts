@@ -1,5 +1,64 @@
-import { BuildingRarity, BuildingTypeId, Locale, SessionTier } from "./types";
+import { BuildingRarity, BuildingTypeId, HarmonyTierId, Locale, SessionTier } from "./types";
 import { getBuildingDef } from "./buildings";
+
+// ─── Localized 5-Tier Urban Harmony System ────────────────────────────────────
+
+const HARMONY_TIERS: Record<
+  HarmonyTierId,
+  { en: string; es: string; roman: string; nextHintEn: string; nextHintEs: string }
+> = {
+  dormant: {
+    en: "Dormant",
+    es: "Latente",
+    roman: "—",
+    nextHintEn: "Build your first neighborhood to awaken island harmony.",
+    nextHintEs: "Construye tu primer barrio para despertar la armonía de la isla.",
+  },
+  strained: {
+    en: "Strained",
+    es: "Tensa",
+    roman: "I",
+    nextHintEn: "Restore ruins or add parks, rivers & synergies to reach Calm (II).",
+    nextHintEs: "Restaura ruinas o añade parques, ríos y sinergias para subir a Serena (II).",
+  },
+  calm: {
+    en: "Calm",
+    es: "Serena",
+    roman: "II",
+    nextHintEn: "Connect complementary blocks (parks, canals, boulevards) to reach Balanced (III).",
+    nextHintEs: "Conecta barrios afines (parques, canales, bulevares) para subir a Equilibrada (III).",
+  },
+  balanced: {
+    en: "Balanced",
+    es: "Equilibrada",
+    roman: "III",
+    nextHintEn: "Chain waterways, grand axes & alpine views to reach Thriving (IV).",
+    nextHintEs: "Enlaza ríos, grandes ejes y vistas alpinas para subir a Próspera (IV).",
+  },
+  thriving: {
+    en: "Thriving",
+    es: "Próspera",
+    roman: "IV",
+    nextHintEn: "Keep zero ruins & dense neighborhood synergies to reach Idyllic (V).",
+    nextHintEs: "Mantén cero ruinas y sinergias ricas entre barrios para alcanzar Idílica (V).",
+  },
+  idyllic: {
+    en: "Idyllic",
+    es: "Idílica",
+    roman: "V",
+    nextHintEn: "Peak urban harmony — a masterwork European diorama.",
+    nextHintEs: "Máxima armonía urbana — una maqueta europea impecable.",
+  },
+};
+
+export function getHarmonyTierInfo(tier: HarmonyTierId, locale: Locale) {
+  const entry = HARMONY_TIERS[tier];
+  return {
+    label: locale === "es" ? entry.es : entry.en,
+    roman: entry.roman,
+    hint: locale === "es" ? entry.nextHintEs : entry.nextHintEn,
+  };
+}
 
 // ─── Localized District Ranks ─────────────────────────────────────────────────
 
@@ -488,10 +547,10 @@ export const UI_STRINGS = {
     plateSurvey: (n: number) => `PLATE 01 // ${n}×${n} · 1:500 URBAN SURVEY`,
     plateClass: "DISTRICT CLASSIFICATION",
     plateFocus: "FOCUS RECORD",
-    plateStats: (title: string, pop: number, hrm: number) =>
-      `${title.toUpperCase()}  ·  POP ${pop}  ·  HARMONY ${hrm}`,
-    postcardStats: (title: string, count: number, pop: number, hrm: number) =>
-      `${title} · ${count} Districts · Pop. ${pop} · Harmony ${hrm}`,
+    plateStats: (title: string, pop: number, harmonyLabel: string) =>
+      `${title.toUpperCase()}  ·  POP ${pop}  ·  HARMONY: ${harmonyLabel.toUpperCase()}`,
+    postcardStats: (title: string, count: number, pop: number, harmonyLabel: string) =>
+      `${title} · ${count} Districts · Pop. ${pop} · Harmony: ${harmonyLabel}`,
     postcardEdition: "CITYPOM // ARCHITECTURAL EDITION",
     postcardFocused: (dur: string) => `${dur} Focused`,
   },
@@ -624,10 +683,10 @@ export const UI_STRINGS = {
     plateSurvey: (n: number) => `LÁMINA 01 // ${n}×${n} · PLANO URBANO 1:500`,
     plateClass: "CLASIFICACIÓN URBANA",
     plateFocus: "REGISTRO DE FOCO",
-    plateStats: (title: string, pop: number, hrm: number) =>
-      `${title.toUpperCase()}  ·  POB ${pop}  ·  ARMONÍA ${hrm}`,
-    postcardStats: (title: string, count: number, pop: number, hrm: number) =>
-      `${title} · ${count} Barrios · Pob. ${pop} · Armonía ${hrm}`,
+    plateStats: (title: string, pop: number, harmonyLabel: string) =>
+      `${title.toUpperCase()}  ·  POB ${pop}  ·  ARMONÍA: ${harmonyLabel.toUpperCase()}`,
+    postcardStats: (title: string, count: number, pop: number, harmonyLabel: string) =>
+      `${title} · ${count} Barrios · Pob. ${pop} · Armonía: ${harmonyLabel}`,
     postcardEdition: "CITYPOM // EDICIÓN ARQUITECTÓNICA",
     postcardFocused: (dur: string) => `${dur} de foco`,
   },

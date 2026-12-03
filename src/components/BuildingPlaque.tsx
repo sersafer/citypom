@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import { Building, GridState, Locale } from "@/lib/types";
 import { isRuinType } from "@/lib/buildings";
-import { evaluateSynergiesAt } from "@/lib/gameLogic";
+import { evaluateSynergiesAt, getHarmonyGrade } from "@/lib/gameLogic";
 import { formatDuration } from "@/lib/timerLogic";
 import {
   getLocalizedBuilding,
@@ -139,7 +139,7 @@ export function BuildingPlaque({
               <div key={s.id} className={styles.synRow}>
                 <span>{localizeSynergyName(s.id, s.name, locale).toUpperCase()}</span>
                 <span>
-                  +{s.harmony} {t.hrmUnit}
+                  {getHarmonyGrade(s.harmony)} {t.hrmUnit}
                 </span>
               </div>
             ))}

@@ -9,7 +9,7 @@ import {
   Position,
 } from "@/lib/types";
 import { isRuinType } from "@/lib/buildings";
-import { cellKey, evaluateSynergiesAt } from "@/lib/gameLogic";
+import { cellKey, evaluateSynergiesAt, getHarmonyGrade } from "@/lib/gameLogic";
 import {
   getLocalizedBuilding,
   getRarityLabel,
@@ -76,7 +76,7 @@ export function BlueprintDock({
             {hoverSynergies
               .map(
                 (s) =>
-                  `${localizeSynergyName(s.id, s.name, locale).toUpperCase()} (+${s.harmony} ${t.hrmUnit})`
+                  `${localizeSynergyName(s.id, s.name, locale).toUpperCase()} (${getHarmonyGrade(s.harmony)} ${t.hrmUnit})`
               )
               .join("  //  ")}
           </span>
@@ -177,7 +177,7 @@ export function BlueprintDock({
                       {t.cardPop} +{def.population}
                     </span>
                     <span title={t.statHarmonyTip}>
-                      {t.cardHrm} +{def.harmony}
+                      {t.cardHrm} {getHarmonyGrade(def.harmony)}
                     </span>
                     <span className={styles.cat}>
                       {def.displayRoadLabel.toUpperCase()}

@@ -4,6 +4,7 @@ import {
   CityMetrics,
   GridSize,
   GridState,
+  HarmonyTierId,
   Position,
   SynergyBonus,
 } from "./types";
@@ -216,6 +217,39 @@ export function evaluateSynergiesAt(
   return bonuses;
 }
 
+export function resolveHarmonyTier(
+  harmony: number,
+  buildingCount: number,
+  ruinCount: number
+): { tier: HarmonyTierId; level: number; avg: number } {
+  const totalParcels = buildingCount + ruinCount;
+  if (totalParcels === 0) {
+    return { tier: "dormant", level: 0, avg: 0 };
+  }
+  const avg = harmony / totalParcels;
+  // Ruins noticeably weigh down urban harmony — restoring them brings the island back to Idyllic!
+  if (avg < 4.5 || (ruinCount >= 2 && avg < 7)) {
+    return { tier: "strained", level: 1, avg };
+  }
+  if (avg < 8.5) {
+    return { tier: "calm", level: 2, avg };
+  }
+  if (avg < 12.5) {
+    return { tier: "balanced", level: 3, avg };
+  }
+  if (avg < 16.5 || ruinCount > 0) {
+    return { tier: "thriving", level: 4, avg };
+  }
+  return { tier: "idyllic", level: 5, avg };
+}
+
+/** Qualitative harmony contribution for individual blueprint cards & synergies */
+export function getHarmonyGrade(points: number): "+" | "++" | "+++" {
+  if (points >= 11) return "+++";
+  if (points >= 6) return "++";
+  return "+";
+}
+
 const DISTRICT_RANKS: Array<{ minBuildings: number; title: string }> = [
   { minBuildings: 0, title: "Empty Meadow" },
   { minBuildings: 1, title: "Quiet Clearing" },
@@ -296,9 +330,18 @@ export function computeCityMetrics(
     }
   }
 
+  const { tier: harmonyTier, level: harmonyLevel, avg: harmonyAvg } = resolveHarmonyTier(
+    harmony,
+    buildingCount,
+    ruinCount
+  );
+
   return {
     population,
     harmony,
+    harmonyTier,
+    harmonyLevel,
+    harmonyAvg,
     buildingCount,
     ruinCount,
     synergyCount,

@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import { CityMetrics, GridSize, Locale, TimeOfDay } from "@/lib/types";
 import { formatDuration } from "@/lib/timerLogic";
-import { localizeDistrictTitle, UI_STRINGS } from "@/lib/i18n";
+import { getHarmonyTierInfo, localizeDistrictTitle, UI_STRINGS } from "@/lib/i18n";
 import { LIGHTING_MOODS } from "@/scene/palette";
 import { X, Download, RefreshCw, Loader2 } from "lucide-react";
 import styles from "./PostcardStudioModal.module.css";
@@ -89,6 +89,7 @@ export function PostcardStudioModal({
         year: "numeric",
       });
       const localizedTitle = localizeDistrictTitle(metrics.districtTitle, locale);
+      const harmonyLabel = getHarmonyTierInfo(metrics.harmonyTier, locale).label;
 
       if (frameStyle === "bleed") {
         // Pure borderless 3D diorama wallpaper
@@ -172,7 +173,7 @@ export function PostcardStudioModal({
         ctx.fillStyle = ink;
         ctx.font = '600 19px ui-monospace, SFMono-Regular, monospace';
         ctx.fillText(
-          t.plateStats(localizedTitle, metrics.population, metrics.harmony),
+          t.plateStats(localizedTitle, metrics.population, harmonyLabel),
           c1 + 22,
           ty + 68
         );
@@ -212,7 +213,7 @@ export function PostcardStudioModal({
             localizedTitle,
             metrics.buildingCount,
             metrics.population,
-            metrics.harmony
+            harmonyLabel
           ),
           pad,
           base + 34

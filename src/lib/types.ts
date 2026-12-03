@@ -158,9 +158,23 @@ export interface SynergyBonus {
   population: number;
 }
 
+export type HarmonyTierId =
+  | "dormant"
+  | "strained"
+  | "calm"
+  | "balanced"
+  | "thriving"
+  | "idyllic";
+
 export interface CityMetrics {
-  population: number;
+  /** Internal numeric score (kept for calculations, presented as tiers in UI) */
   harmony: number;
+  harmonyTier: HarmonyTierId;
+  /** 0 (dormant) through 5 (idyllic) */
+  harmonyLevel: number;
+  /** Normalized internal harmony per parcel */
+  harmonyAvg: number;
+  population: number;
   buildingCount: number;
   ruinCount: number;
   synergyCount: number;
