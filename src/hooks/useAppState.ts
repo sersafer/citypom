@@ -7,6 +7,7 @@ import {
   AppState,
   Building,
   BuildingTypeId,
+  CameraLens,
   GridSize,
   Position,
   TimeOfDay,
@@ -602,6 +603,16 @@ export function useAppState(callbacks?: AppCallbacks) {
     [setState]
   );
 
+  const setCameraLens = useCallback(
+    (cameraLens: CameraLens) => {
+      setState((prev) => ({
+        ...prev,
+        preferences: { ...prev.preferences, cameraLens },
+      }));
+    },
+    [setState]
+  );
+
   const setSoundEffects = useCallback(
     (soundEffects: boolean) => {
       setState((prev) => ({
@@ -708,6 +719,7 @@ export function useAppState(callbacks?: AppCallbacks) {
     // Preferences
     setCityName,
     setTimeOfDay,
+    setCameraLens,
     setSoundEffects,
     setAmbient,
     setAmbientVolume,

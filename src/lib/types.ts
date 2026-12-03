@@ -135,10 +135,12 @@ export interface CityMetrics {
 
 export type TimeOfDay = "morning" | "golden" | "night";
 export type AmbientSoundscape = "off" | "rain" | "breeze" | "cafe";
+export type CameraLens = "iso" | "perspective";
 
 export interface AppPreferences {
   cityName: string;
   timeOfDay: TimeOfDay;
+  cameraLens: CameraLens;
   soundEffects: boolean;
   ambient: AmbientSoundscape;
   ambientVolume: number; // 0..1
