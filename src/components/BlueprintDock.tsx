@@ -9,16 +9,10 @@ import {
   Position,
 } from "@/lib/types";
 import { isRuinType } from "@/lib/buildings";
-import {
-  cellKey,
-  evaluateSynergiesAt,
-  getHarmonyGrade,
-  getPotentialSynergyIds,
-} from "@/lib/gameLogic";
+import { cellKey, evaluateSynergiesAt, getHarmonyGrade } from "@/lib/gameLogic";
 import {
   getLocalizedBuilding,
   getRarityLabel,
-  getSynergyRuleText,
   getTierLabelLocalized,
   localizeSynergyName,
   UI_STRINGS,
@@ -55,7 +49,6 @@ export function BlueprintDock({
 }: Props) {
   const isPenalty = draft.tier === null;
   const t = UI_STRINGS[locale];
-  const potentialSynergies = isPenalty ? [] : getPotentialSynergyIds(draft.selectedType);
 
   let hoverSynergies: ReturnType<typeof evaluateSynergiesAt> = [];
   let hoverIsRestore = false;
@@ -111,14 +104,24 @@ export function BlueprintDock({
 
           <div className={styles.headerActions}>
             {!isPenalty && (
-              <button
-                className={styles.rotateBtn}
-                onClick={onRotateBlueprint}
-                title={t.rotateTip}
-              >
-                <RotateCw size={12} />
-                <span>{t.rotateBtn}</span>
-              </button>
+              <>
+                <button
+                  className={styles.rotateBtn}
+                  onClick={onOpenSynergyGuide}
+                  title={t.guideTip}
+                >
+                  <BookOpen size={12} />
+                  <span>{t.guideLabel}</span>
+                </button>
+                <button
+                  className={styles.rotateBtn}
+                  onClick={onRotateBlueprint}
+                  title={t.rotateTip}
+                >
+                  <RotateCw size={12} />
+                  <span>{t.rotateBtn}</span>
+                </button>
+              </>
             )}
             <button
               className={styles.closeBtn}
@@ -139,31 +142,6 @@ export function BlueprintDock({
             <Maximize2 size={13} />
             <span>{t.expandDockBtn(canExpandTo)}</span>
           </button>
-        )}
-
-        {!isPenalty && potentialSynergies.length > 0 && (
-          <div className={styles.clueBar}>
-            <span className={styles.clueTag}>
-              {locale === "es" ? "COMBINA CON" : "PAIRS WITH"}
-            </span>
-            <span className={styles.clueList}>
-              {potentialSynergies
-                .map((id) => {
-                  const info = getSynergyRuleText(id, locale);
-                  return `${info.short} (${info.name})`;
-                })
-                .join("  ·  ")}
-            </span>
-            <button
-              type="button"
-              className={styles.clueGuideBtn}
-              onClick={onOpenSynergyGuide}
-              title={t.guideTip}
-            >
-              <BookOpen size={11} />
-              <span>{t.guideLabel}</span>
-            </button>
-          </div>
         )}
 
         <div className={styles.options}>

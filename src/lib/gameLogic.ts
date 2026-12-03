@@ -35,8 +35,9 @@ export function getNeighbors(grid: GridState, pos: Position): Building[] {
 }
 
 /**
- * Evaluates cozy neighborhood synergies for placing `type` at `pos`
- * (works both for existing buildings and live hover previews!).
+ * Evaluates strategic European urban synergies for placing `type` at `pos`.
+ * Designed to reward deliberate spatial planning (multi-neighbor geometry, corridors,
+ * enclosed plazas, alpine rims & connected waterways) rather than accidental 1-to-1 touches.
  */
 export function evaluateSynergiesAt(
   grid: GridState,
@@ -48,6 +49,14 @@ export function evaluateSynergiesAt(
 
   const def = getBuildingDef(type);
   const neighbors = getNeighbors(grid, pos).filter((n) => !isRuinType(n.type));
+  const rawNeighbors = getNeighbors(grid, pos);
+  const hasAdjacentRuin = rawNeighbors.some((n) => isRuinType(n.type));
+  const isOnRim =
+    pos.row === 0 ||
+    pos.row === grid.size - 1 ||
+    pos.col === 0 ||
+    pos.col === grid.size - 1;
+
   const bonuses: SynergyBonus[] = [];
 
   const natureNeighbors = neighbors.filter((n) => n.category === "nature");
@@ -55,162 +64,215 @@ export function evaluateSynergiesAt(
   const commerceNeighbors = neighbors.filter((n) => n.category === "commerce");
   const civicNeighbors = neighbors.filter((n) => n.category === "civic");
   const urbanNeighbors = neighbors.filter((n) => n.category !== "nature");
+  const waterNeighbors = neighbors.filter((n) => getBuildingDef(n.type).roadPattern === "water");
+  const mountainNeighbors = neighbors.filter((n) => {
+    const nd = getBuildingDef(n.type);
+    return nd.roadPattern === "mountain" || n.type === "aqueduct_valley";
+  });
 
-  // 1. Parkside Living: Residential blocks next to green public spaces
+  // 1. Garden Quarter (Parkside Living):
+  //    Residential bordered by ≥2 green/nature blocks, OR a Nature/Park block enclosed by ≥3 urban blocks (true green lung!)
   if (
-    (def.category === "residential" && natureNeighbors.length > 0) ||
-    (def.category === "nature" && residentialNeighbors.length > 0)
+    (def.category === "residential" && natureNeighbors.length >= 2) ||
+    (def.category === "nature" && urbanNeighbors.length >= 3)
   ) {
     bonuses.push({
       id: "parkside-living",
-      name: "Parkside Living",
-      description: "Green public spaces breathing life into residential blocks",
-      harmony: 3,
-      population: 6,
-    });
-  }
-
-  // 2. Commercial Spine: Market/Atelier/Canal next to residential or commerce
-  if (
-    (def.category === "commerce" && (commerceNeighbors.length > 0 || residentialNeighbors.length > 0)) ||
-    (def.category === "residential" && commerceNeighbors.length > 0)
-  ) {
-    bonuses.push({
-      id: "commercial-spine",
-      name: "Commercial Spine",
-      description: "Active ground-floor streets serving nearby neighborhoods",
-      harmony: 3,
-      population: 8,
-    });
-  }
-
-  // 3. Waterfront Promenade: Canal, River or Harbor Basin connected together
-  const isWater = def.roadPattern === "water";
-  if (
-    isWater &&
-    neighbors.some((n) => getBuildingDef(n.type).roadPattern === "water" || n.type === "fountain")
-  ) {
-    bonuses.push({
-      id: "waterfront-promenade",
-      name: "Waterfront Promenade",
-      description: "Connected canals, quays and riverside embankments",
+      name: "Garden Quarter",
+      description: "Residential blocks embraced by greenery, or a green lung enclosed by the city",
       harmony: 5,
       population: 10,
     });
   }
 
-  // 4. Grand Axis: Diagonal boulevards, tramways or roundabouts linked together
-  const isGrandRoad =
-    def.roadPattern === "diagonal" ||
-    def.roadPattern === "roundabout" ||
-    type === "tram_avenue";
+  // 2. Market Spine (Commercial Spine):
+  //    Commerce bridging BOTH Residential AND a Civic/Transit/Plaza anchor, OR ≥2 adjacent Commerce blocks (3-block spine)
+  const hasCivicOrTransitAnchor = neighbors.some(
+    (n) =>
+      n.category === "civic" ||
+      n.type === "fountain" ||
+      n.type === "roundabout_park" ||
+      n.type === "tram_avenue"
+  );
   if (
-    isGrandRoad &&
-    neighbors.some((n) => {
-      const rp = getBuildingDef(n.type).roadPattern;
-      return rp === "diagonal" || rp === "roundabout" || n.type === "tram_avenue" || n.type === "conservatory";
-    })
+    def.category === "commerce" &&
+    ((residentialNeighbors.length >= 1 && hasCivicOrTransitAnchor) ||
+      commerceNeighbors.length >= 2)
   ) {
     bonuses.push({
-      id: "grand-axis",
-      name: "Grand Urban Axis",
-      description: "Sweeping boulevards, roundabouts and transit corridors linked seamlessly",
+      id: "commercial-spine",
+      name: "Market Spine",
+      description: "A vibrant commercial corridor linking homes with civic anchors or continuous shops",
       harmony: 5,
       population: 12,
     });
   }
 
-  // 5. Historic Quarter: Winding lanes, cul-de-sacs & old-town blocks nestled together
-  const isHistoricLane = def.roadPattern === "winding" || def.roadPattern === "culdesac" || type === "cottage";
+  // 3. River Corridor (Waterfront Promenade):
+  //    A Water block forming a true flowing course: ≥2 water neighbors, OR 1 water neighbor + island cliff waterfall!
+  const isWater = def.roadPattern === "water";
+  if (isWater && (waterNeighbors.length >= 2 || (waterNeighbors.length >= 1 && isOnRim))) {
+    bonuses.push({
+      id: "waterfront-promenade",
+      name: "River Corridor",
+      description: "Continuous waterway flowing across multiple blocks or cascading off the island rim",
+      harmony: 6,
+      population: 12,
+    });
+  }
+
+  // 4. Grand Haussmann Axis (Grand Urban Axis):
+  //    A Roundabout feeding ≥2 diagonal/tram/station avenues, OR a Diagonal/Tram linking a Roundabout/Station to a Hyper Civic landmark
+  const isRotary = def.roadPattern === "roundabout";
+  const isBoulevardOrTram = def.roadPattern === "diagonal" || type === "tram_avenue";
+  const arterialNeighbors = neighbors.filter((n) => {
+    const nd = getBuildingDef(n.type);
+    return (
+      nd.roadPattern === "diagonal" ||
+      nd.roadPattern === "roundabout" ||
+      n.type === "tram_avenue" ||
+      n.type === "conservatory"
+    );
+  });
+  const hasRotaryOrStation = neighbors.some(
+    (n) => getBuildingDef(n.type).roadPattern === "roundabout" || n.type === "conservatory"
+  );
+  const hasHyperCivic = neighbors.some(
+    (n) => n.category === "civic" && getBuildingDef(n.type).tier === "hyper"
+  );
   if (
-    isHistoricLane &&
-    neighbors.some((n) => {
-      const rp = getBuildingDef(n.type).roadPattern;
-      return rp === "winding" || rp === "culdesac" || n.type === "cottage" || n.type === "cathedral";
-    })
+    (isRotary && arterialNeighbors.length >= 2) ||
+    (isBoulevardOrTram && hasRotaryOrStation && hasHyperCivic)
+  ) {
+    bonuses.push({
+      id: "grand-axis",
+      name: "Grand Haussmann Axis",
+      description: "Monumental roundabouts and diagonal boulevards radiating across major landmarks",
+      harmony: 7,
+      population: 16,
+    });
+  }
+
+  // 5. Historic Enclave (Historic Quarter):
+  //    Historic/old-town block bordered by ≥2 other historic blocks, OR flanking Cathedral/Abbey + ≥1 historic neighbor
+  const isHistoricBlock = (bType: BuildingTypeId) => {
+    const bd = getBuildingDef(bType);
+    return (
+      bd.roadPattern === "winding" ||
+      bd.roadPattern === "culdesac" ||
+      bType === "cottage" ||
+      bType === "pocket_bakery" ||
+      bType === "artisan_corner" ||
+      bType === "vineyard_hamlet"
+    );
+  };
+  const historicNeighbors = neighbors.filter((n) => isHistoricBlock(n.type));
+  const hasSacredAnchor = neighbors.some(
+    (n) => n.type === "cathedral" || n.type === "cliff_monastery" || n.type === "hilltop_chapel"
+  );
+  if (
+    isHistoricBlock(type) &&
+    (historicNeighbors.length >= 2 || (hasSacredAnchor && historicNeighbors.length >= 1))
   ) {
     bonuses.push({
       id: "historic-quarter",
-      name: "Historic Quarter",
-      description: "Organic winding streets weaving a timeless old town",
-      harmony: 4,
-      population: 8,
+      name: "Historic Enclave",
+      description: "Cohesive cluster of winding old-town alleys anchored by heritage architecture",
+      harmony: 6,
+      population: 12,
     });
   }
 
-  // 6. Cultural Axis: Civic blocks paired with nature or civic neighbors
+  // 6. Museum Mile (Cultural Axis):
+  //    A Civic landmark touching BOTH another distinct Civic landmark AND a Park or Water block!
+  const hasDistinctCivic = civicNeighbors.some((n) => n.type !== type);
   if (
-    (def.category === "civic" && (natureNeighbors.length > 0 || civicNeighbors.length > 0)) ||
-    (def.category === "nature" && civicNeighbors.length > 0)
+    def.category === "civic" &&
+    hasDistinctCivic &&
+    (natureNeighbors.length >= 1 || waterNeighbors.length >= 1)
   ) {
     bonuses.push({
       id: "cultural-axis",
-      name: "Cultural Axis",
-      description: "Monumental civic spaces framed by greenery and plazas",
-      harmony: 4,
-      population: 8,
+      name: "Museum Mile",
+      description: "Distinct civic landmarks linked alongside parks or waterfront promenades",
+      harmony: 6,
+      population: 12,
     });
   }
 
-  // 7. Transit Hub: Grand Station or Tramway boosts adjacent blocks
-  if ((type === "conservatory" || type === "tram_avenue") && neighbors.length >= 1) {
+  // 7. Grand Transit Hub:
+  //    Grand Station or Tramway Avenue serving ≥3 urban blocks, OR directly linking Grand Station ↔ Tramway Avenue
+  const linksRailAndTram =
+    (type === "conservatory" && neighbors.some((n) => n.type === "tram_avenue")) ||
+    (type === "tram_avenue" && neighbors.some((n) => n.type === "conservatory"));
+  if (
+    (type === "conservatory" || type === "tram_avenue") &&
+    (urbanNeighbors.length >= 3 || linksRailAndTram)
+  ) {
     bonuses.push({
       id: "transit-hub",
-      name: "Transit Hub",
-      description: "Rail & tram links energizing neighboring districts",
-      harmony: 4,
-      population: 14,
-    });
-  }
-
-  // 8. Town Plaza: Portico Square or Star Roundabout bordering 2+ urban neighborhoods
-  if ((type === "fountain" || type === "roundabout_park") && urbanNeighbors.length >= 2) {
-    bonuses.push({
-      id: "civic-plaza",
-      name: "Grand Square",
-      description: "A vibrant gathering plaza anchoring surrounding avenues",
-      harmony: 5,
-      population: 10,
-    });
-  }
-
-  // 9. Metropolitan Core: Hyper-focus district surrounded by 3+ blocks
-  if (def.tier === "hyper" && neighbors.length >= 3) {
-    bonuses.push({
-      id: "metropolitan-core",
-      name: "Metropolitan Core",
-      description: "Iconic centerpiece anchoring a dense urban skyline",
+      name: "Grand Transit Hub",
+      description: "Rail and tram interchange energizing a dense urban district",
       harmony: 6,
       population: 18,
     });
   }
 
-  // 10. Alpine Panorama: Mountain/hill blocks paired with other peaks, water, or nature
-  const isMountain = def.roadPattern === "mountain" || type === "aqueduct_valley";
+  // 8. Plaza Mayor (Grand Square):
+  //    Portico Square, Star Roundabout, or Triumphal Rotary framed on all 4 sides, OR bordered by ≥3 distinct categories!
+  const distinctCategories = new Set(neighbors.map((n) => n.category)).size;
   if (
-    isMountain &&
-    neighbors.some((n) => {
-      const nd = getBuildingDef(n.type);
-      return nd.roadPattern === "mountain" || nd.roadPattern === "water" || nd.category === "nature";
-    })
+    (type === "fountain" || type === "roundabout_park" || type === "triumph_plaza") &&
+    (neighbors.length === 4 || distinctCategories >= 3)
   ) {
     bonuses.push({
-      id: "alpine-panorama",
-      name: "Alpine Panorama",
-      description: "Elevated crags and hills framing rivers, pines, and mountain vistas",
-      harmony: 6,
-      population: 10,
+      id: "civic-plaza",
+      name: "Plaza Mayor",
+      description: "A grand civic square fully framed by diverse surrounding districts",
+      harmony: 7,
+      population: 14,
     });
   }
 
-  // 11. Urban Renewal: Rebuilding on top of a halted/overgrown block
+  // 9. Skyline Crown (Metropolitan Core):
+  //    Hyper-focus centerpiece completely surrounded on all 4 sides with ZERO adjacent ruins
+  if (def.tier === "hyper" && neighbors.length === 4 && !hasAdjacentRuin) {
+    bonuses.push({
+      id: "metropolitan-core",
+      name: "Skyline Crown",
+      description: "Monumental hyper-focus landmark fully framed on all four sides",
+      harmony: 8,
+      population: 22,
+    });
+  }
+
+  // 10. Alpine Vista (Alpine Panorama):
+  //     Hill/Mountain on the outer island rim bordering Water or another Peak,
+  //     OR an interior Mountain bordering ≥2 of {Mountain, Water, Nature}
+  const isMountain = def.roadPattern === "mountain" || type === "aqueduct_valley";
+  const scenicCount = mountainNeighbors.length + waterNeighbors.length + natureNeighbors.length;
+  if (
+    isMountain &&
+    ((isOnRim && (mountainNeighbors.length >= 1 || waterNeighbors.length >= 1)) ||
+      scenicCount >= 2)
+  ) {
+    bonuses.push({
+      id: "alpine-panorama",
+      name: "Alpine Vista",
+      description: "Mountain ridges crowning the island cliff or framing rivers and alpine woods",
+      harmony: 7,
+      population: 12,
+    });
+  }
+
+  // 11. Urban Renewal: Rebuilding directly on top of a halted/overgrown ruin parcel
   if (restoredFromRuin) {
     bonuses.push({
       id: "urban-renewal",
       name: "Urban Renewal",
-      description: "Reclaimed a stalled block through steady focus",
-      harmony: 5,
-      population: 8,
+      description: "Reclaimed an abandoned block through steady focus",
+      harmony: 6,
+      population: 10,
     });
   }
 
@@ -225,17 +287,17 @@ export interface SynergyRuleMeta {
 }
 
 export const SYNERGY_RULES_CATALOG: SynergyRuleMeta[] = [
-  { id: "parkside-living", name: "Parkside Living", harmony: 3, population: 6 },
-  { id: "commercial-spine", name: "Commercial Spine", harmony: 3, population: 8 },
-  { id: "waterfront-promenade", name: "Waterfront Promenade", harmony: 5, population: 10 },
-  { id: "grand-axis", name: "Grand Urban Axis", harmony: 5, population: 12 },
-  { id: "historic-quarter", name: "Historic Quarter", harmony: 4, population: 8 },
-  { id: "cultural-axis", name: "Cultural Axis", harmony: 4, population: 8 },
-  { id: "transit-hub", name: "Transit Hub", harmony: 4, population: 14 },
-  { id: "civic-plaza", name: "Grand Square", harmony: 5, population: 10 },
-  { id: "metropolitan-core", name: "Metropolitan Core", harmony: 6, population: 18 },
-  { id: "alpine-panorama", name: "Alpine Panorama", harmony: 6, population: 10 },
-  { id: "urban-renewal", name: "Urban Renewal", harmony: 5, population: 8 },
+  { id: "parkside-living", name: "Garden Quarter", harmony: 5, population: 10 },
+  { id: "commercial-spine", name: "Market Spine", harmony: 5, population: 12 },
+  { id: "waterfront-promenade", name: "River Corridor", harmony: 6, population: 12 },
+  { id: "grand-axis", name: "Grand Haussmann Axis", harmony: 7, population: 16 },
+  { id: "historic-quarter", name: "Historic Enclave", harmony: 6, population: 12 },
+  { id: "cultural-axis", name: "Museum Mile", harmony: 6, population: 12 },
+  { id: "transit-hub", name: "Grand Transit Hub", harmony: 6, population: 18 },
+  { id: "civic-plaza", name: "Plaza Mayor", harmony: 7, population: 14 },
+  { id: "metropolitan-core", name: "Skyline Crown", harmony: 8, population: 22 },
+  { id: "alpine-panorama", name: "Alpine Vista", harmony: 7, population: 12 },
+  { id: "urban-renewal", name: "Urban Renewal", harmony: 6, population: 10 },
 ];
 
 /** Counts how many blocks on the current island activate each synergy ID */
@@ -250,51 +312,28 @@ export function getActiveSynergyCounts(grid: GridState): Record<string, number> 
   return counts;
 }
 
-/** Returns all synergy IDs that a given building type can potentially trigger */
-export function getPotentialSynergyIds(type: BuildingTypeId): string[] {
-  if (isRuinType(type)) return [];
-  const def = getBuildingDef(type);
-  const ids: string[] = [];
-
-  if (def.category === "residential" || def.category === "nature") ids.push("parkside-living");
-  if (def.category === "commerce" || def.category === "residential") ids.push("commercial-spine");
-  if (def.roadPattern === "water") ids.push("waterfront-promenade");
-  if (def.roadPattern === "diagonal" || def.roadPattern === "roundabout" || type === "tram_avenue") {
-    ids.push("grand-axis");
-  }
-  if (def.roadPattern === "winding" || def.roadPattern === "culdesac" || type === "cottage") {
-    ids.push("historic-quarter");
-  }
-  if (def.category === "civic" || def.category === "nature") ids.push("cultural-axis");
-  if (type === "conservatory" || type === "tram_avenue") ids.push("transit-hub");
-  if (type === "fountain" || type === "roundabout_park") ids.push("civic-plaza");
-  if (def.tier === "hyper") ids.push("metropolitan-core");
-  if (def.roadPattern === "mountain" || type === "aqueduct_valley") ids.push("alpine-panorama");
-
-  return ids;
-}
-
 export function resolveHarmonyTier(
   harmony: number,
   buildingCount: number,
-  ruinCount: number
+  ruinCount: number,
+  distinctSynergyTypes = 0
 ): { tier: HarmonyTierId; level: number; avg: number } {
   const totalParcels = buildingCount + ruinCount;
   if (totalParcels === 0) {
     return { tier: "dormant", level: 0, avg: 0 };
   }
   const avg = harmony / totalParcels;
-  // Ruins noticeably weigh down urban harmony — restoring them brings the island back to Idyllic!
+  // Ruins weigh down urban harmony; Idyllic (V) requires 0 ruins + ≥4 distinct synergy types + high avg!
   if (avg < 4.5 || (ruinCount >= 2 && avg < 7)) {
     return { tier: "strained", level: 1, avg };
   }
-  if (avg < 8.5) {
+  if (avg < 7.8) {
     return { tier: "calm", level: 2, avg };
   }
-  if (avg < 12.5) {
+  if (avg < 11.2) {
     return { tier: "balanced", level: 3, avg };
   }
-  if (avg < 16.5 || ruinCount > 0) {
+  if (avg < 14.5 || ruinCount > 0 || distinctSynergyTypes < 4) {
     return { tier: "thriving", level: 4, avg };
   }
   return { tier: "idyllic", level: 5, avg };
@@ -328,6 +367,7 @@ export function computeCityMetrics(
   let buildingCount = 0;
   let ruinCount = 0;
   let synergyCount = 0;
+  const distinctSynergyIds = new Set<string>();
 
   for (const b of buildings) {
     const def = getBuildingDef(b.type);
@@ -341,7 +381,7 @@ export function computeCityMetrics(
       const synergies = evaluateSynergiesAt(grid, b.position, b.type, b.restoredFromRuin);
       synergyCount += synergies.length;
       for (const s of synergies) {
-        // Count half per side for symmetric pair bonuses? Keeping full per building feels rewarding
+        distinctSynergyIds.add(s.id);
         harmony += s.harmony;
         population += s.population;
       }
@@ -390,7 +430,8 @@ export function computeCityMetrics(
   const { tier: harmonyTier, level: harmonyLevel, avg: harmonyAvg } = resolveHarmonyTier(
     harmony,
     buildingCount,
-    ruinCount
+    ruinCount,
+    distinctSynergyIds.size
   );
 
   return {

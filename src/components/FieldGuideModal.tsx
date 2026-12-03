@@ -138,8 +138,8 @@ export function FieldGuideModal({
             <div className={styles.section}>
               <p className={styles.lead}>
                 {es
-                  ? "Al elegir un plano tras completar una sesión, las parcelas que activan sinergia se iluminan en verde directamente sobre la isla. Combinar vecinos compatibles sube tu nivel de Armonía y aumenta la población."
-                  : "When placing a blueprint after a focus session, plots that trigger a synergy highlight in green directly on the island. Pairing compatible neighbors raises your Harmony tier and boosts population."}
+                  ? "Las sinergias premian la planificación urbanística real: corredores fluviales, plazas rodeadas, ejes monumentales o cumbres en el borde. Alcanzar el nivel Idílica (V) exige 0 ruinas y al menos 4 tipos distintos de sinergia."
+                  : "Synergies reward genuine urban planning: flowing river corridors, fully framed plazas, monumental axes, and cliffside alpine ranges. Reaching Idyllic (V) requires 0 ruins and at least 4 distinct synergy types."}
               </p>
 
               <div className={styles.synGrid}>

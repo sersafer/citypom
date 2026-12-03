@@ -155,7 +155,6 @@ export const IslandDiorama = forwardRef<IslandDioramaHandle, Props>(function Isl
     trafficGroup: THREE.Group;
     buildingsGroup: THREE.Group;
     overlayGroup: THREE.Group;
-    synergyHintsGroup: THREE.Group;
     cloudsGroup: THREE.Group;
     birdsGroup: THREE.Group;
     firefliesGroup: THREE.Group;
@@ -342,7 +341,6 @@ export const IslandDiorama = forwardRef<IslandDioramaHandle, Props>(function Isl
     const trafficGroup = new THREE.Group();
     const buildingsGroup = new THREE.Group();
     const overlayGroup = new THREE.Group();
-    const synergyHintsGroup = new THREE.Group();
     const dustGroup = new THREE.Group();
     islandRoot.add(
       terrainGroup,
@@ -350,7 +348,6 @@ export const IslandDiorama = forwardRef<IslandDioramaHandle, Props>(function Isl
       roadsGroup,
       trafficGroup,
       buildingsGroup,
-      synergyHintsGroup,
       overlayGroup,
       dustGroup
     );
@@ -479,7 +476,6 @@ export const IslandDiorama = forwardRef<IslandDioramaHandle, Props>(function Isl
       trafficGroup,
       buildingsGroup,
       overlayGroup,
-      synergyHintsGroup,
       cloudsGroup,
       birdsGroup,
       firefliesGroup,
@@ -1387,60 +1383,6 @@ export const IslandDiorama = forwardRef<IslandDioramaHandle, Props>(function Isl
       );
     }
   }, [timeOfDay]);
-
-  // ─── Render Live 3D Synergy Plot Brackets While Placing a Blueprint ────────
-  useEffect(() => {
-    const eng = engineRef.current;
-    if (!eng) return;
-    eng.synergyHintsGroup.clear();
-
-    if (!pendingDraft || isRuinType(pendingDraft.selectedType)) return;
-
-    const fillMatSingle = new THREE.MeshBasicMaterial({
-      color: 0x3eb879,
-      transparent: true,
-      opacity: 0.22,
-      depthWrite: false,
-    });
-    const fillMatMulti = new THREE.MeshBasicMaterial({
-      color: 0x2fd682,
-      transparent: true,
-      opacity: 0.34,
-      depthWrite: false,
-    });
-
-    for (let r = 0; r < grid.size; r++) {
-      for (let c = 0; c < grid.size; c++) {
-        const key = cellKey(r, c);
-        const existing = grid.cells[key];
-        const isRestore = Boolean(existing && isRuinType(existing.type));
-        if (existing && !isRestore) continue;
-
-        const syns = evaluateSynergiesAt(
-          grid,
-          { row: r, col: c },
-          pendingDraft.selectedType,
-          isRestore
-        );
-        if (syns.length === 0) continue;
-
-        const [wx, wz] = tileWorldPos(r, c, grid.size);
-        const isMulti = syns.length >= 2;
-        const pad = new THREE.Mesh(
-          new THREE.PlaneGeometry(0.84, 0.84),
-          isMulti ? fillMatMulti : fillMatSingle
-        );
-        pad.rotation.x = -Math.PI / 2;
-        pad.position.set(wx, isRestore ? 0.044 : 0.014, wz);
-        pad.userData.noShadow = true;
-        eng.synergyHintsGroup.add(pad);
-
-        const outline = createSharpSquareOutline(0.43, isMulti ? 0x2fd682 : 0x3eb879);
-        outline.position.set(wx, isRestore ? 0.046 : 0.016, wz);
-        eng.synergyHintsGroup.add(outline);
-      }
-    }
-  }, [pendingDraft?.selectedType, pendingDraft, grid]);
 
   // ─── Re-sync ghost when player switches blueprint or rotates with [R] ──────
   useEffect(() => {
