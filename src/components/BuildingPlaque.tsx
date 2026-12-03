@@ -69,7 +69,20 @@ export function BuildingPlaque({
       </div>
 
       <div className={styles.body}>
-        <h3 className={styles.name}>{building.buildingName}</h3>
+        <div className={styles.titleRow}>
+          <h3 className={styles.name}>{building.buildingName}</h3>
+          {def.rarity !== "common" && (
+            <span
+              className={
+                def.rarity === "super_rare"
+                  ? styles.stampSuperRare
+                  : styles.stampRare
+              }
+            >
+              {def.rarity === "super_rare" ? "★ SUPER RARE" : "RARE"}
+            </span>
+          )}
+        </div>
         <p className={styles.tagline}>{def.tagline}</p>
 
         <div className={styles.metaGrid}>

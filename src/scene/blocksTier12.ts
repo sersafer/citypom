@@ -228,9 +228,12 @@ export function buildRiversideBend(
   let springCenter: [number, number] | null = null;
 
   if (waterDirs.length === 0) {
-    // Case 0: Isolated natural pond park (sunken curved oval lagoon in meadow)
-    waterSDF = (x, z) => distToSegment(x, z, -0.1, -0.05, 0.1, 0.05) - 0.14;
-    bridgeSpec = { x: 0, z: 0, rotY: Math.atan2(0.1, 0.2), span: 0.32 };
+    // Case 0: Isolated natural lake park — serene sunken oval lake with NO bridge cutting across it!
+    waterSDF = (x, z) => distToSegment(x, z, -0.09, -0.04, 0.09, 0.04) - 0.16;
+    bridgeSpec = null;
+    // Tiny timber lakeside rowboat dock on the southern shore
+    const dock = addBox(g, 0.048, 0.012, 0.095, 0.04, 0.032, 0.16, matte(PAL.wood, 0.88));
+    dock.rotation.y = -0.25;
   } else if (waterDirs.length === 1) {
     // Case 1: Spring-fed creek originating in a sculpted rocky grotto and flowing out the 1 connected edge!
     const [dx, dz] = DIR_VEC[waterDirs[0]];

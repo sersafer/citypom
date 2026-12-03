@@ -21,6 +21,7 @@ import { cellKey, evaluateSynergiesAt } from "@/lib/gameLogic";
 import {
   findBestOrientation,
   getBoundaryLinkType,
+  isNaturalWaterBlock,
   resolveLocalBlockContext,
 } from "@/lib/topology";
 import { EUROPEAN_PALETTE, LIGHTING_MOODS } from "./palette";
@@ -720,6 +721,17 @@ export const IslandDiorama = forwardRef<IslandDioramaHandle, Props>(function Isl
           }
         } else if (anim === "beacon") {
           obj.scale.setScalar(0.9 + Math.sin(elapsed * 3.0) * 0.18);
+        } else if (anim === "waterwheel") {
+          obj.rotation.x = elapsed * 1.45;
+        } else if (anim === "funicular") {
+          const pStart = obj.userData.pStart as THREE.Vector3;
+          const pEnd = obj.userData.pEnd as THREE.Vector3;
+          const cyc = (elapsed * 0.11) % 1;
+          const tri = cyc < 0.5 ? cyc * 2 : (1 - cyc) * 2;
+          const clamped = Math.max(0, Math.min(1, (tri - 0.12) / 0.76));
+          const s = clamped * clamped * (3 - 2 * clamped);
+          obj.position.lerpVectors(pStart, pEnd, s);
+          obj.lookAt(pEnd);
         }
       });
 
@@ -1077,7 +1089,7 @@ export const IslandDiorama = forwardRef<IslandDioramaHandle, Props>(function Isl
 
       if (linkE === "water-channel") {
         const nbE = grid.cells[cellKey(b.position.row, b.position.col + 1)];
-        const bothNatural = b.type === "river_promenade" && nbE?.type === "river_promenade";
+        const bothNatural = Boolean(nbE && isNaturalWaterBlock(b.type) && isNaturalWaterBlock(nbE.type));
         // Continuous sunken waterway flush at WATER_SURFACE_Y (0.023) with ZERO asphalt!
         const bed = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.008, 0.2), stoneMat);
         bed.position.set(ex, 0.004, wz);
@@ -1115,7 +1127,7 @@ export const IslandDiorama = forwardRef<IslandDioramaHandle, Props>(function Isl
 
       if (linkS === "water-channel") {
         const nbS = grid.cells[cellKey(b.position.row + 1, b.position.col)];
-        const bothNatural = b.type === "river_promenade" && nbS?.type === "river_promenade";
+        const bothNatural = Boolean(nbS && isNaturalWaterBlock(b.type) && isNaturalWaterBlock(nbS.type));
         const bed = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.008, 0.18), stoneMat);
         bed.position.set(wx, 0.004, sz);
         const ch = new THREE.Mesh(new THREE.PlaneGeometry(0.185, 0.18), waterMat);

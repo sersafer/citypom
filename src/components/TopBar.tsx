@@ -333,30 +333,30 @@ export function TopBar({
         {/* Settings & Tier Reference Sheet */}
         {openMenu === "settings" && (
           <div className={styles.sheet}>
-            <div className={styles.sheetHeader}>SYS // 30 EUROPEAN NEIGHBORHOODS</div>
+            <div className={styles.sheetHeader}>SYS // 40 EUROPEAN NEIGHBORHOODS</div>
             <div className={styles.tierTable}>
               <div className={styles.tierLine}>
-                <span>{preferences.demoMode ? "05S" : "15M"} MICRO (7)</span>
-                <span>Parks · Roundabouts · Rivers</span>
+                <span>{preferences.demoMode ? "05S" : "15M"} MICRO (10)</span>
+                <span>Parks · Bakery · Hills · Rivers</span>
               </div>
               <div className={styles.tierLine}>
-                <span>{preferences.demoMode ? "10S" : "25M"} STD (8)</span>
-                <span>Old Town · Winding · Diagonals</span>
+                <span>{preferences.demoMode ? "10S" : "25M"} STD (10)</span>
+                <span>Old Town · Watermill · Ridge</span>
               </div>
               <div className={styles.tierLine}>
-                <span>{preferences.demoMode ? "15S" : "50M"} DEEP (8)</span>
-                <span>Courtyards · Trams · Canals · Blvds</span>
+                <span>{preferences.demoMode ? "15S" : "50M"} DEEP (10)</span>
+                <span>Canals · Trams · Abbey · Aqueduct</span>
               </div>
               <div className={styles.tierLine}>
-                <span>{preferences.demoMode ? "20S" : "90M"} HYPER (7)</span>
-                <span>Skyline · Triumph · Opera · Citadel</span>
+                <span>{preferences.demoMode ? "20S" : "90M"} HYPER (10)</span>
+                <span>Skyline · Lagoon · Funicular · Peak</span>
               </div>
             </div>
 
             <div className={styles.sheetDivider} />
 
             <p className={styles.sheetNote}>
-              Link diagonal boulevards, winding old-town lanes, tramways & canals for urban synergies. Complete a focus block on a stalled site for Urban Renewal.
+              Each tier drafts from 7 Common, 2 Rare &amp; 1 Super Rare block. Link rivers, boulevards, old-town lanes &amp; alpine peaks for urban synergies.
             </p>
 
             <div className={styles.sheetDivider} />

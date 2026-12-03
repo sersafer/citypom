@@ -48,6 +48,18 @@ import {
   buildTriumphalRotary,
   buildUniversityQuad,
 } from "./blocksTier34";
+import {
+  buildAlpineCastle,
+  buildAlpinePineKnoll,
+  buildAlpineRidgeHamlet,
+  buildAqueductValley,
+  buildCliffsideAbbey,
+  buildCornerBakeryRow,
+  buildHilltopChapel,
+  buildMillstreamHamlet,
+  buildSummitFunicular,
+  buildVenetianWaterPalace,
+} from "./blocksNew";
 
 export { addMicroLamp, addMicroPine, addMicroTree } from "./blockPrimitives";
 
@@ -60,7 +72,7 @@ export function createBuildingMesh(
   let group: THREE.Group;
 
   switch (type) {
-    // Micro (7)
+    // Micro (10)
     case "park":
       group = buildUrbanArboretum(tex);
       break;
@@ -79,11 +91,20 @@ export function createBuildingMesh(
     case "botanical_meadow":
       group = buildOrchardCloister(tex);
       break;
+    case "pocket_bakery":
+      group = buildCornerBakeryRow(tex, ctx);
+      break;
     case "cemetery_garden":
       group = buildCypressMemorial(tex);
       break;
+    case "pine_knoll":
+      group = buildAlpinePineKnoll(tex);
+      break;
+    case "hilltop_chapel":
+      group = buildHilltopChapel(tex, ctx);
+      break;
 
-    // Standard (8)
+    // Standard (10)
     case "cottage":
       group = buildOldTownQuarter(tex, ctx);
       break;
@@ -108,8 +129,14 @@ export function createBuildingMesh(
     case "artisan_corner":
       group = buildArtisanCorner(tex, ctx);
       break;
+    case "millstream_hamlet":
+      group = buildMillstreamHamlet(tex, ctx);
+      break;
+    case "mountain_hamlet":
+      group = buildAlpineRidgeHamlet(tex, ctx);
+      break;
 
-    // Deep Work (8)
+    // Deep Work (10)
     case "townhouse":
       group = buildCourtyardBlock(tex);
       break;
@@ -128,14 +155,20 @@ export function createBuildingMesh(
     case "tram_avenue":
       group = buildTramwayAvenue(tex, ctx);
       break;
-    case "harbor_basin":
-      group = buildCanalBasin(tex, ctx);
-      break;
     case "civic_hospital":
       group = buildCivicConservatory(tex, ctx);
       break;
+    case "harbor_basin":
+      group = buildCanalBasin(tex, ctx);
+      break;
+    case "cliff_monastery":
+      group = buildCliffsideAbbey(tex, ctx);
+      break;
+    case "aqueduct_valley":
+      group = buildAqueductValley(tex, ctx);
+      break;
 
-    // Hyper-Focus (7)
+    // Hyper-Focus (10)
     case "spire":
       group = buildFinancialSkyline(tex);
       break;
@@ -157,6 +190,15 @@ export function createBuildingMesh(
     case "citadel_terrace":
       group = buildCitadelTerrace(tex, ctx);
       break;
+    case "water_palace":
+      group = buildVenetianWaterPalace(tex, ctx);
+      break;
+    case "alpine_funicular":
+      group = buildSummitFunicular(tex, ctx);
+      break;
+    case "alpine_castle":
+      group = buildAlpineCastle(tex, ctx);
+      break;
 
     // Penalty (2)
     case "scaffold":
@@ -167,7 +209,7 @@ export function createBuildingMesh(
       break;
   }
 
-  // Roundabouts and Civic Conservatory handle their own isolated forecourt cleanly, so skip generic culdesac bulbs on them
+  // Blocks that handle their own isolated forecourt / mountain / plaza threshold skip generic asphalt cul-de-sac bulbs
   const skipCuldesac =
     type === "roundabout_park" ||
     type === "triumph_plaza" ||
@@ -176,7 +218,13 @@ export function createBuildingMesh(
     type === "cafe" ||
     type === "library" ||
     type === "cathedral" ||
-    type === "conservatory";
+    type === "conservatory" ||
+    type === "pocket_bakery" ||
+    type === "hilltop_chapel" ||
+    type === "mountain_hamlet" ||
+    type === "cliff_monastery" ||
+    type === "alpine_funicular" ||
+    type === "alpine_castle";
   addEdgeTerminations(group, tex, ctx, skipCuldesac);
 
   group.rotation.y = (variant % 4) * (Math.PI / 2);

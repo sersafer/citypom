@@ -123,10 +123,16 @@ export function BlueprintDock({
           {draft.options.map((opt, idx) => {
             const def = getBuildingDef(opt.type);
             const selected = draft.selectedType === opt.type;
+            const rarityClass =
+              def.rarity === "super_rare"
+                ? styles.cardSuperRare
+                : def.rarity === "rare"
+                  ? styles.cardRare
+                  : "";
             return (
               <button
                 key={opt.type}
-                className={`${styles.card} ${selected ? styles.cardSelected : ""}`}
+                className={`${styles.card} ${rarityClass} ${selected ? styles.cardSelected : ""}`}
                 onClick={() => onSelectBlueprint(opt.type)}
                 aria-label={`${def.name}: ${def.tagline}`}
                 aria-pressed={selected}
@@ -138,6 +144,17 @@ export function BlueprintDock({
                     style={{ backgroundColor: def.swatch }}
                   />
                   <span className={styles.cardName}>{def.name}</span>
+                  {def.rarity !== "common" && (
+                    <span
+                      className={
+                        def.rarity === "super_rare"
+                          ? styles.stampSuperRare
+                          : styles.stampRare
+                      }
+                    >
+                      {def.rarity === "super_rare" ? "★ SUPER" : "RARE"}
+                    </span>
+                  )}
                 </div>
                 <p className={styles.tagline}>{def.tagline}</p>
                 {!isPenalty && (

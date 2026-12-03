@@ -148,12 +148,43 @@
   background: var(--paper-alt);
 }
 
+.cardRare {
+  box-shadow: inset 0 2px 0 #9e772b;
+}
+
+.cardSuperRare {
+  box-shadow: inset 0 3px 0 #b84a27;
+  background: linear-gradient(180deg, rgba(196, 146, 44, 0.1) 0%, var(--paper) 45%);
+}
+
 .cardSelected {
   background: var(--signal-tint);
   box-shadow: inset 0 3px 0 var(--signal);
 }
 .cardSelected:hover {
   background: var(--signal-tint);
+}
+
+.stampRare,
+.stampSuperRare {
+  margin-left: auto;
+  font-family: var(--font-mono);
+  font-size: 0.56rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  padding: 0.1rem 0.34rem;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.stampRare {
+  background: #9e772b;
+  color: #fff;
+}
+
+.stampSuperRare {
+  background: #b84a27;
+  color: #fff;
 }
 
 .cardTop {

@@ -184,7 +184,25 @@ export function evaluateSynergiesAt(
     });
   }
 
-  // 10. Urban Renewal: Rebuilding on top of a halted/overgrown block
+  // 10. Alpine Panorama: Mountain/hill blocks paired with other peaks, water, or nature
+  const isMountain = def.roadPattern === "mountain" || type === "aqueduct_valley";
+  if (
+    isMountain &&
+    neighbors.some((n) => {
+      const nd = getBuildingDef(n.type);
+      return nd.roadPattern === "mountain" || nd.roadPattern === "water" || nd.category === "nature";
+    })
+  ) {
+    bonuses.push({
+      id: "alpine-panorama",
+      name: "Alpine Panorama",
+      description: "Elevated crags and hills framing rivers, pines, and mountain vistas",
+      harmony: 6,
+      population: 10,
+    });
+  }
+
+  // 11. Urban Renewal: Rebuilding on top of a halted/overgrown block
   if (restoredFromRuin) {
     bonuses.push({
       id: "urban-renewal",

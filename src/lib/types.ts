@@ -16,9 +16,11 @@ export interface ActiveTimer {
   intent: string;
 }
 
-// ─── Sessions, Tiers & 30 European 1:500 Neighborhoods ────────────────────────
+// ─── Sessions, Tiers & 40 European 1:500 Neighborhoods ────────────────────────
 
 export type SessionTier = "micro" | "standard" | "deep" | "hyper";
+
+export type BuildingRarity = "common" | "rare" | "super_rare";
 
 export type BuildingCategory = "nature" | "residential" | "commerce" | "civic" | "ruin";
 
@@ -29,18 +31,22 @@ export type RoadPattern =
   | "roundabout"
   | "through"
   | "culdesac"
-  | "water";
+  | "water"
+  | "mountain";
 
 export type BuildingTypeId =
-  // Micro (7) — Green Lungs, Plazas & Scenic Infrastructure
+  // Micro (10: 7 Common · 2 Rare · 1 Super Rare)
   | "park"
   | "fountain"
   | "gazebo"
   | "roundabout_park"
   | "river_promenade"
   | "botanical_meadow"
+  | "pocket_bakery"
   | "cemetery_garden"
-  // Standard (8) — Old Town, Winding Lanes & Local Streets
+  | "pine_knoll"
+  | "hilltop_chapel"
+  // Standard (10: 7 Common · 2 Rare · 1 Super Rare)
   | "cottage"
   | "cafe"
   | "bookshop"
@@ -49,16 +55,20 @@ export type BuildingTypeId =
   | "culdesac_mews"
   | "vineyard_hamlet"
   | "artisan_corner"
-  // Deep Work (8) — Boulevards, Mid-Rise Districts & Waterfronts
+  | "millstream_hamlet"
+  | "mountain_hamlet"
+  // Deep Work (10: 7 Common · 2 Rare · 1 Super Rare)
   | "townhouse"
   | "bakery"
   | "library"
   | "clocktower"
   | "grand_boulevard"
   | "tram_avenue"
-  | "harbor_basin"
   | "civic_hospital"
-  // Hyper-Focus (7) — Metropolitan Core & Grand Monumental Axes
+  | "harbor_basin"
+  | "cliff_monastery"
+  | "aqueduct_valley"
+  // Hyper-Focus (10: 7 Common · 2 Rare · 1 Super Rare)
   | "spire"
   | "cathedral"
   | "observatory"
@@ -66,6 +76,9 @@ export type BuildingTypeId =
   | "triumph_plaza"
   | "opera_district"
   | "citadel_terrace"
+  | "water_palace"
+  | "alpine_funicular"
+  | "alpine_castle"
   // Penalty / Unfinished (2)
   | "scaffold"
   | "ruins";

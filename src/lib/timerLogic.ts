@@ -5,7 +5,7 @@ import {
   Position,
   SessionTier,
 } from "./types";
-import { getBuildingDef, RUIN_TYPES, TIER_BUILDING_TYPES } from "./buildings";
+import { getBuildingDef, RARITY_WEIGHTS, RUIN_TYPES, TIER_BUILDING_TYPES } from "./buildings";
 
 // ─── Tier thresholds (in ms) ──────────────────────────────────────────────────
 
@@ -115,17 +115,36 @@ export function getTierShortLabel(tier: SessionTier): string {
 
 // ─── Blueprint drafting ───────────────────────────────────────────────────────
 
-function shuffled<T>(arr: readonly T[]): T[] {
-  const copy = [...arr];
-  for (let i = copy.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [copy[i], copy[j]] = [copy[j], copy[i]];
+function weightedSampleWithoutReplacement<T>(
+  items: readonly T[],
+  getWeight: (item: T) => number,
+  count: number
+): T[] {
+  const pool = [...items];
+  const picked: T[] = [];
+  const limit = Math.min(count, pool.length);
+
+  for (let n = 0; n < limit; n++) {
+    let total = 0;
+    for (const item of pool) total += getWeight(item);
+    let r = Math.random() * total;
+    let chosenIdx = pool.length - 1;
+    for (let i = 0; i < pool.length; i++) {
+      r -= getWeight(pool[i]);
+      if (r <= 0) {
+        chosenIdx = i;
+        break;
+      }
+    }
+    picked.push(pool[chosenIdx]);
+    pool.splice(chosenIdx, 1);
   }
-  return copy;
+  return picked;
 }
 
 /**
- * Generates an intentional 3-blueprint draft for a completed focus session.
+ * Generates a weighted 3-blueprint draft for a completed focus session:
+ * Each tier has 7 Common (w=10), 2 Rare (w=4.2), and 1 Super Rare (w=1.6).
  */
 export function draftForDuration(
   durationMs: number,
@@ -137,7 +156,11 @@ export function draftForDuration(
   const tier = getTierForDuration(durationMs, demo);
   if (!tier) return null;
 
-  const pool = shuffled(TIER_BUILDING_TYPES[tier]).slice(0, 3);
+  const pool = weightedSampleWithoutReplacement(
+    TIER_BUILDING_TYPES[tier],
+    (t) => RARITY_WEIGHTS[getBuildingDef(t).rarity],
+    3
+  );
   const options: BlueprintOption[] = pool.map((type) => {
     const def = getBuildingDef(type);
     return {

@@ -60,47 +60,57 @@ const DIR_DELTA: Record<Cardinal, { dr: number; dc: number; opposite: Cardinal }
  *   N = -Z (row - 1), E = +X (col + 1), S = +Z (row + 1), W = -X (col - 1)
  */
 export const BASE_SOCKETS: Record<BuildingTypeId, BlockSockets> = {
-  // ── Micro (7) ──────────────────────────────────────────────────────────────
-  park:             { N: "park",  E: "park",  S: "park",  W: "park" },
-  fountain:         { N: "block", E: "block", S: "block", W: "block" },
-  gazebo:           { N: "park",  E: "park",  S: "park",  W: "park" },
-  roundabout_park:  { N: "road",  E: "road",  S: "road",  W: "road" },
-  river_promenade:  { N: "park",  E: "water", S: "park",  W: "water" },
-  botanical_meadow: { N: "park",  E: "park",  S: "park",  W: "park" },
-  cemetery_garden:  { N: "park",  E: "park",  S: "park",  W: "park" },
+  // ── Micro (10) ─────────────────────────────────────────────────────────────
+  park:              { N: "park",  E: "park",  S: "park",  W: "park" },
+  fountain:          { N: "block", E: "block", S: "block", W: "block" },
+  gazebo:            { N: "park",  E: "park",  S: "park",  W: "park" },
+  roundabout_park:   { N: "road",  E: "road",  S: "road",  W: "road" },
+  river_promenade:   { N: "park",  E: "water", S: "park",  W: "water" },
+  botanical_meadow:  { N: "park",  E: "park",  S: "park",  W: "park" },
+  pocket_bakery:     { N: "block", E: "block", S: "road",  W: "block" },
+  cemetery_garden:   { N: "park",  E: "park",  S: "park",  W: "park" },
+  pine_knoll:        { N: "park",  E: "park",  S: "park",  W: "park" },
+  hilltop_chapel:    { N: "park",  E: "park",  S: "road",  W: "park" },
 
-  // ── Standard (8) ───────────────────────────────────────────────────────────
-  cottage:          { N: "block", E: "road",  S: "block", W: "road" },
-  cafe:             { N: "road",  E: "block", S: "road",  W: "block" },
-  bookshop:         { N: "park",  E: "park",  S: "park",  W: "park" },
-  winding_lane:     { N: "road",  E: "block", S: "road",  W: "block" },
-  diagonal_row:     { N: "block", E: "road",  S: "road",  W: "block" }, // Diagonal S ↔ E tangent link!
-  culdesac_mews:    { N: "park",  E: "park",  S: "road",  W: "park" },
-  vineyard_hamlet:  { N: "park",  E: "road",  S: "park",  W: "road" },
-  artisan_corner:   { N: "block", E: "road",  S: "road",  W: "block" }, // Sweeping 90° bend S ↔ E!
+  // ── Standard (10) ──────────────────────────────────────────────────────────
+  cottage:           { N: "block", E: "road",  S: "block", W: "road" },
+  cafe:              { N: "road",  E: "block", S: "road",  W: "block" },
+  bookshop:          { N: "park",  E: "park",  S: "park",  W: "park" },
+  winding_lane:      { N: "road",  E: "block", S: "road",  W: "block" },
+  diagonal_row:      { N: "block", E: "road",  S: "road",  W: "block" },
+  culdesac_mews:     { N: "park",  E: "park",  S: "road",  W: "park" },
+  vineyard_hamlet:   { N: "park",  E: "road",  S: "park",  W: "road" },
+  artisan_corner:    { N: "block", E: "road",  S: "road",  W: "block" },
+  millstream_hamlet: { N: "block", E: "water", S: "block", W: "water" },
+  mountain_hamlet:   { N: "park",  E: "park",  S: "road",  W: "park" },
 
-  // ── Deep Work (8) ──────────────────────────────────────────────────────────
-  townhouse:        { N: "block", E: "block", S: "block", W: "block" },
-  bakery:           { N: "block", E: "water", S: "block", W: "water" }, // Canal W ↔ E!
-  library:          { N: "block", E: "block", S: "road",  W: "block" },
-  clocktower:       { N: "block", E: "block", S: "block", W: "block" },
-  grand_boulevard:  { N: "block", E: "road",  S: "road",  W: "block" }, // Haussmann diagonal S ↔ E!
-  tram_avenue:      { N: "road",  E: "block", S: "road",  W: "block" }, // Tramway N ↔ S!
-  harbor_basin:     { N: "road",  E: "water", S: "water", W: "road" },  // Water E & S, quay road N & W!
-  civic_hospital:   { N: "block", E: "block", S: "road",  W: "block" },
+  // ── Deep Work (10) ─────────────────────────────────────────────────────────
+  townhouse:         { N: "block", E: "block", S: "block", W: "block" },
+  bakery:            { N: "block", E: "water", S: "block", W: "water" },
+  library:           { N: "block", E: "block", S: "road",  W: "block" },
+  clocktower:        { N: "block", E: "block", S: "block", W: "block" },
+  grand_boulevard:   { N: "block", E: "road",  S: "road",  W: "block" },
+  tram_avenue:       { N: "road",  E: "block", S: "road",  W: "block" },
+  civic_hospital:    { N: "block", E: "block", S: "road",  W: "block" },
+  harbor_basin:      { N: "road",  E: "water", S: "water", W: "road" },
+  cliff_monastery:   { N: "park",  E: "park",  S: "road",  W: "park" },
+  aqueduct_valley:   { N: "park",  E: "water", S: "park",  W: "water" },
 
-  // ── Hyper-Focus (7) ────────────────────────────────────────────────────────
-  spire:            { N: "block", E: "block", S: "block", W: "block" },
-  cathedral:        { N: "block", E: "block", S: "road",  W: "block" },
-  observatory:      { N: "park",  E: "road",  S: "road",  W: "park" },
-  conservatory:     { N: "road",  E: "block", S: "road",  W: "block" },
-  triumph_plaza:    { N: "road",  E: "road",  S: "road",  W: "road" },
-  opera_district:   { N: "block", E: "road",  S: "road",  W: "block" }, // Grand diagonal S ↔ E!
-  citadel_terrace:  { N: "block", E: "block", S: "road",  W: "block" },
+  // ── Hyper-Focus (10) ───────────────────────────────────────────────────────
+  spire:             { N: "block", E: "block", S: "block", W: "block" },
+  cathedral:         { N: "block", E: "block", S: "road",  W: "block" },
+  observatory:       { N: "park",  E: "road",  S: "road",  W: "park" },
+  conservatory:      { N: "road",  E: "block", S: "road",  W: "block" },
+  triumph_plaza:     { N: "road",  E: "road",  S: "road",  W: "road" },
+  opera_district:    { N: "block", E: "road",  S: "road",  W: "block" },
+  citadel_terrace:   { N: "block", E: "block", S: "road",  W: "block" },
+  water_palace:      { N: "block", E: "water", S: "water", W: "water" },
+  alpine_funicular:  { N: "park",  E: "park",  S: "road",  W: "park" },
+  alpine_castle:     { N: "park",  E: "park",  S: "road",  W: "park" },
 
   // ── Penalty / Unfinished (2) ───────────────────────────────────────────────
-  scaffold:         { N: "block", E: "block", S: "block", W: "block" },
-  ruins:            { N: "park",  E: "park",  S: "park",  W: "park" },
+  scaffold:          { N: "block", E: "block", S: "block", W: "block" },
+  ruins:             { N: "park",  E: "park",  S: "park",  W: "park" },
 };
 
 /**
@@ -140,9 +150,21 @@ function worldFlagsToLocal(world: LocalAvenueFlags, variant: number): LocalAvenu
   return { W: world.N, N: world.E, E: world.S, S: world.W };
 }
 
-/** True for any hydrological block (natural river park, urban canal street, or harbor basin) */
+/** True for any hydrological block across all 4 tiers (rivers, millstream, canals, gorge, harbor & royal lagoon) */
 export function isWaterBlock(type: BuildingTypeId): boolean {
-  return type === "river_promenade" || type === "bakery" || type === "harbor_basin";
+  return (
+    type === "river_promenade" ||
+    type === "millstream_hamlet" ||
+    type === "bakery" ||
+    type === "harbor_basin" ||
+    type === "aqueduct_valley" ||
+    type === "water_palace"
+  );
+}
+
+/** True for natural meadow-bank water blocks whose seams should bridge with grass banks */
+export function isNaturalWaterBlock(type: BuildingTypeId): boolean {
+  return type === "river_promenade" || type === "millstream_hamlet" || type === "aqueduct_valley";
 }
 
 /**
