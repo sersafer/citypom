@@ -167,18 +167,21 @@
 .stats {
   display: flex;
   align-items: center;
-  gap: 0.6rem;
+  gap: 0.42rem;
   margin-top: auto;
   padding-top: 0.35rem;
   border-top: 1px solid var(--line);
   font-family: var(--font-mono);
-  font-size: 0.64rem;
+  font-size: 0.6rem;
   font-weight: 600;
   color: var(--ink-soft);
+  white-space: nowrap;
 }
 
 .cat {
   margin-left: auto;
   color: var(--ink-faint);
-  letter-spacing: 0.06em;
+  letter-spacing: 0.04em;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }

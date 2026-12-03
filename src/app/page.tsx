@@ -107,8 +107,9 @@ export default function HomePage() {
               : `${result.building.buildingName.toUpperCase()} RAISED${bonusText}`
           );
           setSelectedPlot(null);
-          return;
         }
+        // Stay in placement mode — never pop open an existing building plaque by misclick
+        return;
       }
 
       const existing = state.grid.cells[cellKey(pos.row, pos.col)];
