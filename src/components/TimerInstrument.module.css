@@ -1,0 +1,307 @@
+.dock {
+  position: fixed;
+  bottom: 1.25rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 20;
+  width: min(410px, calc(100vw - 1.5rem));
+  background: var(--surface);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 1rem 1.15rem;
+  box-shadow: var(--shadow-lg);
+  display: flex;
+  flex-direction: column;
+  gap: 0.78rem;
+  animation: slideUp 0.28s ease;
+}
+
+.headerRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.dialCluster {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+}
+
+.dialSvg {
+  width: 56px;
+  height: 56px;
+  transform: rotate(-90deg);
+  flex-shrink: 0;
+}
+
+.dialTrack {
+  fill: none;
+  stroke: var(--surface-muted);
+  stroke-width: 5;
+}
+
+.dialArc {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 5;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 0.25s linear, stroke 0.3s ease;
+}
+.dialRest {
+  stroke: var(--sage);
+}
+.dialDanger {
+  stroke: var(--danger);
+}
+
+.timeReadout {
+  display: flex;
+  flex-direction: column;
+  gap: 0.12rem;
+}
+
+.timeDigits {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 1.9rem;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  color: var(--ink);
+}
+
+.subLabel {
+  font-size: 0.72rem;
+  font-weight: 500;
+  color: var(--ink-soft);
+}
+
+.minBtn {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border);
+  background: var(--surface-muted);
+  color: var(--ink-soft);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: color 0.15s, border-color 0.15s;
+}
+.minBtn:hover {
+  color: var(--ink);
+  border-color: var(--border-strong);
+}
+
+/* ── Session Intent Input ────────────────────────── */
+.intentInput {
+  width: 100%;
+  padding: 0.52rem 0.75rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface-muted);
+  color: var(--ink);
+  font-size: 0.8rem;
+  transition: border-color 0.15s, background 0.15s;
+}
+.intentInput::placeholder {
+  color: var(--ink-faint);
+}
+.intentInput:focus {
+  outline: none;
+  border-color: var(--accent);
+  background: var(--surface-strong);
+}
+
+.activeIntent {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.76rem;
+  color: var(--ink-soft);
+  background: var(--surface-muted);
+  border-radius: var(--radius-sm);
+  padding: 0.4rem 0.65rem;
+}
+.activeIntent svg {
+  color: var(--gold);
+  flex-shrink: 0;
+}
+
+/* ── Presets ─────────────────────────────────────── */
+.presets {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.4rem;
+}
+
+.presetBtn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.08rem;
+  padding: 0.45rem 0.3rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface-muted);
+  transition: all 0.15s;
+}
+.presetBtn:hover {
+  border-color: var(--border-strong);
+}
+.presetActive {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+
+.presetTime {
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+.presetActive .presetTime {
+  color: var(--accent);
+}
+
+.presetName {
+  font-size: 0.64rem;
+  color: var(--ink-faint);
+  font-weight: 500;
+}
+.presetActive .presetName {
+  color: var(--accent);
+}
+
+/* ── Actions ─────────────────────────────────────── */
+.actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.btnPrimary,
+.btnSecondary,
+.btnDanger,
+.btnSage {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.42rem;
+  padding: 0.68rem 1rem;
+  border-radius: var(--radius-sm);
+  font-size: 0.84rem;
+  font-weight: 600;
+  border: 1px solid transparent;
+  transition: transform 0.1s ease, filter 0.15s ease, background 0.15s ease;
+}
+
+.btnPrimary:active,
+.btnSecondary:active,
+.btnDanger:active,
+.btnSage:active {
+  transform: translateY(1px);
+}
+
+.btnPrimary {
+  background: var(--accent);
+  color: #fff;
+  box-shadow: 0 3px 0 rgba(120, 50, 28, 0.35);
+}
+.btnPrimary:hover {
+  background: var(--accent-hover);
+}
+
+.btnSage {
+  background: var(--sage);
+  color: #fff;
+  box-shadow: 0 3px 0 rgba(35, 70, 45, 0.35);
+}
+.btnSage:hover {
+  filter: brightness(1.06);
+}
+
+.btnSecondary {
+  background: var(--surface-muted);
+  border-color: var(--border);
+  color: var(--ink);
+}
+.btnSecondary:hover {
+  border-color: var(--border-strong);
+}
+
+.btnDanger {
+  background: var(--danger-soft);
+  border-color: rgba(184, 74, 62, 0.25);
+  color: var(--danger);
+}
+.btnDanger:hover {
+  filter: brightness(0.95);
+}
+
+/* ── Zen Minimized Pill ──────────────────────────── */
+.zenPill {
+  position: fixed;
+  bottom: 1.25rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 20;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.5rem 0.75rem 0.5rem 0.9rem;
+  background: var(--surface-strong);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  box-shadow: var(--shadow-md);
+  animation: slideUp 0.2s ease;
+}
+
+.zenDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.zenDotRest {
+  background: var(--sage);
+}
+
+.zenTime {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.zenIntent {
+  font-size: 0.76rem;
+  color: var(--ink-soft);
+  max-width: 150px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.zenBtn {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: var(--surface-muted);
+  color: var(--ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.zenBtn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}

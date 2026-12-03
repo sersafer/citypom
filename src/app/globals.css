@@ -1,21 +1,74 @@
-/* ── Design tokens (Organic Forest Theme) ── */
+/* ── Design System: Warm Editorial Tactile Glass ─────────────────────────── */
+
 :root {
-  --bg:           #f4f1ea; /* Soft ecru/cream */
-  --surface:      #ffffff;
-  --surface-2:    #e8ebe3; /* Light sage */
-  --border:       #e5e2db; /* Earthy gray */
-  --accent:       #2b5c43; /* Deep forest green */
-  --accent-glow:  rgba(43, 92, 67, 0.2);
-  --success:      #4caf50; /* Leaf green */
-  --danger:       #db6b5b; /* Soft brick red */
-  --warning:      #f5d372; /* Warm gold */
-  --text:         #3e423d; /* Slate/brown */
-  --muted:        #82887f; /* Earthy muted text */
-  --font-sans:    'Inter', system-ui, sans-serif;
-  --font-mono:    'JetBrains Mono', 'Fira Code', monospace;
+  --surface: rgba(251, 247, 240, 0.84);
+  --surface-strong: rgba(253, 250, 244, 0.94);
+  --surface-muted: rgba(235, 226, 212, 0.6);
+  --border: rgba(94, 77, 58, 0.14);
+  --border-strong: rgba(94, 77, 58, 0.26);
+
+  --ink: #2c2620;
+  --ink-soft: #665c52;
+  --ink-faint: #92877a;
+
+  --accent: #b85c3e;       /* Warm terracotta */
+  --accent-hover: #9f4b30;
+  --accent-soft: rgba(184, 92, 62, 0.12);
+
+  --sage: #4a7856;         /* Cozy forest */
+  --sage-soft: rgba(74, 120, 86, 0.14);
+
+  --gold: #c98f32;
+  --gold-soft: rgba(201, 143, 50, 0.16);
+
+  --danger: #b84a3e;
+  --danger-soft: rgba(184, 74, 62, 0.12);
+
+  --shadow-sm: 0 2px 10px rgba(44, 34, 24, 0.08);
+  --shadow-md: 0 10px 32px rgba(44, 34, 24, 0.12);
+  --shadow-lg: 0 20px 56px rgba(34, 26, 18, 0.18);
+
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-lg: 22px;
+  --radius-pill: 999px;
+
+  --font-display: "Fraunces", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
 }
 
-/* ── Reset ──────────────────────────────────────── */
+[data-theme="night"] {
+  --surface: rgba(22, 31, 51, 0.8);
+  --surface-strong: rgba(24, 34, 56, 0.94);
+  --surface-muted: rgba(45, 59, 89, 0.55);
+  --border: rgba(236, 224, 200, 0.14);
+  --border-strong: rgba(236, 224, 200, 0.26);
+
+  --ink: #f4efe6;
+  --ink-soft: #b8c2d6;
+  --ink-faint: #7e8ba6;
+
+  --accent: #e08d63;
+  --accent-hover: #eb9d75;
+  --accent-soft: rgba(224, 141, 99, 0.18);
+
+  --sage: #7cc493;
+  --sage-soft: rgba(124, 196, 147, 0.16);
+
+  --gold: #f0c265;
+  --gold-soft: rgba(240, 194, 101, 0.18);
+
+  --danger: #e27a6f;
+  --danger-soft: rgba(226, 122, 111, 0.16);
+
+  --shadow-sm: 0 4px 14px rgba(5, 10, 22, 0.35);
+  --shadow-md: 0 14px 36px rgba(5, 10, 22, 0.45);
+  --shadow-lg: 0 24px 60px rgba(4, 8, 18, 0.6);
+}
+
+/* ── Reset ───────────────────────────────────────────────────────────────── */
+
 *,
 *::before,
 *::after {
@@ -24,62 +77,61 @@
   padding: 0;
 }
 
-/* ── Base ───────────────────────────────────────── */
-html {
-  color-scheme: light;
-  scroll-behavior: smooth;
-}
-
+html,
 body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
   font-family: var(--font-sans);
-  background-color: var(--bg);
-  color: var(--text);
-  min-height: 100dvh;
+  color: var(--ink);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  /* Very subtle earthy dot pattern */
-  background-image: 
-    radial-gradient(rgba(43, 92, 67, 0.05) 1.5px, transparent 1.5px);
-  background-size: 32px 32px;
 }
 
-/* ── Scrollbar ──────────────────────────────────── */
-::-webkit-scrollbar { width: 6px; }
-::-webkit-scrollbar-track { background: var(--bg); }
-::-webkit-scrollbar-thumb { background: var(--border); border-radius: 99px; }
-::-webkit-scrollbar-thumb:hover { background: var(--muted); }
-
-/* ── Typography ─────────────────────────────────── */
-h1, h2, h3 { font-weight: 700; line-height: 1.2; }
-
-/* ── Animations ─────────────────────────────────── */
-@keyframes fadeIn {
-  from { opacity: 0; transform: translateY(-4px); }
-  to   { opacity: 1; transform: translateY(0); }
+button,
+input {
+  font-family: inherit;
+  color: inherit;
 }
 
-@keyframes popIn {
-  0%   { transform: scale(0) rotate(-10deg); opacity: 0; }
-  60%  { transform: scale(1.3) rotate(4deg); opacity: 1; }
-  100% { transform: scale(1) rotate(0deg); opacity: 1; }
+button {
+  cursor: pointer;
 }
 
-@keyframes shake {
-  0%, 100% { transform: translateX(0); }
-  20%       { transform: translateX(-6px); }
-  40%       { transform: translateX(6px); }
-  60%       { transform: translateX(-4px); }
-  80%       { transform: translateX(4px); }
-}
-
-@keyframes pulse {
-  0%, 100% { opacity: 1; }
-  50%       { opacity: 0.5; }
-}
-
-/* ── Focus ring ─────────────────────────────────── */
 :focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
-  border-radius: 4px;
+}
+
+/* ── Shared Tactile Animations ───────────────────────────────────────────── */
+
+@keyframes slideUp {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes toastIn {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -10px) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
 }

@@ -1,82 +1,63 @@
 .backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.35);
-  backdrop-filter: blur(3px);
-  -webkit-backdrop-filter: blur(3px);
+  z-index: 60;
+  background: rgba(20, 18, 16, 0.45);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 9999;
-  animation: fadeIn 0.15s ease;
+  padding: 1rem;
+  animation: fadeIn 0.16s ease;
 }
 
 .card {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 1rem;
-  padding: 1.5rem 1.75rem;
-  max-width: 360px;
-  width: 90%;
+  width: min(380px, 100%);
+  background: var(--surface-strong);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  padding: 1.35rem;
+  box-shadow: var(--shadow-lg);
   display: flex;
   flex-direction: column;
-  gap: 1.25rem;
-  box-shadow:
-    0 8px 32px rgba(0, 0, 0, 0.18),
-    0 2px 8px rgba(0, 0, 0, 0.1);
-  animation: slideIn 0.18s ease;
+  gap: 1.1rem;
 }
 
 .message {
   font-size: 0.9rem;
-  color: var(--text);
   line-height: 1.5;
-  margin: 0;
+  color: var(--ink);
 }
 
 .actions {
   display: flex;
-  gap: 0.6rem;
   justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+.btnCancel,
+.btnConfirm {
+  padding: 0.55rem 0.95rem;
+  border-radius: var(--radius-sm);
+  font-size: 0.82rem;
+  font-weight: 600;
+  border: 1px solid transparent;
 }
 
 .btnCancel {
-  padding: 0.45rem 1rem;
-  border-radius: 0.55rem;
-  border: 1px solid var(--border);
-  background: transparent;
-  color: var(--muted);
-  font-size: 0.82rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background 0.15s, color 0.15s;
+  background: var(--surface-muted);
+  border-color: var(--border);
+  color: var(--ink);
 }
 .btnCancel:hover {
-  background: rgba(0, 0, 0, 0.05);
-  color: var(--text);
+  border-color: var(--border-strong);
 }
 
 .btnConfirm {
-  padding: 0.45rem 1rem;
-  border-radius: 0.55rem;
-  border: 1px solid var(--danger);
   background: var(--danger);
   color: #fff;
-  font-size: 0.82rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: opacity 0.15s;
 }
 .btnConfirm:hover {
-  opacity: 0.88;
-}
-
-@keyframes fadeIn {
-  from { opacity: 0; }
-  to   { opacity: 1; }
-}
-
-@keyframes slideIn {
-  from { opacity: 0; transform: scale(0.94) translateY(-6px); }
-  to   { opacity: 1; transform: scale(1) translateY(0); }
+  filter: brightness(1.06);
 }

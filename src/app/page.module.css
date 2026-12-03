@@ -1,214 +1,50 @@
-.page {
-  min-height: 100dvh;
-  display: flex;
-  flex-direction: column;
-  gap: 1.25rem;
-  padding: 1.5rem;
-  max-width: 1200px;
-  margin: 0 auto;
+.viewport {
+  position: relative;
+  width: 100vw;
+  height: 100dvh;
+  overflow: hidden;
+  user-select: none;
 }
 
-/* ── Header ─────────────────────────────────────── */
-.header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  padding-bottom: 0.5rem;
-  border-bottom: 1px solid var(--border);
-}
-
-.logo {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-}
-
-.logoEmoji {
-  display: flex;
-  align-items: center;
-  color: var(--accent);
-}
-
-.logoText {
-  font-size: 1.4rem;
-  font-weight: 800;
-  color: var(--accent);
-}
-
-.tagline {
-  font-size: 0.8rem;
-  color: var(--muted);
-  font-weight: 400;
-}
-
-/* ── Main split ─────────────────────────────────── */
-.main {
-  display: grid;
-  grid-template-columns: 360px 1fr;
-  gap: 1.5rem;
-  flex: 1;
-  align-items: start;
-  /* Allow the isometric stage to overflow without clipping */
-  overflow: visible;
-}
-
-@media (max-width: 860px) {
-  .main {
-    grid-template-columns: 1fr;
-  }
-}
-
-/* ── Timer section ──────────────────────────────── */
-.timerSection {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-  position: sticky;
-  top: 1.5rem;
-}
-
-/* ── City section ───────────────────────────────── */
-.citySection {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-  overflow: visible;
-  /* min-height keeps the panel from collapsing when grid is small */
-  min-height: 480px;
-}
-
-.cityHeader {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  flex-wrap: wrap;
-}
-
-.cityControls {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  flex-wrap: wrap;
-}
-
-.btnResetCity {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  padding: 0.3rem 0.75rem;
-  border-radius: 0.55rem;
-  border: 1px solid var(--border);
-  background: transparent;
-  color: var(--muted);
-  font-size: 0.72rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: color 0.2s, border-color 0.2s, background 0.2s;
-  white-space: nowrap;
-}
-.btnResetCity:hover {
-  color: var(--danger);
-  border-color: var(--danger);
-  background: rgba(239, 68, 68, 0.06);
-}
-
-.btnRenderCity {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  padding: 0.3rem 0.75rem;
-  border-radius: 0.55rem;
-  border: 1px solid var(--accent);
-  background: var(--accent);
-  color: #fff;
-  font-size: 0.72rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: opacity 0.2s;
-  white-space: nowrap;
-}
-.btnRenderCity:hover:not(:disabled) {
-  opacity: 0.88;
-}
-.btnRenderCity:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
-
-.cityTitle {
-  font-size: 1.1rem;
-  font-weight: 700;
-  color: var(--text);
-}
-
-/* ── Tier reference card ────────────────────────── */
-.tierCard {
+.whisper {
+  position: fixed;
+  top: 5.4rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 15;
+  padding: 0.42rem 0.9rem;
+  border-radius: var(--radius-pill);
   background: var(--surface);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
   border: 1px solid var(--border);
-  border-radius: 20px;
-  padding: 1.2rem 1.25rem;
-  box-shadow: 0 4px 16px rgba(43, 92, 67, 0.03);
+  font-size: 0.74rem;
+  color: var(--ink-soft);
+  pointer-events: none;
+  white-space: nowrap;
+  max-width: calc(100vw - 2rem);
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-.tierCardTitle {
-  font-size: 0.65rem;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--muted);
-  margin-bottom: 0.75rem;
-}
-
-.tierList {
-  display: flex;
-  flex-direction: column;
-  gap: 0.4rem;
-}
-
-.tierRow {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0.5rem 0.75rem;
-  border-radius: 12px;
-  background: rgba(43, 92, 67, 0.03);
-  border: 1px solid transparent;
-  gap: 0.5rem;
-  transition: background 0.2s;
-}
-.tierRow:hover {
-  background: rgba(43, 92, 67, 0.06);
-}
-
-.tierRow > div {
-  display: flex;
-  flex-direction: column;
-  gap: 0.1rem;
-}
-
-.tierName {
-  font-size: 0.75rem;
+.toast {
+  position: fixed;
+  top: 5.4rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 35;
+  padding: 0.55rem 1.05rem;
+  border-radius: var(--radius-pill);
+  background: var(--surface-strong);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid var(--border-strong);
+  color: var(--ink);
+  font-size: 0.8rem;
   font-weight: 600;
-  color: var(--text);
-}
-
-.tierTime {
-  font-size: 0.65rem;
-  color: var(--muted);
-}
-
-.tierPool {
-  font-size: 0.95rem;
-  letter-spacing: 0.1em;
-}
-
-.tierPenalty {
-  background: rgba(219, 107, 91, 0.04);
-  border: 1px dashed rgba(219, 107, 91, 0.2);
-}
-.tierPenalty .tierName {
-  color: var(--danger);
+  box-shadow: var(--shadow-md);
+  animation: toastIn 0.24s ease;
+  pointer-events: none;
+  max-width: calc(100vw - 2rem);
+  text-align: center;
 }

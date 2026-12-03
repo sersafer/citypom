@@ -1,8 +1,15 @@
 import type { Metadata } from "next";
-import { Inter, JetBrains_Mono } from "next/font/google";
+import { Fraunces, Plus_Jakarta_Sans, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 
-const inter = Inter({
+const fraunces = Fraunces({
+  subsets: ["latin"],
+  variable: "--font-display",
+  display: "swap",
+  axes: ["SOFT", "opsz"],
+});
+
+const jakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
   variable: "--font-sans",
   display: "swap",
@@ -15,10 +22,10 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "CityPom — Pomodoro City Builder",
+  title: "CityPom — Focus Builds Your Island",
   description:
-    "Focus. Complete sessions. Build your city. A pomodoro timer that rewards your productivity with an emoji cityscape.",
-  keywords: ["pomodoro", "productivity", "city builder", "focus timer"],
+    "A cozy 3D floating island diorama Pomodoro studio. Protect your focus, raise handcrafted architecture, unlock neighborhood synergies, and watch your island grow.",
+  keywords: ["pomodoro", "focus timer", "cozy city builder", "3d diorama", "productivity"],
 };
 
 export default function RootLayout({
@@ -27,7 +34,10 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className={`${inter.variable} ${jetbrainsMono.variable}`}>
+    <html
+      lang="en"
+      className={`${fraunces.variable} ${jakarta.variable} ${jetbrainsMono.variable}`}
+    >
       <body>{children}</body>
     </html>
   );
