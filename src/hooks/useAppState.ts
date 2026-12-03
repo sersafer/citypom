@@ -7,9 +7,11 @@ import {
   AppState,
   Building,
   BuildingTypeId,
+  CharterId,
   GridSize,
   Locale,
   Position,
+  Season,
   TimeOfDay,
 } from "@/lib/types";
 import {
@@ -21,6 +23,7 @@ import {
   syncActiveIsland,
 } from "@/lib/storage";
 import { getBuildingDef, isRuinType } from "@/lib/buildings";
+import { createInitialCharters, evaluateIslandCharters } from "@/lib/charters";
 import {
   cellKey,
   computeCityMetrics,
@@ -38,6 +41,7 @@ import {
   getDefaultRestMs,
   getElapsedMs,
   getRemainingMs,
+  getTierForDuration,
   penaltyDraft,
 } from "@/lib/timerLogic";
 
@@ -60,12 +64,34 @@ export interface PlacementResult {
   building: Building;
   synergyNames: string[];
   restored: boolean;
+  completedCharters: CharterId[];
+}
+
+function computeStreak(sessions: AppState["sessions"]): number {
+  let streak = 0;
+  for (let i = sessions.length - 1; i >= 0; i--) {
+    if (sessions[i].status === "completed") streak++;
+    else break;
+  }
+  return streak;
+}
+
+function resolveAutoTimeOfDay(sessions: AppState["sessions"]): TimeOfDay {
+  const startOfDay = new Date();
+  startOfDay.setHours(0, 0, 0, 0);
+  const cutoff = startOfDay.getTime();
+  const todayCompleted = sessions.filter(
+    (s) => s.status === "completed" && s.endTime >= cutoff
+  ).length;
+  if (todayCompleted >= 4) return "night";
+  if (todayCompleted >= 2) return "golden";
+  return "morning";
 }
 
 export interface AppCallbacks {
   onFocusComplete?: () => void;
   onRestComplete?: () => void;
-  onRuinCreated?: () => void;
+  onRuinCreated?: (autoPlaced: boolean) => void;
 }
 
 export function useAppState(callbacks?: AppCallbacks) {
@@ -99,65 +125,81 @@ export function useAppState(callbacks?: AppCallbacks) {
 
   const completeRunningSession = useCallback(() => {
     stopTick();
-    let completedFocus = false;
-    let completedRest = false;
+    const prev = stateRef.current;
+    if (prev.timer.status !== "running") return;
 
-    setState((prev) => {
-      if (prev.timer.status !== "running") return prev;
-      const now = Date.now();
-      const duration = prev.timer.targetMs;
-      const isFocus = prev.timer.mode === "focus";
-      const demo = prev.preferences.demoMode;
+    const now = Date.now();
+    const duration = prev.timer.targetMs;
+    const isFocus = prev.timer.mode === "focus";
+    const demo = prev.preferences.demoMode;
 
-      if (!isFocus) {
-        completedRest = true;
-        const defaultTarget = demo ? DEMO_PRESETS[1].ms : REAL_PRESETS[1].ms;
+    if (!isFocus) {
+      const defaultTarget = demo ? DEMO_PRESETS[1].ms : REAL_PRESETS[1].ms;
+      setState((curr) => {
+        if (curr.timer.status !== "running" || curr.timer.mode !== "rest") return curr;
         return {
-          ...prev,
+          ...curr,
           timer: freshTimer(defaultTarget, "focus", ""),
         };
-      }
+      });
+      callbacksRef.current?.onRestComplete?.();
+      return;
+    }
 
-      completedFocus = true;
-      const sessionId = nanoid();
-      const suggestedPlot = prev.constructionSite ?? pickCozyPlot(prev.grid);
-      const draft = draftForDuration(
-        duration,
-        sessionId,
-        prev.timer.intent.trim(),
-        suggestedPlot,
-        demo
-      );
+    // Generate deterministic IDs & blueprint options OUTSIDE React's state updater (StrictMode-safe!)
+    const sessionId = nanoid();
+    const suggestedPlot = prev.constructionSite ?? pickCozyPlot(prev.grid);
+    // Include this just-completed session in the streak so luck activates right away!
+    const nextStreak = computeStreak(prev.sessions) + 1;
+    const builtTypes = new Set<BuildingTypeId>(
+      Object.values(prev.grid.cells).map((b) => b.type)
+    );
+    const draft = draftForDuration(
+      duration,
+      sessionId,
+      prev.timer.intent.trim(),
+      suggestedPlot,
+      demo,
+      { streak: nextStreak, builtTypes }
+    );
 
+    const nextSessionRecord = {
+      id: sessionId,
+      startTime: now - duration,
+      endTime: now,
+      duration,
+      status: "completed" as const,
+      tier: draft?.tier ?? null,
+      intent: prev.timer.intent.trim(),
+      buildingType: null,
+      buildingName: null,
+    };
+
+    setState((curr) => {
+      if (curr.timer.status !== "running" || curr.timer.mode !== "focus") return curr;
+      const nextSessions = [...curr.sessions, nextSessionRecord];
+      const nextTimeOfDay = curr.preferences.autoDayCycle
+        ? resolveAutoTimeOfDay(nextSessions)
+        : curr.preferences.timeOfDay;
       return {
-        ...prev,
+        ...curr,
         timer: {
-          ...prev.timer,
+          ...curr.timer,
           status: "completed",
           segmentStartedAt: null,
           accumulatedMs: duration,
         },
-        sessions: [
-          ...prev.sessions,
-          {
-            id: sessionId,
-            startTime: now - duration,
-            endTime: now,
-            duration,
-            status: "completed",
-            tier: draft?.tier ?? null,
-            intent: prev.timer.intent.trim(),
-            buildingType: null,
-            buildingName: null,
-          },
-        ],
+        sessions: nextSessions,
         pendingDraft: draft,
         constructionSite: null,
+        preferences:
+          nextTimeOfDay !== curr.preferences.timeOfDay
+            ? { ...curr.preferences, timeOfDay: nextTimeOfDay }
+            : curr.preferences,
       };
     });
 
-    if (completedFocus) callbacksRef.current?.onFocusComplete?.();
-    if (completedRest) callbacksRef.current?.onRestComplete?.();
+    callbacksRef.current?.onFocusComplete?.();
   }, [setState, stopTick]);
 
   const startTick = useCallback(() => {
@@ -195,11 +237,12 @@ export function useAppState(callbacks?: AppCallbacks) {
     return () => stopTick();
   }, [completeRunningSession, startTick, stopTick]);
 
-  // Dynamic localized browser tab title
+  // Dynamic localized browser tab title & <html lang>
   useEffect(() => {
     if (!hydrated) return;
     const { timer, pendingDraft, preferences } = state;
     const es = preferences.locale === "es";
+    document.documentElement.lang = preferences.locale;
     if (timer.status === "running") {
       const rem = formatTime(getRemainingMs(timer));
       const label =
@@ -308,87 +351,64 @@ export function useAppState(callbacks?: AppCallbacks) {
 
   const cancel = useCallback(() => {
     stopTick();
-    let createdRuin = false;
+    const prev = stateRef.current;
+    if (prev.timer.status === "idle" || prev.timer.status === "completed") return;
 
-    setState((prev) => {
-      if (prev.timer.status === "idle" || prev.timer.status === "completed") return prev;
-      const demo = prev.preferences.demoMode;
-      const isFocus = prev.timer.mode === "focus";
+    const demo = prev.preferences.demoMode;
+    const isFocus = prev.timer.mode === "focus";
 
-      if (!isFocus) {
-        const defaultTarget = demo ? DEMO_PRESETS[1].ms : REAL_PRESETS[1].ms;
-        return { ...prev, timer: freshTimer(defaultTarget, "focus", "") };
-      }
+    if (!isFocus) {
+      const defaultTarget = demo ? DEMO_PRESETS[1].ms : REAL_PRESETS[1].ms;
+      setState((curr) => ({
+        ...curr,
+        timer: freshTimer(defaultTarget, "focus", ""),
+      }));
+      return;
+    }
 
-      const now = Date.now();
-      const elapsed = getElapsedMs(prev.timer);
-      const graceMs = getCancelGraceMs(demo);
+    const now = Date.now();
+    const elapsed = getElapsedMs(prev.timer);
+    const graceMs = getCancelGraceMs(demo);
 
-      // Inside grace period → forgiving reset without ruin!
-      if (elapsed < graceMs) {
-        return {
-          ...prev,
-          timer: freshTimer(prev.timer.targetMs, "focus", prev.timer.intent),
-          constructionSite: null,
-        };
-      }
+    // Inside grace period → forgiving reset without ruin!
+    if (elapsed < graceMs) {
+      setState((curr) => ({
+        ...curr,
+        timer: freshTimer(curr.timer.targetMs, "focus", curr.timer.intent),
+        constructionSite: null,
+      }));
+      return;
+    }
 
-      createdRuin = true;
-      const sessionId = nanoid();
-      const targetPlot = prev.constructionSite ?? pickCozyPlot(prev.grid);
-      const ruin = penaltyDraft(sessionId, prev.timer.intent.trim(), elapsed, targetPlot);
+    // Generate deterministic ruin data OUTSIDE React's state updater (StrictMode-safe!)
+    const sessionId = nanoid();
+    const targetPlot = prev.constructionSite ?? pickCozyPlot(prev.grid);
+    const ruin = penaltyDraft(sessionId, prev.timer.intent.trim(), elapsed, targetPlot);
+    const canAutoPlace = Boolean(
+      targetPlot && !prev.grid.cells[cellKey(targetPlot.row, targetPlot.col)]
+    );
 
-      // Auto-place ruin on the construction site if it's empty so the consequence feels immediate & physical
-      if (targetPlot && !prev.grid.cells[cellKey(targetPlot.row, targetPlot.col)]) {
-        const def = getBuildingDef(ruin.selectedType);
-        const building: Building = {
-          id: nanoid(),
-          type: ruin.selectedType,
-          buildingName: def.name,
-          category: "ruin",
-          tier: null,
-          sessionId,
-          sessionDurationMs: elapsed,
-          intent: prev.timer.intent.trim() || "Interrupted session",
-          position: targetPlot,
-          placedAt: now,
-          variant: Math.floor(Math.random() * 4),
-        };
+    if (canAutoPlace && targetPlot) {
+      const def = getBuildingDef(ruin.selectedType);
+      const building: Building = {
+        id: nanoid(),
+        type: ruin.selectedType,
+        buildingName: def.name,
+        category: "ruin",
+        tier: null,
+        sessionId,
+        sessionDurationMs: elapsed,
+        intent: prev.timer.intent.trim() || "Interrupted session",
+        position: targetPlot,
+        placedAt: now,
+        variant: Math.floor(Math.random() * 4),
+      };
 
-        return {
-          ...prev,
-          timer: { ...prev.timer, status: "canceled", segmentStartedAt: null },
-          sessions: [
-            ...prev.sessions,
-            {
-              id: sessionId,
-              startTime: now - elapsed,
-              endTime: now,
-              duration: elapsed,
-              status: "canceled",
-              tier: null,
-              intent: prev.timer.intent.trim(),
-              buildingType: ruin.selectedType,
-              buildingName: def.name,
-            },
-          ],
-          grid: {
-            ...prev.grid,
-            cells: {
-              ...prev.grid.cells,
-              [cellKey(targetPlot.row, targetPlot.col)]: building,
-            },
-          },
-          pendingDraft: null,
-          constructionSite: null,
-        };
-      }
-
-      return {
-        ...prev,
-        timer: { ...prev.timer, status: "canceled", segmentStartedAt: null },
+      setState((curr) => ({
+        ...curr,
+        timer: { ...curr.timer, status: "canceled", segmentStartedAt: null },
         sessions: [
-          ...prev.sessions,
+          ...curr.sessions,
           {
             id: sessionId,
             startTime: now - elapsed,
@@ -396,26 +416,63 @@ export function useAppState(callbacks?: AppCallbacks) {
             duration: elapsed,
             status: "canceled",
             tier: null,
-            intent: prev.timer.intent.trim(),
+            intent: curr.timer.intent.trim(),
             buildingType: ruin.selectedType,
-            buildingName: ruin.options[0].buildingName,
+            buildingName: def.name,
           },
         ],
-        pendingDraft: ruin,
+        grid: {
+          ...curr.grid,
+          cells: {
+            ...curr.grid.cells,
+            [cellKey(targetPlot.row, targetPlot.col)]: building,
+          },
+        },
+        pendingDraft: null,
         constructionSite: null,
-      };
-    });
+      }));
+      callbacksRef.current?.onRuinCreated?.(true);
+      return;
+    }
 
-    if (createdRuin) callbacksRef.current?.onRuinCreated?.();
+    setState((curr) => ({
+      ...curr,
+      timer: { ...curr.timer, status: "canceled", segmentStartedAt: null },
+      sessions: [
+        ...curr.sessions,
+        {
+          id: sessionId,
+          startTime: now - elapsed,
+          endTime: now,
+          duration: elapsed,
+          status: "canceled",
+          tier: null,
+          intent: curr.timer.intent.trim(),
+          buildingType: ruin.selectedType,
+          buildingName: ruin.options[0].buildingName,
+        },
+      ],
+      pendingDraft: ruin,
+      constructionSite: null,
+    }));
+    callbacksRef.current?.onRuinCreated?.(false);
   }, [setState, stopTick]);
 
   const resetTimer = useCallback(() => {
     stopTick();
-    setState((prev) => ({
-      ...prev,
-      timer: freshTimer(prev.timer.targetMs, "focus", ""),
-      constructionSite: null,
-    }));
+    setState((prev) => {
+      const demo = prev.preferences.demoMode;
+      const presets = demo ? DEMO_PRESETS : REAL_PRESETS;
+      const validTarget =
+        getTierForDuration(prev.timer.targetMs, demo) !== null
+          ? prev.timer.targetMs
+          : presets[1].ms;
+      return {
+        ...prev,
+        timer: freshTimer(validTarget, "focus", ""),
+        constructionSite: null,
+      };
+    });
   }, [setState, stopTick]);
 
   const startRest = useCallback(() => {
@@ -487,6 +544,41 @@ export function useAppState(callbacks?: AppCallbacks) {
     setState((prev) => ({ ...prev, pendingDraft: null }));
   }, [setState]);
 
+  /** Spends 1 Council Charter reroll token ("Nuevo boceto") to deal 3 brand-new cards from the same tier. */
+  const rerollDraft = useCallback((): boolean => {
+    const prev = stateRef.current;
+    const draft = prev.pendingDraft;
+    if (!draft || draft.tier === null || prev.charters.rerollTokens <= 0) return false;
+
+    const currentTypes = draft.options.map((o) => o.type);
+    const streak = computeStreak(prev.sessions);
+    const builtTypes = new Set<BuildingTypeId>(
+      Object.values(prev.grid.cells).map((b) => b.type)
+    );
+    const fresh = draftForDuration(
+      draft.sessionDurationMs,
+      draft.sessionId,
+      draft.intent,
+      draft.suggestedPlot,
+      prev.preferences.demoMode,
+      { streak, builtTypes, excludeTypes: currentTypes, explicitTier: draft.tier }
+    );
+    if (!fresh) return false;
+
+    setState((curr) => {
+      if (!curr.pendingDraft || curr.charters.rerollTokens <= 0) return curr;
+      return {
+        ...curr,
+        pendingDraft: fresh,
+        charters: {
+          ...curr.charters,
+          rerollTokens: Math.max(0, curr.charters.rerollTokens - 1),
+        },
+      };
+    });
+    return true;
+  }, [setState]);
+
   const placeDraftBuilding = useCallback(
     (pos: Position): PlacementResult | null => {
       const prev = stateRef.current;
@@ -520,6 +612,19 @@ export function useAppState(callbacks?: AppCallbacks) {
       };
 
       const synergies = evaluateSynergiesAt(prev.grid, pos, building.type, isRestoration);
+      const nextGrid = {
+        ...prev.grid,
+        cells: { ...prev.grid.cells, [key]: building },
+      };
+      const totalFocusMs = prev.sessions
+        .filter((s) => s.status === "completed")
+        .reduce((sum, s) => sum + s.duration, 0);
+      const nextMetrics = computeCityMetrics(nextGrid, totalFocusMs, prev.preferences.demoMode);
+      const { nextCharters, newlyCompleted } = evaluateIslandCharters(
+        prev.charters,
+        nextGrid,
+        nextMetrics
+      );
 
       setState((current) => {
         const updatedSessions = current.sessions.map((s) =>
@@ -534,6 +639,7 @@ export function useAppState(callbacks?: AppCallbacks) {
             ...current.grid,
             cells: { ...current.grid.cells, [key]: building },
           },
+          charters: nextCharters,
           pendingDraft: null,
         };
       });
@@ -542,23 +648,42 @@ export function useAppState(callbacks?: AppCallbacks) {
         building,
         synergyNames: synergies.map((s) => s.name),
         restored: isRestoration,
+        completedCharters: newlyCompleted,
       };
     },
     [setState]
   );
 
   const demolishBuilding = useCallback(
-    (pos: Position) => {
-      setState((prev) => {
-        const key = cellKey(pos.row, pos.col);
-        if (!prev.grid.cells[key]) return prev;
-        const nextCells = { ...prev.grid.cells };
-        delete nextCells[key];
+    (pos: Position): CharterId[] => {
+      const prev = stateRef.current;
+      const key = cellKey(pos.row, pos.col);
+      if (!prev.grid.cells[key]) return [];
+
+      const nextCells = { ...prev.grid.cells };
+      delete nextCells[key];
+      const nextGrid = { ...prev.grid, cells: nextCells };
+      const totalFocusMs = prev.sessions
+        .filter((s) => s.status === "completed")
+        .reduce((sum, s) => sum + s.duration, 0);
+      const nextMetrics = computeCityMetrics(nextGrid, totalFocusMs, prev.preferences.demoMode);
+      const { nextCharters, newlyCompleted } = evaluateIslandCharters(
+        prev.charters,
+        nextGrid,
+        nextMetrics
+      );
+
+      setState((curr) => {
+        if (!curr.grid.cells[key]) return curr;
+        const updatedCells = { ...curr.grid.cells };
+        delete updatedCells[key];
         return {
-          ...prev,
-          grid: { ...prev.grid, cells: nextCells },
+          ...curr,
+          grid: { ...curr.grid, cells: updatedCells },
+          charters: nextCharters,
         };
       });
+      return newlyCompleted;
     },
     [setState]
   );
@@ -578,6 +703,9 @@ export function useAppState(callbacks?: AppCallbacks) {
               [key]: { ...target, intent },
             },
           },
+          sessions: prev.sessions.map((s) =>
+            s.id === target.sessionId ? { ...s, intent } : s
+          ),
         };
       });
     },
@@ -620,6 +748,7 @@ export function useAppState(callbacks?: AppCallbacks) {
     setState((prev) => ({
       ...prev,
       grid: { size: 3, cells: {} },
+      charters: createInitialCharters(),
       pendingDraft: null,
       constructionSite: null,
     }));
@@ -628,11 +757,12 @@ export function useAppState(callbacks?: AppCallbacks) {
   // ─── Multi-Island Atlas Controls (up to 5 islands) ─────────────────────────
 
   const markFirstIslandNamed = useCallback(
-    (name: string) => {
+    (name: string, season?: Season) => {
       const trimmed = name.trim().slice(0, 32);
       setState((prev) => ({
         ...prev,
         hasNamedFirstIsland: true,
+        season: season ?? prev.season,
         preferences: {
           ...prev.preferences,
           cityName: trimmed || prev.preferences.cityName,
@@ -644,6 +774,7 @@ export function useAppState(callbacks?: AppCallbacks) {
 
   const selectIsland = useCallback(
     (islandId: string) => {
+      if (islandId === stateRef.current.activeIslandId) return;
       stopTick();
       setStateRaw((prev) => {
         const synced = syncActiveIsland(prev);
@@ -654,6 +785,8 @@ export function useAppState(callbacks?: AppCallbacks) {
           ...synced,
           activeIslandId: target.id,
           hasNamedFirstIsland: true,
+          season: target.season,
+          charters: target.charters,
           timer:
             synced.timer.status === "idle"
               ? synced.timer
@@ -665,6 +798,9 @@ export function useAppState(callbacks?: AppCallbacks) {
           preferences: {
             ...synced.preferences,
             cityName: target.name,
+            timeOfDay: synced.preferences.autoDayCycle
+              ? resolveAutoTimeOfDay(target.sessions)
+              : synced.preferences.timeOfDay,
           },
         };
         stateRef.current = next;
@@ -676,14 +812,16 @@ export function useAppState(callbacks?: AppCallbacks) {
   );
 
   const createIsland = useCallback(
-    (name: string): boolean => {
+    (name: string, season: Season = "summer"): boolean => {
       if (stateRef.current.islands.length >= MAX_ISLANDS) return false;
       stopTick();
       const newSlot = createEmptyIsland(
         name.trim() ||
           (stateRef.current.preferences.locale === "es"
             ? `Isla ${stateRef.current.islands.length + 1}`
-            : `Isle ${stateRef.current.islands.length + 1}`)
+            : `Isle ${stateRef.current.islands.length + 1}`),
+        undefined,
+        season
       );
 
       setStateRaw((prev) => {
@@ -695,6 +833,8 @@ export function useAppState(callbacks?: AppCallbacks) {
           activeIslandId: newSlot.id,
           islands: [...synced.islands, newSlot],
           hasNamedFirstIsland: true,
+          season: newSlot.season,
+          charters: newSlot.charters,
           timer: freshTimer(presets[1].ms, "focus", ""),
           grid: newSlot.grid,
           sessions: newSlot.sessions,
@@ -703,6 +843,9 @@ export function useAppState(callbacks?: AppCallbacks) {
           preferences: {
             ...synced.preferences,
             cityName: newSlot.name,
+            timeOfDay: synced.preferences.autoDayCycle
+              ? resolveAutoTimeOfDay(newSlot.sessions)
+              : synced.preferences.timeOfDay,
           },
         };
         stateRef.current = next;
@@ -741,7 +884,9 @@ export function useAppState(callbacks?: AppCallbacks) {
 
   const deleteIsland = useCallback(
     (islandId: string) => {
-      stopTick();
+      const willStopTimer =
+        stateRef.current.activeIslandId === islandId || stateRef.current.islands.length <= 1;
+      if (willStopTimer) stopTick();
       setStateRaw((prev) => {
         const synced = syncActiveIsland(prev);
         const remaining = synced.islands.filter((i) => i.id !== islandId);
@@ -757,12 +902,20 @@ export function useAppState(callbacks?: AppCallbacks) {
             activeIslandId: fresh.id,
             islands: [fresh],
             hasNamedFirstIsland: false,
+            season: fresh.season,
+            charters: fresh.charters,
             timer: freshTimer(presets[1].ms, "focus", ""),
             grid: fresh.grid,
             sessions: [],
             pendingDraft: null,
             constructionSite: null,
-            preferences: { ...synced.preferences, cityName: fresh.name },
+            preferences: {
+              ...synced.preferences,
+              cityName: fresh.name,
+              timeOfDay: synced.preferences.autoDayCycle
+                ? resolveAutoTimeOfDay([])
+                : synced.preferences.timeOfDay,
+            },
           };
           stateRef.current = next;
           saveState(next);
@@ -778,12 +931,20 @@ export function useAppState(callbacks?: AppCallbacks) {
           ...synced,
           activeIslandId: nextActive.id,
           islands: remaining,
+          season: nextActive.season,
+          charters: nextActive.charters,
           timer: wasActive ? freshTimer(presets[1].ms, "focus", "") : synced.timer,
           grid: nextActive.grid,
           sessions: nextActive.sessions,
           pendingDraft: nextActive.pendingDraft,
           constructionSite: nextActive.constructionSite,
-          preferences: { ...synced.preferences, cityName: nextActive.name },
+          preferences: {
+            ...synced.preferences,
+            cityName: nextActive.name,
+            timeOfDay: synced.preferences.autoDayCycle
+              ? resolveAutoTimeOfDay(nextActive.sessions)
+              : synced.preferences.timeOfDay,
+          },
         };
         stateRef.current = next;
         saveState(next);
@@ -825,6 +986,32 @@ export function useAppState(callbacks?: AppCallbacks) {
     [setState]
   );
 
+  const setSeason = useCallback(
+    (season: Season) => {
+      setState((prev) => ({
+        ...prev,
+        season,
+      }));
+    },
+    [setState]
+  );
+
+  const setAutoDayCycle = useCallback(
+    (autoDayCycle: boolean) => {
+      setState((prev) => ({
+        ...prev,
+        preferences: {
+          ...prev.preferences,
+          autoDayCycle,
+          timeOfDay: autoDayCycle
+            ? resolveAutoTimeOfDay(prev.sessions)
+            : prev.preferences.timeOfDay,
+        },
+      }));
+    },
+    [setState]
+  );
+
   const setSoundEffects = useCallback(
     (soundEffects: boolean) => {
       setState((prev) => ({
@@ -859,10 +1046,13 @@ export function useAppState(callbacks?: AppCallbacks) {
     (demoMode: boolean) => {
       setState((prev) => {
         const nextPresets = demoMode ? DEMO_PRESETS : REAL_PRESETS;
-        const nextTimer =
-          prev.timer.status === "idle"
-            ? { ...prev.timer, targetMs: nextPresets[1].ms }
-            : prev.timer;
+        const canResetTarget =
+          prev.timer.status === "idle" ||
+          prev.timer.status === "completed" ||
+          prev.timer.status === "canceled";
+        const nextTimer = canResetTarget
+          ? { ...prev.timer, targetMs: nextPresets[1].ms }
+          : prev.timer;
         return {
           ...prev,
           timer: nextTimer,
@@ -892,9 +1082,13 @@ export function useAppState(callbacks?: AppCallbacks) {
       state.preferences.demoMode
     );
 
+    const hasEmptyPlot = Object.keys(state.grid.cells).length < state.grid.size * state.grid.size;
+    const placingRuin = Boolean(
+      state.pendingDraft && isRuinType(state.pendingDraft.selectedType)
+    );
     const hasAvailablePlot =
-      Object.keys(state.grid.cells).length < state.grid.size * state.grid.size ||
-      Object.values(state.grid.cells).some((b) => isRuinType(b.type));
+      hasEmptyPlot ||
+      (!placingRuin && Object.values(state.grid.cells).some((b) => isRuinType(b.type)));
 
     return {
       totalFocusMs,
@@ -904,7 +1098,7 @@ export function useAppState(callbacks?: AppCallbacks) {
       metrics,
       hasAvailablePlot,
     };
-  }, [state.grid, state.sessions, state.preferences.demoMode]);
+  }, [state.grid, state.sessions, state.preferences.demoMode, state.pendingDraft]);
 
   return {
     state,
@@ -923,6 +1117,7 @@ export function useAppState(callbacks?: AppCallbacks) {
     // City / Draft
     selectBlueprint,
     rotateBlueprint,
+    rerollDraft,
     dismissDraft,
     placeDraftBuilding,
     demolishBuilding,
@@ -939,6 +1134,8 @@ export function useAppState(callbacks?: AppCallbacks) {
     setCityName,
     setLocale,
     setTimeOfDay,
+    setSeason,
+    setAutoDayCycle,
     setSoundEffects,
     setAmbient,
     setAmbientVolume,

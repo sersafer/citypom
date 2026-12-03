@@ -1,4 +1,12 @@
-import { BuildingRarity, BuildingTypeId, HarmonyTierId, Locale, SessionTier } from "./types";
+import {
+  BuildingRarity,
+  BuildingTypeId,
+  HarmonyTierId,
+  Locale,
+  NearSynergyHint,
+  Season,
+  SessionTier,
+} from "./types";
 import { getBuildingDef } from "./buildings";
 
 // ─── Localized 5-Tier Urban Harmony System ────────────────────────────────────
@@ -482,6 +490,63 @@ export function getRarityLabel(
   return "Rare";
 }
 
+export function getSeasonLabel(season: Season, locale: Locale): string {
+  if (locale === "es") {
+    switch (season) {
+      case "spring":
+        return "Primavera";
+      case "summer":
+        return "Verano";
+      case "autumn":
+        return "Otoño";
+      case "winter":
+        return "Invierno";
+    }
+  }
+  switch (season) {
+    case "spring":
+      return "Spring";
+    case "summer":
+      return "Summer";
+    case "autumn":
+      return "Autumn";
+    case "winter":
+      return "Winter";
+  }
+}
+
+export function formatNearSynergyHint(hint: NearSynergyHint, locale: Locale): string {
+  const synName = localizeSynergyName(hint.synergyId, hint.synergyId, locale);
+  if (locale === "es") {
+    const needMap: Record<NearSynergyHint["need"], string> = {
+      nature: "+1 parque vecino",
+      water: "+1 bloque de agua vecino",
+      residential: "+1 barrio residencial vecino",
+      commerce: "+1 barrio comercial vecino",
+      civic: "+1 edificio cívico vecino",
+      historic: "+1 barrio histórico vecino",
+      mountain: "+1 monte o pico vecino",
+      arterial: "+1 avenida o tranvía vecino",
+      scenic: "+1 parque, agua o monte vecino",
+      any: "+1 barrio vecino más",
+    };
+    return `${needMap[hint.need]} abrirá ${synName}`;
+  }
+  const needMap: Record<NearSynergyHint["need"], string> = {
+    nature: "+1 neighboring park",
+    water: "+1 neighboring waterway",
+    residential: "+1 neighboring home block",
+    commerce: "+1 neighboring shop block",
+    civic: "+1 neighboring civic landmark",
+    historic: "+1 neighboring old-town block",
+    mountain: "+1 neighboring peak",
+    arterial: "+1 neighboring avenue or tram",
+    scenic: "+1 neighboring park, water, or peak",
+    any: "+1 more neighboring block",
+  };
+  return `${needMap[hint.need]} will unlock ${synName}`;
+}
+
 // ─── Full UI Copy Dictionary (Cozy, idiomatic EN & ES) ───────────────────────
 
 export const UI_STRINGS = {
@@ -495,7 +560,18 @@ export const UI_STRINGS = {
     statFocus: "Time",
     statFocusTip: "Total focused time poured into this island",
     statStreak: "Streak",
-    statStreakTip: "Completed sessions in a row",
+    statStreakTip:
+      "Completed sessions in a row — streaks 2×+ gently boost Rare & Gem odds and favor undiscovered blocks",
+    chartersTip: "Council Charters — earn Wax Seals & Fresh Sketch rerolls",
+    chartersHeader: "Council Charters",
+    chartersSeals: (done: number, total: number) => `${done}/${total} Wax Seals`,
+    chartersTokens: (n: number) => `Fresh Sketch ×${n}`,
+    chartersRewardNote:
+      "Each completed charter seals your log and grants 1 Fresh Sketch token (max 3) to redraw blueprint cards before placing.",
+    chartersAllDone: "All 12 Council Charters sealed — master urbanist!",
+    seasonRow: "Island season",
+    autoDayLabel: "Auto day-cycle",
+    autoDaySub: "Morning → Golden → Night as you finish sessions today",
 
     renameTitle: "Click to rename this island",
     islandNameAria: "Island name",
@@ -504,7 +580,6 @@ export const UI_STRINGS = {
     morning: "Morning Sun",
     golden: "Golden Hour",
     night: "Starry Night",
-    lensTip: "Camera",
     resetCamTip: "Center the island",
     audioTip: "Ambient soundscape",
     hideHudTip: "Hide interface — admire the island",
@@ -548,7 +623,6 @@ export const UI_STRINGS = {
     minimizeTip: "Tuck clock away",
     expandConsoleTip: "Open desk clock",
     notePrefix: "Note",
-    buildPrefix: "Tending",
     intentPlaceholder: "What are you tending to this session?",
     beginFocus: "Begin session",
     pause: "Pause",
@@ -564,6 +638,7 @@ export const UI_STRINGS = {
 
     // Blueprint Dock
     synergyBadge: "Synergy",
+    nearSynergyBadge: "One step away",
     restoreRuinPrefix: "Second Bloom · ",
     hrmUnit: "Harmony",
     siteHaltedBadge: "Paused works",
@@ -573,6 +648,9 @@ export const UI_STRINGS = {
     draftInstrFull: "Every plot is full — expand your island below to build.",
     rotateBtn: "Turn [R]",
     rotateTip: "Turn blueprint 90° (Key: R)",
+    rerollBtn: (n: number) => `Fresh sketch (${n})`,
+    rerollTip: "Spend 1 Council Charter token to draw 3 new blueprint cards",
+    streakLuckPill: (n: number) => `✦ ${n}× Streak · +Rare odds`,
     dismissTip: "Pass on these cards",
     expandDockBtn: (n: number) => `Expand island to ${n}×${n} (keeps every neighborhood)`,
     cardPop: "Folks",
@@ -601,7 +679,10 @@ export const UI_STRINGS = {
     toastFocusComplete: "Session complete — pick your new neighborhood",
     toastRestComplete: "Refreshed and ready whenever you are",
     toastHalted: "Session paused — place the quiet site on your island",
+    toastHaltedPlaced: "Session paused — a quiet ruin awaits restoration on your island",
     toastRaised: (name: string) => `${name} welcomed to the island`,
+    toastCharterSealed: (title: string) => `Charter sealed: ${title} · +1 Fresh Sketch`,
+    toastRerolled: "Fresh sketch drawn — 3 new blueprints",
     toastExpanded: (n: number) => `Your island has grown to ${n}×${n}`,
     toastReset: "Back to a fresh 3×3 meadow",
 
@@ -635,7 +716,18 @@ export const UI_STRINGS = {
     statFocus: "Tiempo",
     statFocusTip: "Tiempo total de concentración dedicado a esta isla",
     statStreak: "Racha",
-    statStreakTip: "Sesiones completadas seguidas",
+    statStreakTip:
+      "Sesiones seguidas — a partir de 2× aumenta la probabilidad de barrios Raros, Joyas y barrios aún por descubrir",
+    chartersTip: "Encargos del Concejo — gana sellos de cera y fichas de Nuevo boceto",
+    chartersHeader: "Encargos del Concejo",
+    chartersSeals: (done: number, total: number) => `${done}/${total} sellos`,
+    chartersTokens: (n: number) => `Nuevo boceto ×${n}`,
+    chartersRewardNote:
+      "Cada encargo cumplido sella tu cuaderno y te da 1 ficha de Nuevo boceto (máx. 3) para robar 3 planos nuevos antes de colocar.",
+    chartersAllDone: "¡Los 12 encargos del Concejo sellados!",
+    seasonRow: "Estación de la isla",
+    autoDayLabel: "Ciclo de luz diario",
+    autoDaySub: "Mañana → Dorada → Noche al encadenar sesiones hoy",
 
     renameTitle: "Haz clic para cambiar el nombre",
     islandNameAria: "Nombre de la isla",
@@ -644,7 +736,6 @@ export const UI_STRINGS = {
     morning: "Luz de mañana",
     golden: "Hora dorada",
     night: "Noche estrellada",
-    lensTip: "Cámara",
     resetCamTip: "Centrar la isla",
     audioTip: "Sonido ambiente",
     hideHudTip: "Ocultar interfaz — contemplar la isla",
@@ -688,7 +779,6 @@ export const UI_STRINGS = {
     minimizeTip: "Recoger el reloj",
     expandConsoleTip: "Abrir el reloj",
     notePrefix: "Nota",
-    buildPrefix: "En marcha",
     intentPlaceholder: "¿Qué pequeño gran avance toca hoy?",
     beginFocus: "Empezar sesión",
     pause: "Pausar",
@@ -704,6 +794,7 @@ export const UI_STRINGS = {
 
     // Cartas de planos
     synergyBadge: "Sinergia",
+    nearSynergyBadge: "A un paso",
     restoreRuinPrefix: "Renacer urbano · ",
     hrmUnit: "Armonía",
     siteHaltedBadge: "Obra en pausa",
@@ -713,6 +804,9 @@ export const UI_STRINGS = {
     draftInstrFull: "No quedan parcelas libres — amplía la isla abajo para seguir construyendo.",
     rotateBtn: "Girar [R]",
     rotateTip: "Girar el barrio 90° (Tecla: R)",
+    rerollBtn: (n: number) => `Nuevo boceto (${n})`,
+    rerollTip: "Gasta 1 ficha de Encargo del Concejo para robar 3 planos nuevos",
+    streakLuckPill: (n: number) => `✦ Racha ${n}× · +suerte`,
     dismissTip: "Guardar las cartas",
     expandDockBtn: (n: number) => `Ampliar la isla a ${n}×${n} (conservas todos tus barrios)`,
     cardPop: "Hab.",
@@ -741,7 +835,10 @@ export const UI_STRINGS = {
     toastFocusComplete: "¡Sesión lograda! Elige qué barrio levantar",
     toastRestComplete: "Respiro terminado — listo cuando quieras seguir",
     toastHalted: "Obra en pausa — coloca el solar en la isla",
+    toastHaltedPlaced: "Obra en pausa — quedó un solar dormido listo para rehabilitar",
     toastRaised: (name: string) => `Has alzado ${name}`,
+    toastCharterSealed: (title: string) => `Encargo sellado: ${title} · +1 Nuevo boceto`,
+    toastRerolled: "Nuevo boceto listo — 3 planos distintos",
     toastExpanded: (n: number) => `Tu isla crece hasta ${n}×${n}`,
     toastReset: "Isla vaciada — nuevo prado 3×3",
 

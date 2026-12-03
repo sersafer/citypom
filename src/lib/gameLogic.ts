@@ -5,6 +5,7 @@ import {
   GridSize,
   GridState,
   HarmonyTierId,
+  NearSynergyHint,
   Position,
   SynergyBonus,
 } from "./types";
@@ -70,41 +71,50 @@ export function evaluateSynergiesAt(
     return nd.roadPattern === "mountain" || n.type === "aqueduct_valley";
   });
 
+  const keysOf = (list: Building[]) =>
+    Array.from(new Set(list.map((n) => cellKey(n.position.row, n.position.col))));
+
   // 1. Garden Quarter (Parkside Living):
   //    Residential bordered by ≥2 green/nature blocks, OR a Nature/Park block enclosed by ≥3 urban blocks (true green lung!)
-  if (
-    (def.category === "residential" && natureNeighbors.length >= 2) ||
-    (def.category === "nature" && urbanNeighbors.length >= 3)
-  ) {
+  const isResPark = def.category === "residential" && natureNeighbors.length >= 2;
+  const isEnclosedPark = def.category === "nature" && urbanNeighbors.length >= 3;
+  if (isResPark || isEnclosedPark) {
     bonuses.push({
       id: "parkside-living",
       name: "Garden Quarter",
       description: "Residential blocks embraced by greenery, or a green lung enclosed by the city",
       harmony: 5,
       population: 10,
+      partnerKeys: keysOf(isResPark ? natureNeighbors : urbanNeighbors),
     });
   }
 
   // 2. Market Spine (Commercial Spine):
   //    Commerce bridging BOTH Residential AND a Civic/Transit/Plaza anchor, OR ≥2 adjacent Commerce blocks (3-block spine)
-  const hasCivicOrTransitAnchor = neighbors.some(
+  const civicOrTransitAnchors = neighbors.filter(
     (n) =>
       n.category === "civic" ||
       n.type === "fountain" ||
       n.type === "roundabout_park" ||
       n.type === "tram_avenue"
   );
+  const hasCivicOrTransitAnchor = civicOrTransitAnchors.length > 0;
   if (
     def.category === "commerce" &&
     ((residentialNeighbors.length >= 1 && hasCivicOrTransitAnchor) ||
       commerceNeighbors.length >= 2)
   ) {
+    const marketPartners =
+      commerceNeighbors.length >= 2
+        ? commerceNeighbors
+        : [...residentialNeighbors, ...civicOrTransitAnchors];
     bonuses.push({
       id: "commercial-spine",
       name: "Market Spine",
       description: "A vibrant commercial corridor linking homes with civic anchors or continuous shops",
       harmony: 5,
       population: 12,
+      partnerKeys: keysOf(marketPartners),
     });
   }
 
@@ -118,6 +128,7 @@ export function evaluateSynergiesAt(
       description: "Continuous waterway flowing across multiple blocks or cascading off the island rim",
       harmony: 6,
       population: 12,
+      partnerKeys: keysOf(waterNeighbors),
     });
   }
 
@@ -134,15 +145,15 @@ export function evaluateSynergiesAt(
       n.type === "conservatory"
     );
   });
-  const hasRotaryOrStation = neighbors.some(
+  const rotaryOrStationNeighbors = neighbors.filter(
     (n) => getBuildingDef(n.type).roadPattern === "roundabout" || n.type === "conservatory"
   );
-  const hasHyperCivic = neighbors.some(
+  const hyperCivicNeighbors = neighbors.filter(
     (n) => n.category === "civic" && getBuildingDef(n.type).tier === "hyper"
   );
   if (
     (isRotary && arterialNeighbors.length >= 2) ||
-    (isBoulevardOrTram && hasRotaryOrStation && hasHyperCivic)
+    (isBoulevardOrTram && rotaryOrStationNeighbors.length > 0 && hyperCivicNeighbors.length > 0)
   ) {
     bonuses.push({
       id: "grand-axis",
@@ -150,6 +161,9 @@ export function evaluateSynergiesAt(
       description: "Monumental roundabouts and diagonal boulevards radiating across major landmarks",
       harmony: 7,
       population: 16,
+      partnerKeys: keysOf(
+        isRotary ? arterialNeighbors : [...rotaryOrStationNeighbors, ...hyperCivicNeighbors]
+      ),
     });
   }
 
@@ -167,12 +181,12 @@ export function evaluateSynergiesAt(
     );
   };
   const historicNeighbors = neighbors.filter((n) => isHistoricBlock(n.type));
-  const hasSacredAnchor = neighbors.some(
+  const sacredAnchors = neighbors.filter(
     (n) => n.type === "cathedral" || n.type === "cliff_monastery" || n.type === "hilltop_chapel"
   );
   if (
     isHistoricBlock(type) &&
-    (historicNeighbors.length >= 2 || (hasSacredAnchor && historicNeighbors.length >= 1))
+    (historicNeighbors.length >= 2 || (sacredAnchors.length > 0 && historicNeighbors.length >= 1))
   ) {
     bonuses.push({
       id: "historic-quarter",
@@ -180,15 +194,16 @@ export function evaluateSynergiesAt(
       description: "Cohesive cluster of winding old-town alleys anchored by heritage architecture",
       harmony: 6,
       population: 12,
+      partnerKeys: keysOf([...historicNeighbors, ...sacredAnchors]),
     });
   }
 
   // 6. Museum Mile (Cultural Axis):
   //    A Civic landmark touching BOTH another distinct Civic landmark AND a Park or Water block!
-  const hasDistinctCivic = civicNeighbors.some((n) => n.type !== type);
+  const distinctCivics = civicNeighbors.filter((n) => n.type !== type);
   if (
     def.category === "civic" &&
-    hasDistinctCivic &&
+    distinctCivics.length > 0 &&
     (natureNeighbors.length >= 1 || waterNeighbors.length >= 1)
   ) {
     bonuses.push({
@@ -197,17 +212,20 @@ export function evaluateSynergiesAt(
       description: "Distinct civic landmarks linked alongside parks or waterfront promenades",
       harmony: 6,
       population: 12,
+      partnerKeys: keysOf([...distinctCivics, ...natureNeighbors, ...waterNeighbors]),
     });
   }
 
   // 7. Grand Transit Hub:
   //    Grand Station or Tramway Avenue serving ≥3 urban blocks, OR directly linking Grand Station ↔ Tramway Avenue
-  const linksRailAndTram =
-    (type === "conservatory" && neighbors.some((n) => n.type === "tram_avenue")) ||
-    (type === "tram_avenue" && neighbors.some((n) => n.type === "conservatory"));
+  const railTramPartners = neighbors.filter(
+    (n) =>
+      (type === "conservatory" && n.type === "tram_avenue") ||
+      (type === "tram_avenue" && n.type === "conservatory")
+  );
   if (
     (type === "conservatory" || type === "tram_avenue") &&
-    (urbanNeighbors.length >= 3 || linksRailAndTram)
+    (urbanNeighbors.length >= 3 || railTramPartners.length > 0)
   ) {
     bonuses.push({
       id: "transit-hub",
@@ -215,6 +233,7 @@ export function evaluateSynergiesAt(
       description: "Rail and tram interchange energizing a dense urban district",
       harmony: 6,
       population: 18,
+      partnerKeys: keysOf(urbanNeighbors.length >= 3 ? urbanNeighbors : railTramPartners),
     });
   }
 
@@ -231,6 +250,7 @@ export function evaluateSynergiesAt(
       description: "A grand civic square fully framed by diverse surrounding districts",
       harmony: 7,
       population: 14,
+      partnerKeys: keysOf(neighbors),
     });
   }
 
@@ -243,18 +263,27 @@ export function evaluateSynergiesAt(
       description: "Monumental hyper-focus landmark fully framed on all four sides",
       harmony: 8,
       population: 22,
+      partnerKeys: keysOf(neighbors),
     });
   }
 
   // 10. Alpine Vista (Alpine Panorama):
   //     Hill/Mountain on the outer island rim bordering Water or another Peak,
-  //     OR an interior Mountain bordering ≥2 of {Mountain, Water, Nature}
+  //     OR an interior Mountain bordering ≥2 distinct scenic tiles ({Mountain, Water, Nature})
   const isMountain = def.roadPattern === "mountain" || type === "aqueduct_valley";
-  const scenicCount = mountainNeighbors.length + waterNeighbors.length + natureNeighbors.length;
+  const scenicNeighbors = neighbors.filter((n) => {
+    const nd = getBuildingDef(n.type);
+    return (
+      nd.roadPattern === "mountain" ||
+      n.type === "aqueduct_valley" ||
+      nd.roadPattern === "water" ||
+      n.category === "nature"
+    );
+  });
   if (
     isMountain &&
     ((isOnRim && (mountainNeighbors.length >= 1 || waterNeighbors.length >= 1)) ||
-      scenicCount >= 2)
+      scenicNeighbors.length >= 2)
   ) {
     bonuses.push({
       id: "alpine-panorama",
@@ -262,6 +291,7 @@ export function evaluateSynergiesAt(
       description: "Mountain ridges crowning the island cliff or framing rivers and alpine woods",
       harmony: 7,
       population: 12,
+      partnerKeys: keysOf(scenicNeighbors),
     });
   }
 
@@ -273,10 +303,115 @@ export function evaluateSynergiesAt(
       description: "Reclaimed an abandoned block through steady focus",
       harmony: 6,
       population: 10,
+      partnerKeys: [],
     });
   }
 
   return bonuses;
+}
+
+/**
+ * Returns gentle "one step away" synergy hints for hovering a plot with `type`,
+ * helping players plan permanent layouts intuitively without clutter.
+ */
+export function evaluateNearSynergiesAt(
+  grid: GridState,
+  pos: Position,
+  type: BuildingTypeId
+): NearSynergyHint[] {
+  if (isRuinType(type)) return [];
+  const activeIds = new Set(evaluateSynergiesAt(grid, pos, type, false).map((s) => s.id));
+  const def = getBuildingDef(type);
+  const neighbors = getNeighbors(grid, pos).filter((n) => !isRuinType(n.type));
+  const isOnRim =
+    pos.row === 0 || pos.row === grid.size - 1 || pos.col === 0 || pos.col === grid.size - 1;
+
+  // Count open adjacent slots (cannot be 1 step away if all sides are already filled)
+  const maxSides =
+    (pos.row > 0 ? 1 : 0) +
+    (pos.row < grid.size - 1 ? 1 : 0) +
+    (pos.col > 0 ? 1 : 0) +
+    (pos.col < grid.size - 1 ? 1 : 0);
+  if (neighbors.length >= maxSides) return [];
+
+  const hints: NearSynergyHint[] = [];
+  const natureCount = neighbors.filter((n) => n.category === "nature").length;
+  const resCount = neighbors.filter((n) => n.category === "residential").length;
+  const comCount = neighbors.filter((n) => n.category === "commerce").length;
+  const civicCount = neighbors.filter((n) => n.category === "civic" && n.type !== type).length;
+  const waterCount = neighbors.filter((n) => getBuildingDef(n.type).roadPattern === "water").length;
+  const urbanCount = neighbors.filter((n) => n.category !== "nature").length;
+
+  // River Corridor
+  if (!activeIds.has("waterfront-promenade") && def.roadPattern === "water") {
+    if ((isOnRim && waterCount === 0) || (!isOnRim && waterCount === 1)) {
+      hints.push({ synergyId: "waterfront-promenade", need: "water" });
+    }
+  }
+
+  // Garden Quarter
+  if (!activeIds.has("parkside-living")) {
+    if (def.category === "residential" && natureCount === 1) {
+      hints.push({ synergyId: "parkside-living", need: "nature" });
+    } else if (def.category === "nature" && urbanCount === 2) {
+      hints.push({ synergyId: "parkside-living", need: "any" });
+    }
+  }
+
+  // Market Spine
+  if (!activeIds.has("commercial-spine") && def.category === "commerce") {
+    const hasCivicAnchor = neighbors.some(
+      (n) =>
+        n.category === "civic" ||
+        n.type === "fountain" ||
+        n.type === "roundabout_park" ||
+        n.type === "tram_avenue"
+    );
+    if (resCount >= 1 && !hasCivicAnchor) {
+      hints.push({ synergyId: "commercial-spine", need: "civic" });
+    } else if (hasCivicAnchor && resCount === 0) {
+      hints.push({ synergyId: "commercial-spine", need: "residential" });
+    } else if (comCount === 1) {
+      hints.push({ synergyId: "commercial-spine", need: "commerce" });
+    }
+  }
+
+  // Alpine Vista
+  const isMountain = def.roadPattern === "mountain" || type === "aqueduct_valley";
+  if (!activeIds.has("alpine-panorama") && isMountain) {
+    const scenicCount = neighbors.filter((n) => {
+      const nd = getBuildingDef(n.type);
+      return (
+        nd.roadPattern === "mountain" ||
+        n.type === "aqueduct_valley" ||
+        nd.roadPattern === "water" ||
+        n.category === "nature"
+      );
+    }).length;
+    if ((isOnRim && scenicCount === 0) || (!isOnRim && scenicCount === 1)) {
+      hints.push({ synergyId: "alpine-panorama", need: isOnRim ? "water" : "scenic" });
+    }
+  }
+
+  // Cultural Walk
+  if (!activeIds.has("cultural-axis") && def.category === "civic") {
+    if (civicCount >= 1 && natureCount === 0 && waterCount === 0) {
+      hints.push({ synergyId: "cultural-axis", need: "nature" });
+    } else if (civicCount === 0 && (natureCount >= 1 || waterCount >= 1)) {
+      hints.push({ synergyId: "cultural-axis", need: "civic" });
+    }
+  }
+
+  // Plaza Mayor
+  if (
+    !activeIds.has("civic-plaza") &&
+    (type === "fountain" || type === "roundabout_park" || type === "triumph_plaza") &&
+    neighbors.length === 3
+  ) {
+    hints.push({ synergyId: "civic-plaza", need: "any" });
+  }
+
+  return hints.slice(0, 1);
 }
 
 export interface SynergyRuleMeta {
@@ -521,21 +656,4 @@ export function pickCozyPlot(grid: GridState): Position | null {
     return ruinPlots[0];
   }
   return null;
-}
-
-/**
- * Checks whether two adjacent cells should automatically have a stone path connecting them.
- */
-export function hasRoadConnection(grid: GridState, pos: Position, dir: Position): boolean {
-  const a = grid.cells[cellKey(pos.row, pos.col)];
-  if (!a || isRuinType(a.type)) return false;
-
-  const nr = pos.row + dir.row;
-  const nc = pos.col + dir.col;
-  if (nr < 0 || nr >= grid.size || nc < 0 || nc >= grid.size) return false;
-
-  const b = grid.cells[cellKey(nr, nc)];
-  if (!b || isRuinType(b.type)) return false;
-
-  return true;
 }

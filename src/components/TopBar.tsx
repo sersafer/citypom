@@ -6,11 +6,19 @@ import {
   AppPreferences,
   CityMetrics,
   GridSize,
+  GridState,
+  IslandCharters,
   Locale,
+  Season,
   TimeOfDay,
 } from "@/lib/types";
 import { formatDuration } from "@/lib/timerLogic";
-import { getHarmonyTierInfo, localizeDistrictTitle, UI_STRINGS } from "@/lib/i18n";
+import {
+  getHarmonyTierInfo,
+  getSeasonLabel,
+  localizeDistrictTitle,
+  UI_STRINGS,
+} from "@/lib/i18n";
 import {
   Sun,
   Sunset,
@@ -32,11 +40,17 @@ import {
   RuleOrnament,
   TownStampMark,
 } from "./CraftOrnaments";
+import { CharterLedger } from "./CharterLedger";
 import type { GuideTab } from "./FieldGuideModal";
 import styles from "./TopBar.module.css";
 
 interface Props {
+  activeIslandId: string;
+  hydrated: boolean;
   preferences: AppPreferences;
+  season: Season;
+  grid: GridState;
+  charters: IslandCharters;
   metrics: CityMetrics;
   gridSize: GridSize;
   totalFocusMs: number;
@@ -46,6 +60,8 @@ interface Props {
   onRenameCity: (name: string) => void;
   onSetLocale: (locale: Locale) => void;
   onSetTimeOfDay: (tod: TimeOfDay) => void;
+  onSetSeason: (season: Season) => void;
+  onSetAutoDayCycle: (val: boolean) => void;
   onSetSoundEffects: (val: boolean) => void;
   onSetAmbient: (mode: AmbientSoundscape) => void;
   onSetAmbientVolume: (vol: number) => void;
@@ -61,7 +77,12 @@ interface Props {
 }
 
 export function TopBar({
+  activeIslandId,
+  hydrated,
   preferences,
+  season,
+  grid,
+  charters,
   metrics,
   gridSize,
   totalFocusMs,
@@ -71,6 +92,8 @@ export function TopBar({
   onRenameCity,
   onSetLocale,
   onSetTimeOfDay,
+  onSetSeason,
+  onSetAutoDayCycle,
   onSetSoundEffects,
   onSetAmbient,
   onSetAmbientVolume,
@@ -119,9 +142,10 @@ export function TopBar({
 
   return (
     <header className={styles.bar}>
-      {/* Left: Handcrafted Cartographer's Town Bookplate */}
-      <div className={styles.leftCluster}>
-        <div className={styles.titleBlock}>
+      {/* Left: Town Bookplate + Dedicated Council Charters Ledger below */}
+      <div className={styles.leftColumn}>
+        <div className={styles.leftCluster}>
+          <div className={styles.titleBlock}>
           <BookplateCorners className={styles.corners} />
           <div className={styles.titleRow}>
             <button
@@ -242,7 +266,10 @@ export function TopBar({
               <>
                 <span className={styles.statDot} aria-hidden>·</span>
                 <span className={styles.metricCell} title={t.statStreakTip}>
-                  {t.statStreak} <strong>{streak}×</strong>
+                  {t.statStreak}{" "}
+                  <strong className={streak >= 2 ? styles.streakLuck : ""}>
+                    {streak >= 2 ? `✦ ${streak}×` : `${streak}×`}
+                  </strong>
                 </span>
               </>
             )}
@@ -262,6 +289,18 @@ export function TopBar({
             <span>{t.expandBtn(metrics.canExpandTo)}</span>
           </button>
         )}
+        </div>
+
+        <CharterLedger
+          activeIslandId={activeIslandId}
+          hydrated={hydrated}
+          charters={charters}
+          grid={grid}
+          metrics={metrics}
+          locale={locale}
+          onOpenChronicle={() => onOpenGuide("chronicle")}
+          onPlayClick={onPlayClick}
+        />
       </div>
 
       {/* Right: Contiguous Hardware Switch Strip */}
@@ -481,6 +520,42 @@ export function TopBar({
             <div className={styles.sheetDivider} />
 
             <p className={styles.sheetNote}>{t.settingsNote}</p>
+
+            <div className={styles.sheetDivider} />
+
+            <div className={styles.seasonSection}>
+              <span className={styles.checkLabel}>{t.seasonRow}</span>
+              <div className={styles.ambientGrid}>
+                {(["spring", "summer", "autumn", "winter"] as const).map((s) => (
+                  <button
+                    key={s}
+                    type="button"
+                    className={`${styles.sheetKey} ${season === s ? styles.sheetKeyActive : ""}`}
+                    onClick={() => {
+                      onPlayClick();
+                      onSetSeason(s);
+                    }}
+                  >
+                    {getSeasonLabel(s, locale)}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <label className={styles.checkRow}>
+              <div>
+                <div className={styles.checkLabel}>{t.autoDayLabel}</div>
+                <div className={styles.checkSub}>{t.autoDaySub}</div>
+              </div>
+              <input
+                type="checkbox"
+                checked={preferences.autoDayCycle}
+                onChange={(e) => {
+                  onPlayClick();
+                  onSetAutoDayCycle(e.target.checked);
+                }}
+              />
+            </label>
 
             <div className={styles.sheetDivider} />
 

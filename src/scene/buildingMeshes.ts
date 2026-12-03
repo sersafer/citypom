@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { BuildingTypeId } from "@/lib/types";
+import { BuildingTypeId, Season } from "@/lib/types";
 import { BlockContext, DEFAULT_BLOCK_CONTEXT } from "@/lib/topology";
 import { EUROPEAN_PALETTE } from "./palette";
 import { getEuropeanTextures } from "./textures";
@@ -10,6 +10,7 @@ import {
   enableShadows,
   makeLanternMat,
   matte,
+  setActiveRenderSeason,
   texMat,
 } from "./blockPrimitives";
 import {
@@ -66,9 +67,11 @@ export { addMicroLamp, addMicroPine, addMicroTree } from "./blockPrimitives";
 export function createBuildingMesh(
   type: BuildingTypeId,
   variant = 0,
-  ctx: BlockContext = DEFAULT_BLOCK_CONTEXT
+  ctx: BlockContext = DEFAULT_BLOCK_CONTEXT,
+  season: Season = "summer"
 ): THREE.Group {
-  const tex = getEuropeanTextures();
+  setActiveRenderSeason(season);
+  const tex = getEuropeanTextures(season);
   let group: THREE.Group;
 
   switch (type) {
@@ -225,7 +228,10 @@ export function createBuildingMesh(
     type === "cliff_monastery" ||
     type === "alpine_funicular" ||
     type === "alpine_castle";
-  addEdgeTerminations(group, tex, ctx, skipCuldesac);
+  // Cobblestone-lane blocks get matching stone plaza turnaround bulbs instead of dark asphalt!
+  const plazaCuldesac =
+    type === "vineyard_hamlet" || type === "observatory" || type === "citadel_terrace";
+  addEdgeTerminations(group, tex, ctx, skipCuldesac, plazaCuldesac);
 
   group.rotation.y = (variant % 4) * (Math.PI / 2);
   enableShadows(group);
@@ -236,9 +242,10 @@ export function createGhostMesh(
   type: BuildingTypeId,
   hasSynergy: boolean,
   variant = 0,
-  ctx: BlockContext = DEFAULT_BLOCK_CONTEXT
+  ctx: BlockContext = DEFAULT_BLOCK_CONTEXT,
+  season: Season = "summer"
 ): THREE.Group {
-  const group = createBuildingMesh(type, variant, ctx);
+  const group = createBuildingMesh(type, variant, ctx, season);
   const tint = hasSynergy ? 0x52c788 : 0xe59c4d;
   group.traverse((child) => {
     if (child instanceof THREE.Mesh) {
@@ -261,8 +268,9 @@ export function createGhostMesh(
   return group;
 }
 
-export function createConstructionSiteMesh(progress: number): THREE.Group {
-  const tex = getEuropeanTextures();
+export function createConstructionSiteMesh(progress: number, season: Season = "summer"): THREE.Group {
+  setActiveRenderSeason(season);
+  const tex = getEuropeanTextures(season);
   const pal = EUROPEAN_PALETTE;
   const p = Math.max(0.05, Math.min(1, progress));
   const g = new THREE.Group();

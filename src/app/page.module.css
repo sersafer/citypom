@@ -31,7 +31,7 @@
 
 .toast {
   position: fixed;
-  top: 6.4rem;
+  top: 7.4rem;
   left: 50%;
   transform: translateX(-50%);
   z-index: 35;
@@ -52,7 +52,7 @@
   font-size: 0.84rem;
   font-weight: 600;
   pointer-events: none;
-  max-width: calc(100vw - 2rem);
+  max-width: min(420px, calc(100vw - 2rem));
   text-align: center;
   animation: fadeIn 0.14s ease;
 }
@@ -89,4 +89,23 @@
 .photoKey:hover {
   background: var(--paper-alt);
   border-color: var(--line);
+}
+
+@media (max-width: 1260px) and (min-width: 761px) {
+  .whisper {
+    top: 5.2rem;
+    left: auto;
+    right: 1.25rem;
+    transform: none;
+    max-width: min(480px, calc(100vw - 340px));
+  }
+}
+
+@media (max-width: 760px) {
+  .whisper {
+    top: 8.8rem;
+  }
+  .toast {
+    top: 8.5rem;
+  }
 }

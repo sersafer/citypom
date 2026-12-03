@@ -1,0 +1,309 @@
+/* ── Dedicated Left-Side Council Charters Parchment Ledger ─── */
+
+.ledger {
+  position: relative;
+  width: min(286px, calc(100vw - 2rem));
+  background-color: var(--paper);
+  background-image: var(--paper-grain);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-card);
+  box-shadow: var(--plate-shadow), var(--bookplate-inset);
+  padding: 0.62rem 0.82rem 0.68rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.44rem;
+  pointer-events: auto;
+  animation: fadeIn 0.16s ease;
+}
+
+.corners {
+  position: absolute;
+  inset: 4px;
+  pointer-events: none;
+  color: var(--ornament);
+}
+.corners svg {
+  position: absolute;
+}
+.corners svg[data-corner="tl"] { top: 0; left: 0; }
+.corners svg[data-corner="tr"] { top: 0; right: 0; }
+.corners svg[data-corner="bl"] { bottom: 0; left: 0; }
+.corners svg[data-corner="br"] { bottom: 0; right: 0; }
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.headerLeft {
+  display: flex;
+  align-items: center;
+  gap: 0.52rem;
+  min-width: 0;
+}
+
+.waxSeal,
+.waxSealSmall {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--signal);
+  border: 1px solid var(--signal-deep);
+  color: #fffdf8;
+  box-shadow:
+    0 1.5px 0 var(--signal-deep),
+    inset 0 0 0 1.5px rgba(255, 250, 240, 0.24);
+  flex-shrink: 0;
+}
+
+.waxSeal {
+  width: 26px;
+  height: 26px;
+}
+
+.waxSealSmall {
+  width: 22px;
+  height: 22px;
+}
+
+.titleStack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.04rem;
+  min-width: 0;
+}
+
+.title {
+  font-family: var(--font-display);
+  font-variation-settings: "SOFT" 75, "opsz" 20;
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--ink);
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+}
+
+.sealMeta {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--brass);
+  line-height: 1.15;
+}
+
+.collapseBtn {
+  width: 24px;
+  height: 24px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--ink-soft);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+.collapseBtn:hover {
+  background: var(--paper-alt);
+  border-color: var(--line);
+  color: var(--ink);
+}
+
+.ruleOrnament {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  color: var(--ornament);
+  margin: -0.06rem 0;
+}
+.ruleOrnament span {
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--line), transparent);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.42rem;
+}
+
+.item {
+  padding: 0.44rem 0.56rem;
+  background-color: var(--paper-bright);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  box-shadow: inset 3px 0 0 var(--brass);
+  display: flex;
+  flex-direction: column;
+  gap: 0.16rem;
+}
+
+.itemTop {
+  display: flex;
+  align-items: center;
+  gap: 0.36rem;
+}
+
+.sealDot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  border: 1.5px solid var(--brass);
+  background: var(--brass-tint);
+  flex-shrink: 0;
+}
+
+.itemTitle {
+  font-family: var(--font-display);
+  font-variation-settings: "SOFT" 75, "opsz" 16;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--ink);
+  line-height: 1.18;
+  flex: 1;
+  min-width: 0;
+}
+
+.progressTag {
+  font-family: var(--font-sans);
+  font-size: 0.65rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--brass);
+  background: var(--brass-tint);
+  border: 1px solid rgba(158, 119, 43, 0.35);
+  border-radius: 3px;
+  padding: 0.04rem 0.34rem;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.itemDesc {
+  font-size: 0.71rem;
+  line-height: 1.38;
+  color: var(--ink-soft);
+  padding-left: 0.72rem;
+}
+
+.allDoneNote {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--sage);
+  padding: 0.28rem 0.2rem;
+  text-align: center;
+}
+
+.footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem;
+  padding-top: 0.22rem;
+  border-top: 1px solid var(--line-soft);
+}
+
+.tokenBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 0.71rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+  padding: 0.1rem 0.38rem;
+  border-radius: 3px;
+  border: 1px solid transparent;
+  white-space: nowrap;
+}
+
+.tokenBadgeActive {
+  color: var(--brass);
+  background: var(--brass-tint);
+  border-color: rgba(158, 119, 43, 0.38);
+  font-weight: 700;
+}
+
+.chronicleLink {
+  border: none;
+  background: transparent;
+  font-family: var(--font-display);
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--signal);
+  padding: 0.08rem 0.16rem;
+  white-space: nowrap;
+}
+.chronicleLink:hover {
+  text-decoration: underline;
+}
+
+/* ── Collapsed Compact Ribbon ───────────────────── */
+.compactPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.44rem;
+  padding: 0.34rem 0.62rem 0.34rem 0.42rem;
+  background-color: var(--paper);
+  background-image: var(--paper-grain);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-card);
+  box-shadow: var(--plate-shadow), inset 0 0 0 2px var(--paper), inset 0 0 0 3px var(--line-soft);
+  color: var(--ink);
+  pointer-events: auto;
+  transition: transform 0.12s ease, border-color 0.14s ease, background-color 0.14s ease;
+}
+.compactPill:hover {
+  background-color: var(--paper-bright);
+  border-color: var(--brass);
+  transform: translateY(-1px);
+}
+
+.compactTitle {
+  font-family: var(--font-display);
+  font-variation-settings: "SOFT" 75, "opsz" 16;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.compactCount {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--brass);
+  font-variant-numeric: tabular-nums;
+}
+
+.compactToken {
+  font-family: var(--font-display);
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--brass);
+  background: var(--brass-tint);
+  border: 1px solid rgba(158, 119, 43, 0.35);
+  border-radius: 3px;
+  padding: 0.03rem 0.32rem;
+}
+
+.chevron {
+  color: var(--ink-soft);
+  margin-left: 0.06rem;
+}
+
+.sealedPulse {
+  border-color: var(--brass) !important;
+  box-shadow:
+    0 0 0 2px rgba(158, 119, 43, 0.35),
+    var(--plate-shadow),
+    var(--bookplate-inset) !important;
+}

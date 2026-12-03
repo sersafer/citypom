@@ -596,6 +596,42 @@
   padding: 0.15rem 0;
 }
 
+.seasonRow {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.36rem;
+}
+
+.seasonPill {
+  padding: 0.34rem 0.4rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--paper-bright);
+  color: var(--ink-soft);
+  font-family: var(--font-display);
+  font-size: 0.75rem;
+  font-weight: 600;
+  transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+}
+.seasonPill:hover:not(:disabled) {
+  border-color: var(--line-strong);
+  color: var(--ink);
+}
+.seasonPill:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.seasonPillActive {
+  background: var(--signal);
+  border-color: var(--signal-deep);
+  color: #fffdf8;
+}
+.seasonPillActive:hover:not(:disabled) {
+  background: var(--signal-hover);
+  border-color: var(--signal-deep);
+  color: #fffdf8;
+}
+
 @media (max-width: 560px) {
   .folio {
     padding: 1rem 0.95rem 1.05rem;

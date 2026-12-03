@@ -4,7 +4,10 @@ import { EUROPEAN_PALETTE } from "./palette";
 import { EuropeanTextureSet } from "./textures";
 import {
   INTERNAL_ROAD_Y,
+  PLAZA_JUNCTION_EDGE,
+  PLAZA_LANE_Y,
   ROAD_CURB_Y,
+  ROAD_JUNCTION_EDGE,
   addAO,
   addArchedFootbridge,
   addBlockBase,
@@ -454,12 +457,12 @@ export function buildOldTownQuarter(tex: EuropeanTextureSet, ctx: BlockContext):
   const plazaMat = texMat(tex.plaza, 0.9);
   addBlockBase(g, tex, false);
 
-  // Subtle cobbled lane aprons reaching flush to bordering W / E avenues when connected!
+  // Subtle cobbled lane aprons reaching cleanly to the outer asphalt edge (±0.459, never into asphalt!)
   if (edgeConnectsRoad(ctx, "W")) {
-    addBox(g, 0.14, 0.005, 0.14, -0.43, ROAD_CURB_Y, 0, plazaMat);
+    addBox(g, 0.1, 0.005, 0.14, -0.409, PLAZA_LANE_Y - 0.0025, 0, plazaMat);
   }
   if (edgeConnectsRoad(ctx, "E")) {
-    addBox(g, 0.14, 0.005, 0.14, 0.43, ROAD_CURB_Y, 0, plazaMat);
+    addBox(g, 0.1, 0.005, 0.14, 0.409, PLAZA_LANE_Y - 0.0025, 0, plazaMat);
   }
 
   const northRow: Array<[number, number, number, number, boolean, boolean]> = [
@@ -504,10 +507,10 @@ export function buildMarketStreet(tex: EuropeanTextureSet, ctx: BlockContext): T
   addBlockBase(g, tex, false);
 
   if (edgeConnectsRoad(ctx, "N")) {
-    addBox(g, 0.15, 0.005, 0.14, 0, ROAD_CURB_Y, -0.43, plazaMat);
+    addBox(g, 0.15, 0.005, 0.1, 0, PLAZA_LANE_Y - 0.0025, -0.409, plazaMat);
   }
   if (edgeConnectsRoad(ctx, "S")) {
-    addBox(g, 0.15, 0.005, 0.14, 0, ROAD_CURB_Y, 0.43, plazaMat);
+    addBox(g, 0.15, 0.005, 0.1, 0, PLAZA_LANE_Y - 0.0025, 0.409, plazaMat);
   }
 
   for (let i = 0; i < 3; i++) {
@@ -574,15 +577,17 @@ export function buildHillsideAlfama(
   const stoneMat = texMat(tex.stone, 0.88);
   addBlockBase(g, tex, false);
 
-  addBox(g, 0.84, 0.055, 0.42, 0, 0.056, -0.21, stoneMat);
+  // Split elevated limestone terraces flanking the S-curved road cut (never burying the street!)
+  addBox(g, 0.24, 0.055, 0.42, -0.3, 0.056, -0.21, stoneMat);
+  addBox(g, 0.28, 0.055, 0.42, 0.28, 0.056, -0.21, stoneMat);
 
   const sConn = edgeConnectsRoad(ctx, "S");
   const nConn = edgeConnectsRoad(ctx, "N");
   const pts: Array<[number, number]> = [];
-  if (sConn) pts.push([0, 0.502], [0, 0.37]);
+  if (sConn) pts.push([0, ROAD_JUNCTION_EDGE], [0, 0.37]);
   else pts.push([0, 0.35]);
-  pts.push([0.13, 0.16], [-0.13, -0.16]);
-  if (nConn) pts.push([0, -0.37], [0, -0.502]);
+  pts.push([0.11, 0.16], [-0.07, -0.16]);
+  if (nConn) pts.push([0, -0.37], [0, -ROAD_JUNCTION_EDGE]);
   else pts.push([0, -0.35]);
 
   const curve = addCurvedRibbon(
@@ -595,17 +600,17 @@ export function buildHillsideAlfama(
     28
   );
 
-  addMiniBuilding(g, 0.18, 0.24, 0.16, -0.3, -0.27, wallC, roofA, "gable", 0.082, 0.24);
-  addMiniBuilding(g, 0.16, 0.29, 0.15, 0.24, -0.29, wallA, roofA, "gable", 0.082, -0.22);
-  addMiniBuilding(g, 0.16, 0.22, 0.16, -0.3, 0.04, wallB, roofA, "gable", 0.032, -0.28);
-  addMiniBuilding(g, 0.16, 0.2, 0.15, 0.31, 0.02, wallA, roofA, "gable", 0.032, 0.3);
+  addMiniBuilding(g, 0.18, 0.24, 0.16, -0.3, -0.27, wallC, roofA, "gable", 0.083, 0.24);
+  addMiniBuilding(g, 0.16, 0.29, 0.15, 0.26, -0.29, wallA, roofA, "gable", 0.083, -0.22);
+  addMiniBuilding(g, 0.16, 0.22, 0.16, -0.3, 0.06, wallB, roofA, "gable", 0.032, -0.28);
+  addMiniBuilding(g, 0.16, 0.2, 0.15, 0.31, 0.04, wallA, roofA, "gable", 0.032, 0.3);
   addMiniBuilding(g, 0.17, 0.21, 0.16, 0.28, 0.28, wallC, roofB, "gable", 0.032, -0.22);
   addMiniBuilding(g, 0.17, 0.19, 0.16, -0.28, 0.29, wallA, roofA, "gable", 0.032, 0.2);
 
   addMicroTree(g, -0.15, 0.032, 0.32, 0.85, PAL.treeMid);
-  addMicroPine(g, 0.36, 0.082, -0.1, 0.78, PAL.treeDark);
-  addMicroLamp(g, 0.06, 0.04, 0.04);
-  addMicroLamp(g, -0.06, 0.08, -0.2);
+  addMicroPine(g, 0.36, 0.083, -0.1, 0.78, PAL.treeDark);
+  addMicroLamp(g, 0.15, 0.036, 0.06);
+  addMicroLamp(g, 0.15, 0.083, -0.2);
 
   attachCurveTraffic(g, curve, { count: 2, speed: 0.075, y: 0.05 });
   return g;
@@ -659,12 +664,15 @@ export function buildCobbleMews(
 
   const roadMat = texMat(tex.avenue, 0.92);
   const plainRoad = texMat(tex.asphaltPlain, 0.92);
+  plainRoad.polygonOffset = true;
+  plainRoad.polygonOffsetFactor = -1;
+  plainRoad.polygonOffsetUnits = -1;
   const sConn = edgeConnectsRoad(ctx, "S");
-  const sLen = sConn ? 0.502 : 0.35;
+  const sLen = sConn ? ROAD_JUNCTION_EDGE : 0.35;
 
   const curbPlane = new THREE.Mesh(new THREE.PlaneGeometry(0.16, Math.min(0.435, sLen)), stoneMat);
   curbPlane.rotation.x = -Math.PI / 2;
-  curbPlane.position.set(0, ROAD_CURB_Y, Math.min(0.435, sLen) / 2);
+  curbPlane.position.set(0, ROAD_CURB_Y - 0.0008, Math.min(0.435, sLen) / 2);
   g.add(curbPlane);
 
   const lane = new THREE.Mesh(new THREE.PlaneGeometry(0.13, sLen), roadMat);
@@ -675,11 +683,11 @@ export function buildCobbleMews(
 
   const courtCurb = new THREE.Mesh(new THREE.CircleGeometry(0.195, 22), stoneMat);
   courtCurb.rotation.x = -Math.PI / 2;
-  courtCurb.position.set(0, ROAD_CURB_Y, -0.02);
+  courtCurb.position.set(0, ROAD_CURB_Y - 0.0005, -0.02);
   g.add(courtCurb);
   const court = new THREE.Mesh(new THREE.CircleGeometry(0.18, 22), plainRoad);
   court.rotation.x = -Math.PI / 2;
-  court.position.set(0, INTERNAL_ROAD_Y + 0.0002, -0.02);
+  court.position.set(0, INTERNAL_ROAD_Y + 0.0006, -0.02);
   court.receiveShadow = true;
   g.add(court);
 
@@ -720,10 +728,10 @@ export function buildStoneWineryRow(
   const wConn = edgeConnectsRoad(ctx, "W");
   const eConn = edgeConnectsRoad(ctx, "E");
   const pts: Array<[number, number]> = [];
-  if (wConn) pts.push([-0.502, 0], [-0.36, 0]);
+  if (wConn) pts.push([-PLAZA_JUNCTION_EDGE, 0], [-0.36, 0]);
   else pts.push([-0.35, 0]);
   pts.push([-0.14, 0.11], [0.14, -0.06]);
-  if (eConn) pts.push([0.36, 0], [0.502, 0]);
+  if (eConn) pts.push([0.36, 0], [PLAZA_JUNCTION_EDGE, 0]);
   else pts.push([0.35, 0]);
 
   const curve = addCurvedRibbon(
@@ -731,7 +739,7 @@ export function buildStoneWineryRow(
     pts,
     0.11,
     texMat(tex.plaza, 0.92),
-    INTERNAL_ROAD_Y,
+    PLAZA_LANE_Y,
     stoneMat,
     24
   );
@@ -768,10 +776,10 @@ export function buildArtisanCorner(
   const sConn = edgeConnectsRoad(ctx, "S");
   const eConn = edgeConnectsRoad(ctx, "E");
   const pts: Array<[number, number]> = [];
-  if (sConn) pts.push([0, 0.502], [0, 0.35]);
+  if (sConn) pts.push([0, ROAD_JUNCTION_EDGE], [0, 0.35]);
   else pts.push([0, 0.35]);
   pts.push([0.02, 0.16], [0.16, 0.02]);
-  if (eConn) pts.push([0.35, 0], [0.502, 0]);
+  if (eConn) pts.push([0.35, 0], [ROAD_JUNCTION_EDGE, 0]);
   else pts.push([0.35, 0]);
 
   const curve = addCurvedRibbon(

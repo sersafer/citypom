@@ -487,7 +487,258 @@
   white-space: nowrap;
 }
 
+/* ── Island Chronicle & Council Charters ─────────────────── */
+.chronicleSummary {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.55rem;
+}
+
+.summaryTile {
+  padding: 0.62rem 0.78rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+  background-color: var(--paper-bright);
+  background-image: var(--paper-grain);
+  box-shadow: var(--tile-shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 0.14rem;
+}
+
+.summaryKey {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 0.72rem;
+  color: var(--ink-faint);
+}
+
+.summaryVal {
+  font-family: var(--font-display);
+  font-variation-settings: "SOFT" 75, "opsz" 24;
+  font-size: 1.16rem;
+  font-weight: 600;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.chartersBox {
+  border: 1px solid rgba(158, 119, 43, 0.45);
+  border-radius: var(--radius-panel);
+  background-color: var(--paper-bright);
+  background-image: var(--paper-grain);
+  padding: 0.75rem 0.88rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.58rem;
+  box-shadow: var(--tile-shadow);
+}
+
+.chartersHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.chartersTitle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-family: var(--font-display);
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.tokenBadge {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--brass);
+  background: var(--brass-tint);
+  border: 1px solid rgba(158, 119, 43, 0.35);
+  border-radius: 3px;
+  padding: 0.1rem 0.48rem;
+}
+
+.charterGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 0.55rem;
+}
+
+.charterCard {
+  padding: 0.58rem 0.72rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--paper);
+  box-shadow: inset 3px 0 0 var(--brass);
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.charterName {
+  font-family: var(--font-display);
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.charterDesc {
+  font-size: 0.73rem;
+  line-height: 1.44;
+  color: var(--ink-soft);
+}
+
+.charterDone {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 0.82rem;
+  color: var(--sage);
+}
+
+.logWrap {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+  background-color: var(--paper-bright);
+  overflow: hidden;
+}
+
+.logHeader {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  padding: 0.52rem 0.85rem;
+  background: rgba(82, 62, 42, 0.05);
+  border-bottom: 1px solid var(--line);
+  font-family: var(--font-display);
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+.logHeader span:last-child {
+  font-style: italic;
+  font-weight: 400;
+  font-size: 0.74rem;
+  color: var(--ink-soft);
+}
+
+.emptyLog {
+  padding: 1.2rem 1rem;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 0.82rem;
+  color: var(--ink-soft);
+  text-align: center;
+}
+
+.logList {
+  display: flex;
+  flex-direction: column;
+}
+
+.logRow {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.56rem 0.85rem;
+  border-bottom: 1px solid var(--line-soft);
+  transition: background-color 0.12s ease;
+}
+.logRow:last-child {
+  border-bottom: none;
+}
+.logRowClickable {
+  cursor: pointer;
+}
+.logRowClickable:hover {
+  background: var(--paper-alt);
+}
+.logRowCanceled {
+  opacity: 0.74;
+}
+
+.logSwatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  border: 1px solid rgba(42, 30, 18, 0.24);
+}
+
+.logMain {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.14rem;
+}
+
+.logTitleRow {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.logBuilding {
+  font-family: var(--font-display);
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.logDur {
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.logIntent {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 0.74rem;
+  color: var(--ink-soft);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.logRight {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.16rem;
+  flex-shrink: 0;
+}
+
+.logDate {
+  font-size: 0.68rem;
+  color: var(--ink-faint);
+  font-variant-numeric: tabular-nums;
+}
+
+.locateHint {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 0.68rem;
+  color: var(--signal);
+  font-weight: 600;
+}
+
 @media (max-width: 640px) {
+  .chronicleSummary {
+    grid-template-columns: repeat(2, 1fr);
+  }
   .ladderRow {
     grid-template-columns: 24px 86px 1fr;
   }

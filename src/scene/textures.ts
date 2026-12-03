@@ -1,5 +1,6 @@
 import * as THREE from "three";
-import { EUROPEAN_PALETTE } from "./palette";
+import { Season } from "@/lib/types";
+import { EUROPEAN_PALETTE, SEASON_PALETTES } from "./palette";
 
 export interface FacadeTexturePair {
   map: THREE.CanvasTexture;
@@ -147,7 +148,7 @@ function createFacadePair(
   };
 }
 
-function createRoofTexture(baseHex: string, seed: number): THREE.CanvasTexture {
+function createRoofTexture(baseHex: string, seed: number, frosted = false): THREE.CanvasTexture {
   const [canvas, ctx] = makeCanvas(256);
   const rand = mulberry32(seed);
   ctx.fillStyle = baseHex;
@@ -166,6 +167,15 @@ function createRoofTexture(baseHex: string, seed: number): THREE.CanvasTexture {
     }
     ctx.fillStyle = "rgba(22, 14, 10, 0.22)";
     ctx.fillRect(0, (r + 1) * rh - 1.5, 256, 1.5);
+  }
+  if (frosted) {
+    // Crisp alpine snow dusting across roof tiles in winter
+    const grad = ctx.createLinearGradient(0, 0, 0, 256);
+    grad.addColorStop(0, "rgba(242, 247, 252, 0.72)");
+    grad.addColorStop(0.55, "rgba(236, 243, 250, 0.52)");
+    grad.addColorStop(1, "rgba(232, 240, 248, 0.25)");
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 256, 256);
   }
   return toTexture(canvas, 2, 2, true);
 }
@@ -227,18 +237,18 @@ function createAvenueTexture(seed: number, withDashes = true): THREE.CanvasTextu
   return toTexture(canvas, 1, 1, true);
 }
 
-function createMeadowTexture(seed: number): THREE.CanvasTexture {
+function createMeadowTexture(seed: number, season: Season = "summer"): THREE.CanvasTexture {
   const [canvas, ctx] = makeCanvas(512);
   const rand = mulberry32(seed);
-  const pal = EUROPEAN_PALETTE;
-  ctx.fillStyle = pal.meadowBase;
+  const sp = SEASON_PALETTES[season];
+  ctx.fillStyle = sp.meadowBase;
   ctx.fillRect(0, 0, 512, 512);
   for (let i = 0; i < 70; i++) {
     const x = rand() * 512;
     const y = rand() * 512;
     const r = 24 + rand() * 64;
     const g = ctx.createRadialGradient(x, y, 2, x, y, r);
-    g.addColorStop(0, rand() > 0.45 ? `${pal.meadowWarm}44` : `${pal.meadowShade}40`);
+    g.addColorStop(0, rand() > 0.45 ? `${sp.meadowWarm}50` : `${sp.meadowShade}44`);
     g.addColorStop(1, "rgba(0,0,0,0)");
     ctx.fillStyle = g;
     ctx.beginPath();
@@ -246,8 +256,22 @@ function createMeadowTexture(seed: number): THREE.CanvasTexture {
     ctx.fill();
   }
   for (let i = 0; i < 2400; i++) {
-    ctx.fillStyle = rand() > 0.5 ? "rgba(255,255,245,0.07)" : "rgba(25,35,20,0.08)";
+    ctx.fillStyle = rand() > 0.5 ? "rgba(255,255,245,0.075)" : "rgba(25,35,20,0.065)";
     ctx.fillRect(rand() * 512, rand() * 512, 2, 3);
+  }
+  // Subtle spring wildflowers or autumn fallen petals across the meadow
+  if (season === "spring" || season === "autumn") {
+    for (let i = 0; i < 160; i++) {
+      ctx.fillStyle =
+        season === "spring"
+          ? rand() > 0.5
+            ? "rgba(255, 232, 238, 0.45)"
+            : "rgba(255, 245, 196, 0.42)"
+          : rand() > 0.5
+          ? "rgba(214, 134, 62, 0.36)"
+          : "rgba(184, 88, 52, 0.32)";
+      ctx.fillRect(rand() * 512, rand() * 512, 3, 3);
+    }
   }
   return toTexture(canvas, 2, 2, true);
 }
@@ -279,29 +303,43 @@ function createContactAOTexture(): THREE.CanvasTexture {
   return toTexture(canvas, 1, 1, false);
 }
 
-let cached: EuropeanTextureSet | null = null;
+let sharedBase: Omit<
+  EuropeanTextureSet,
+  "meadow" | "roofTerracotta" | "roofSlate" | "roofCopper"
+> | null = null;
+const seasonalCache = new Map<Season, EuropeanTextureSet>();
 
-export function getEuropeanTextures(): EuropeanTextureSet {
-  if (cached) return cached;
+export function getEuropeanTextures(season: Season = "summer"): EuropeanTextureSet {
+  const hit = seasonalCache.get(season);
+  if (hit) return hit;
+
   const pal = EUROPEAN_PALETTE;
-  cached = {
-    facadeLowA: createFacadePair(pal.wallPrimary, 3, 4, "residential", 101),
-    facadeLowB: createFacadePair(pal.wallAccentA, 3, 4, "residential", 102),
-    facadeLowC: createFacadePair(pal.wallWarm, 3, 4, "residential", 103),
-    facadeMidA: createFacadePair(pal.wallSecondary, 5, 6, "courtyard", 104),
-    facadeMidB: createFacadePair(pal.wallAccentB, 5, 6, "courtyard", 105),
-    facadeTower: createFacadePair(pal.glassTower, 12, 6, "tower", 106),
-    facadeBrick: createFacadePair(pal.brick, 3, 5, "atelier", 107),
-    roofTerracotta: createRoofTexture(pal.roofPrimary, 110),
-    roofSlate: createRoofTexture(pal.roofSecondary, 111),
-    roofCopper: createRoofTexture(pal.roofCopper, 112),
-    stone: createStoneTexture(pal.stone, 113),
-    plaza: createPlazaTexture(114),
-    avenue: createAvenueTexture(115, true),
-    asphaltPlain: createAvenueTexture(118, false),
-    meadow: createMeadowTexture(116),
-    cliff: createCliffTexture(117),
-    contactAO: createContactAOTexture(),
+  if (!sharedBase) {
+    sharedBase = {
+      facadeLowA: createFacadePair(pal.wallPrimary, 3, 4, "residential", 101),
+      facadeLowB: createFacadePair(pal.wallAccentA, 3, 4, "residential", 102),
+      facadeLowC: createFacadePair(pal.wallWarm, 3, 4, "residential", 103),
+      facadeMidA: createFacadePair(pal.wallSecondary, 5, 6, "courtyard", 104),
+      facadeMidB: createFacadePair(pal.wallAccentB, 5, 6, "courtyard", 105),
+      facadeTower: createFacadePair(pal.glassTower, 12, 6, "tower", 106),
+      facadeBrick: createFacadePair(pal.brick, 3, 5, "atelier", 107),
+      stone: createStoneTexture(pal.stone, 113),
+      plaza: createPlazaTexture(114),
+      avenue: createAvenueTexture(115, true),
+      asphaltPlain: createAvenueTexture(118, false),
+      cliff: createCliffTexture(117),
+      contactAO: createContactAOTexture(),
+    };
+  }
+
+  const frost = SEASON_PALETTES[season].frostRoofs;
+  const set: EuropeanTextureSet = {
+    ...sharedBase,
+    roofTerracotta: createRoofTexture(pal.roofPrimary, 110, frost),
+    roofSlate: createRoofTexture(pal.roofSecondary, 111, frost),
+    roofCopper: createRoofTexture(pal.roofCopper, 112, frost),
+    meadow: createMeadowTexture(116, season),
   };
-  return cached;
+  seasonalCache.set(season, set);
+  return set;
 }

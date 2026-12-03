@@ -1,8 +1,19 @@
 "use client";
 
 import { useState, useEffect, useMemo } from "react";
-import { CityMetrics, GridState, HarmonyTierId, Locale, SessionTier } from "@/lib/types";
+import {
+  CityMetrics,
+  GridState,
+  HarmonyTierId,
+  IslandCharters,
+  Locale,
+  Position,
+  SessionRecord,
+  SessionTier,
+} from "@/lib/types";
 import { TIER_BUILDING_TYPES } from "@/lib/buildings";
+import { CHARTER_CATALOG, getCharterProgress, getLocalizedCharter } from "@/lib/charters";
+import { formatDuration } from "@/lib/timerLogic";
 import {
   getActiveSynergyCounts,
   getHarmonyGrade,
@@ -15,18 +26,21 @@ import {
   getSynergyRuleText,
   getTierLabelLocalized,
 } from "@/lib/i18n";
-import { Check, X } from "lucide-react";
+import { Award, Check, MapPin, X } from "lucide-react";
 import { HarmonyLeafPip } from "./CraftOrnaments";
 import styles from "./FieldGuideModal.module.css";
 
-export type GuideTab = "synergies" | "rules" | "catalog";
+export type GuideTab = "synergies" | "chronicle" | "rules" | "catalog";
 
 interface Props {
   initialTab?: GuideTab;
   locale: Locale;
   grid: GridState;
+  sessions: SessionRecord[];
+  charters: IslandCharters;
   metrics: CityMetrics;
   demoMode: boolean;
+  onFocusBuilding?: (pos: Position) => void;
   onClose: () => void;
 }
 
@@ -44,8 +58,11 @@ export function FieldGuideModal({
   initialTab = "synergies",
   locale,
   grid,
+  sessions,
+  charters,
   metrics,
   demoMode,
+  onFocusBuilding,
   onClose,
 }: Props) {
   const [tab, setTab] = useState<GuideTab>(initialTab);
@@ -65,6 +82,30 @@ export function FieldGuideModal({
     for (const b of Object.values(grid.cells)) set.add(b.type);
     return set;
   }, [grid]);
+
+  const sessionToBuilding = useMemo(() => {
+    const map = new Map<string, Position>();
+    for (const b of Object.values(grid.cells)) {
+      map.set(b.sessionId, b.position);
+    }
+    return map;
+  }, [grid]);
+
+  const chronicleStats = useMemo(() => {
+    const completed = sessions.filter((s) => s.status === "completed");
+    const now = new Date();
+    const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+    const weekAgo = startOfToday - 6 * 86_400_000;
+    let todayMs = 0;
+    let weekMs = 0;
+    let totalMs = 0;
+    for (const s of completed) {
+      totalMs += s.duration;
+      if (s.endTime >= startOfToday) todayMs += s.duration;
+      if (s.endTime >= weekAgo) weekMs += s.duration;
+    }
+    return { todayMs, weekMs, totalMs, completedCount: completed.length };
+  }, [sessions]);
 
   const activeSynCount = Object.keys(activeSynergies).length;
   const discoveredCount = useMemo(() => {
@@ -108,6 +149,14 @@ export function FieldGuideModal({
             </button>
             <button
               role="tab"
+              aria-selected={tab === "chronicle"}
+              className={`${styles.tab} ${tab === "chronicle" ? styles.tabActive : ""}`}
+              onClick={() => setTab("chronicle")}
+            >
+              {es ? `Crónica (${sessions.length})` : `Chronicle (${sessions.length})`}
+            </button>
+            <button
+              role="tab"
               aria-selected={tab === "rules"}
               className={`${styles.tab} ${tab === "rules" ? styles.tabActive : ""}`}
               onClick={() => setTab("rules")}
@@ -120,7 +169,7 @@ export function FieldGuideModal({
               className={`${styles.tab} ${tab === "catalog" ? styles.tabActive : ""}`}
               onClick={() => setTab("catalog")}
             >
-              {es ? `Los 40 barrios (${discoveredCount}/40)` : `40 neighborhoods (${discoveredCount}/40)`}
+              {es ? `40 barrios (${discoveredCount}/40)` : `40 blocks (${discoveredCount}/40)`}
             </button>
           </div>
 
@@ -177,6 +226,167 @@ export function FieldGuideModal({
                     </div>
                   );
                 })}
+              </div>
+            </div>
+          )}
+
+          {tab === "chronicle" && (
+            <div className={styles.section}>
+              {/* Calm productivity & Council Charter summary */}
+              <div className={styles.chronicleSummary}>
+                <div className={styles.summaryTile}>
+                  <span className={styles.summaryKey}>{es ? "Hoy" : "Today"}</span>
+                  <strong className={styles.summaryVal}>
+                    {formatDuration(chronicleStats.todayMs)}
+                  </strong>
+                </div>
+                <div className={styles.summaryTile}>
+                  <span className={styles.summaryKey}>{es ? "Últimos 7 días" : "Last 7 days"}</span>
+                  <strong className={styles.summaryVal}>
+                    {formatDuration(chronicleStats.weekMs)}
+                  </strong>
+                </div>
+                <div className={styles.summaryTile}>
+                  <span className={styles.summaryKey}>{es ? "Total isla" : "Island total"}</span>
+                  <strong className={styles.summaryVal}>
+                    {formatDuration(chronicleStats.totalMs)}
+                  </strong>
+                </div>
+                <div className={styles.summaryTile}>
+                  <span className={styles.summaryKey}>{es ? "Sellos de cera" : "Wax seals"}</span>
+                  <strong className={styles.summaryVal}>
+                    {charters.completed.length}/{CHARTER_CATALOG.length}
+                  </strong>
+                </div>
+              </div>
+
+              {/* Active Council Charters & Wax Seal progress */}
+              <div className={styles.chartersBox}>
+                <div className={styles.chartersHead}>
+                  <span className={styles.chartersTitle}>
+                    <Award size={14} />
+                    {es ? "Encargos del Concejo" : "Council Charters"}
+                  </span>
+                  <span className={styles.tokenBadge}>
+                    {es
+                      ? `Nuevo boceto ×${charters.rerollTokens}`
+                      : `Fresh Sketch ×${charters.rerollTokens}`}
+                  </span>
+                </div>
+                {charters.active.length > 0 ? (
+                  <div className={styles.charterGrid}>
+                    {charters.active.map((cid) => {
+                      const info = getLocalizedCharter(cid, locale);
+                      const progress = getCharterProgress(cid, grid, metrics, locale);
+                      return (
+                        <div key={cid} className={styles.charterCard}>
+                          <span className={styles.charterName}>
+                            {info.title}
+                            {progress ? ` · ${progress}` : ""}
+                          </span>
+                          <p className={styles.charterDesc}>{info.desc}</p>
+                        </div>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <p className={styles.charterDone}>
+                    {es
+                      ? "¡Has sellado los 12 encargos del Concejo en esta isla!"
+                      : "All 12 Council Charters sealed on this island!"}
+                  </p>
+                )}
+              </div>
+
+              {/* Reverse-chronological session diary */}
+              <div className={styles.logWrap}>
+                <div className={styles.logHeader}>
+                  <span>{es ? "Diario de sesiones" : "Session diary"}</span>
+                  <span>
+                    {es
+                      ? "Pulsa una entrada para localizar su barrio en la isla"
+                      : "Click an entry to focus its neighborhood on the island"}
+                  </span>
+                </div>
+
+                {sessions.length === 0 ? (
+                  <p className={styles.emptyLog}>
+                    {es
+                      ? "Todavía no hay sesiones registradas en esta isla. Completa tu primer Pomodoro para escribir la primera página."
+                      : "No sessions recorded on this island yet. Finish your first focus stretch to write its opening page."}
+                  </p>
+                ) : (
+                  <div className={styles.logList}>
+                    {[...sessions].reverse().map((s) => {
+                      const pos = sessionToBuilding.get(s.id) ?? null;
+                      const bDef = s.buildingType
+                        ? getLocalizedBuilding(s.buildingType, locale)
+                        : null;
+                      const dateStr = new Date(s.endTime).toLocaleDateString(
+                        es ? "es-ES" : "en-US",
+                        { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }
+                      );
+                      const isCanceled = s.status === "canceled";
+                      return (
+                        <div
+                          key={s.id}
+                          className={`${styles.logRow} ${pos ? styles.logRowClickable : ""} ${
+                            isCanceled ? styles.logRowCanceled : ""
+                          }`}
+                          onClick={() => {
+                            if (pos && onFocusBuilding) {
+                              onFocusBuilding(pos);
+                              onClose();
+                            }
+                          }}
+                          role={pos ? "button" : undefined}
+                          tabIndex={pos ? 0 : undefined}
+                          onKeyDown={(e) => {
+                            if (pos && onFocusBuilding && (e.key === "Enter" || e.key === " ")) {
+                              e.preventDefault();
+                              onFocusBuilding(pos);
+                              onClose();
+                            }
+                          }}
+                        >
+                          <span
+                            className={styles.logSwatch}
+                            style={{ backgroundColor: bDef?.swatch ?? "#9c8a78" }}
+                          />
+                          <div className={styles.logMain}>
+                            <div className={styles.logTitleRow}>
+                              <span className={styles.logBuilding}>
+                                {bDef
+                                  ? bDef.displayName
+                                  : isCanceled
+                                  ? es
+                                    ? "Sesión detenida"
+                                    : "Paused session"
+                                  : es
+                                  ? "Sesión completada"
+                                  : "Completed session"}
+                              </span>
+                              <span className={styles.logDur}>
+                                {formatDuration(s.duration)}
+                                {s.tier ? ` · ${getTierLabelLocalized(s.tier, locale)}` : ""}
+                              </span>
+                            </div>
+                            {s.intent && <p className={styles.logIntent}>«{s.intent}»</p>}
+                          </div>
+                          <div className={styles.logRight}>
+                            <span className={styles.logDate}>{dateStr}</span>
+                            {pos && (
+                              <span className={styles.locateHint}>
+                                <MapPin size={11} />
+                                {pos.row + 1},{pos.col + 1}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
             </div>
           )}

@@ -1,4 +1,4 @@
-import { TimeOfDay } from "@/lib/types";
+import { Season, TimeOfDay } from "@/lib/types";
 
 /**
  * Unified European 1:500 Architectural Palette
@@ -43,6 +43,76 @@ export const EUROPEAN_PALETTE = {
   windowGlowSoft: "#ffebb8",
   lanternGlow: 0xffe09c,
 } as const;
+
+export interface SeasonPalette {
+  meadowBase: string;
+  meadowWarm: string;
+  meadowShade: string;
+  treeDark: number;
+  treeMid: number;
+  treeLight: number;
+  blossom: number;
+  vine: number;
+  frostRoofs: boolean;
+}
+
+export const SEASON_PALETTES: Record<Season, SeasonPalette> = {
+  spring: {
+    meadowBase: "#82a467",
+    meadowWarm: "#a1c27a",
+    meadowShade: "#638654",
+    treeDark: 0x4b704e,
+    treeMid: 0x678f5f,
+    treeLight: 0x84ad70,
+    blossom: 0xeeb3be,
+    vine: 0x7da158,
+    frostRoofs: false,
+  },
+  summer: {
+    meadowBase: EUROPEAN_PALETTE.meadowBase,
+    meadowWarm: EUROPEAN_PALETTE.meadowWarm,
+    meadowShade: EUROPEAN_PALETTE.meadowShade,
+    treeDark: EUROPEAN_PALETTE.treeDark,
+    treeMid: EUROPEAN_PALETTE.treeMid,
+    treeLight: EUROPEAN_PALETTE.treeLight,
+    blossom: EUROPEAN_PALETTE.blossom,
+    vine: EUROPEAN_PALETTE.vine,
+    frostRoofs: false,
+  },
+  autumn: {
+    meadowBase: "#9e8e59",
+    meadowWarm: "#baa366",
+    meadowShade: "#7c6e44",
+    treeDark: 0x6e5938,
+    treeMid: 0xc2773a,
+    treeLight: 0xd9a148,
+    blossom: 0xc95a38,
+    vine: 0xa87c3a,
+    frostRoofs: false,
+  },
+  winter: {
+    meadowBase: "#d7e0e7",
+    meadowWarm: "#eef3f7",
+    meadowShade: "#b6c4cf",
+    treeDark: 0x3b5854,
+    treeMid: 0x688380,
+    treeLight: 0xcad7e0,
+    blossom: 0xe6eef4,
+    vine: 0x6f827c,
+    frostRoofs: true,
+  },
+};
+
+export function mapFoliageColorForSeason(color: number, season: Season): number {
+  if (season === "summer") return color;
+  const sp = SEASON_PALETTES[season];
+  if (color === EUROPEAN_PALETTE.treeDark) return sp.treeDark;
+  if (color === EUROPEAN_PALETTE.treeMid) return sp.treeMid;
+  if (color === EUROPEAN_PALETTE.treeLight) return sp.treeLight;
+  if (color === EUROPEAN_PALETTE.blossom) return sp.blossom;
+  if (color === EUROPEAN_PALETTE.vine) return sp.vine;
+  return color;
+}
 
 export interface LightingMood {
   skyTop: string;

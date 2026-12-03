@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ActiveTimer, Locale, SessionTier } from "@/lib/types";
 import {
   DEMO_PRESETS,
@@ -52,6 +52,13 @@ export function TimerInstrument({
   onSetIntent,
 }: Props) {
   const [minimized, setMinimized] = useState(false);
+
+  // Reset minimized state whenever a session finishes or returns to idle so the next session opens normally
+  useEffect(() => {
+    if (timer.status === "idle" || timer.status === "completed" || timer.status === "canceled") {
+      setMinimized(false);
+    }
+  }, [timer.status]);
 
   if (hasPendingDraft) return null;
 
@@ -187,12 +194,22 @@ export function TimerInstrument({
               placeholder={t.intentPlaceholder}
               value={timer.intent}
               onChange={(e) => onSetIntent(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  onStart();
+                }
+              }}
               maxLength={60}
               aria-label={t.intentPlaceholder}
             />
           </div>
 
-          <div className={styles.presetStrip} role="group" aria-label="Focus duration presets">
+          <div
+            className={styles.presetStrip}
+            role="group"
+            aria-label={locale === "es" ? "Duraciones de sesión" : "Focus duration presets"}
+          >
             {presets.map((p) => {
               const active = timer.targetMs === p.ms;
               return (
@@ -262,9 +279,27 @@ export function TimerInstrument({
         )}
 
         {isRunning && isRest && (
-          <button className={styles.keySecondary} onClick={onCancel}>
-            <span>{t.skipRest}</span>
-          </button>
+          <>
+            <button className={styles.keySecondary} onClick={onPause}>
+              <Pause size={13} />
+              <span>{t.pause}</span>
+            </button>
+            <button className={styles.keySecondary} onClick={onCancel}>
+              <span>{t.skipRest}</span>
+            </button>
+          </>
+        )}
+
+        {isPaused && isRest && (
+          <>
+            <button className={styles.keySage} onClick={onResume}>
+              <Play size={13} fill="currentColor" />
+              <span>{t.resume}</span>
+            </button>
+            <button className={styles.keySecondary} onClick={onCancel}>
+              <span>{t.skipRest}</span>
+            </button>
+          </>
         )}
 
         {isCompleted && isFocus && (

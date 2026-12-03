@@ -55,7 +55,7 @@ const DIR_DELTA: Record<Cardinal, { dr: number; dc: number; opposite: Cardinal }
 };
 
 /**
- * Base (variant = 0) N/E/S/W edge sockets for all 32 blocks.
+ * Base (variant = 0) N/E/S/W edge sockets for all 40 neighborhoods (+ 2 penalty blocks).
  * Coordinate convention in Three.js:
  *   N = -Z (row - 1), E = +X (col + 1), S = +Z (row + 1), W = -X (col - 1)
  */
@@ -198,7 +198,7 @@ export function resolveLocalBlockContext(
       const sockB = getWorldSockets(nb.type, nb.variant)[opposite];
       const aIsPark = sockA === "park" || type === "river_promenade";
       const bIsPark = sockB === "park" || nb.type === "river_promenade";
-      if (aIsPark && bIsPark && (type === "river_promenade" || nb.type === "river_promenade" || (sockA === "park" && sockB === "park"))) {
+      if (aIsPark && bIsPark) {
         continue;
       }
 

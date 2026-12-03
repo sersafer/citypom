@@ -39,6 +39,65 @@
   font-weight: 600;
 }
 
+.nearStrip {
+  display: flex;
+  align-items: center;
+  gap: 0.52rem;
+  background-color: var(--paper-bright);
+  background-image: var(--paper-grain);
+  color: var(--ink);
+  border: 1px solid rgba(158, 119, 43, 0.52);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--tile-shadow), inset 3px 0 0 var(--brass);
+  padding: 0.38rem 0.74rem;
+  font-family: var(--font-display);
+  font-size: 0.78rem;
+  font-weight: 500;
+}
+
+.nearCode {
+  font-style: italic;
+  color: var(--brass);
+  border-right: 1px solid var(--line);
+  padding-right: 0.48rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.streakPill {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--brass);
+  background: var(--brass-tint);
+  border: 1px solid rgba(158, 119, 43, 0.35);
+  border-radius: 3px;
+  padding: 0.06rem 0.42rem;
+  white-space: nowrap;
+}
+
+.rerollBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
+  padding: 0.28rem 0.58rem;
+  border: 1px solid rgba(158, 119, 43, 0.52);
+  border-radius: var(--radius-sm);
+  background: var(--brass-tint);
+  color: var(--brass);
+  font-family: var(--font-display);
+  font-size: 0.75rem;
+  font-weight: 700;
+  white-space: nowrap;
+  transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+}
+.rerollBtn:hover {
+  background: var(--brass);
+  border-color: var(--brass);
+  color: #fffdf8;
+}
+
 .plate {
   position: relative;
   background-color: var(--paper);

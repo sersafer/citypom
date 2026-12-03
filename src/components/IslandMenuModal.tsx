@@ -1,12 +1,13 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { IslandSlot, Locale } from "@/lib/types";
+import { IslandSlot, Locale, Season } from "@/lib/types";
 import { MAX_ISLANDS } from "@/lib/storage";
 import { computeCityMetrics } from "@/lib/gameLogic";
 import { formatDuration } from "@/lib/timerLogic";
 import {
   getHarmonyTierInfo,
+  getSeasonLabel,
   localizeDistrictTitle,
 } from "@/lib/i18n";
 import {
@@ -28,9 +29,9 @@ interface Props {
   locale: Locale;
   demoMode: boolean;
   onSetLocale: (locale: Locale) => void;
-  onNameFirstIsland: (name: string) => void;
+  onNameFirstIsland: (name: string, season: Season) => void;
   onSelectIsland: (id: string) => void;
-  onCreateIsland: (name: string) => void;
+  onCreateIsland: (name: string, season: Season) => void;
   onRenameIsland: (id: string, name: string) => void;
   onDeleteIsland: (id: string) => void;
   onClose: () => void;
@@ -90,20 +91,39 @@ export function IslandMenuModal({
     Object.keys(islands[0].grid.cells).length === 0;
 
   const [firstName, setFirstName] = useState(islands[0]?.name ?? (es ? "Isla Solecito" : "Solis Isle"));
+  const [firstSeason, setFirstSeason] = useState<Season>(islands[0]?.season ?? "summer");
   const [newIslandName, setNewIslandName] = useState("");
+  const [newSeason, setNewSeason] = useState<Season>("spring");
   const [ideaIndex, setIdeaIndex] = useState(0);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editDraft, setEditDraft] = useState("");
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
+  // Keep untouched default welcome name localized when switching ES ↔ EN on the welcome folio
+  useEffect(() => {
+    if (!isFirstVisitWelcome) return;
+    if (firstName === "Solis Isle" && es) setFirstName("Isla Solecito");
+    else if (firstName === "Isla Solecito" && !es) setFirstName("Solis Isle");
+  }, [es, firstName, isFirstVisitWelcome]);
+
   useEffect(() => {
     if (isFirstVisitWelcome) return;
     function onKey(e: KeyboardEvent) {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape") {
+        if (editingId) {
+          setEditingId(null);
+          return;
+        }
+        if (confirmDeleteId) {
+          setConfirmDeleteId(null);
+          return;
+        }
+        onClose();
+      }
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [isFirstVisitWelcome, onClose]);
+  }, [confirmDeleteId, editingId, isFirstVisitWelcome, onClose]);
 
   function pickIdea(forFirst: boolean) {
     onPlayClick();
@@ -124,7 +144,7 @@ export function IslandMenuModal({
   function handleFirstSubmit(e: React.FormEvent) {
     e.preventDefault();
     onPlayClick();
-    onNameFirstIsland(firstName.trim() || (es ? "Isla Solecito" : "Solis Isle"));
+    onNameFirstIsland(firstName.trim() || (es ? "Isla Solecito" : "Solis Isle"), firstSeason);
   }
 
   function handleCreateSubmit(e: React.FormEvent) {
@@ -132,7 +152,7 @@ export function IslandMenuModal({
     if (islands.length >= MAX_ISLANDS || isTimerRunning) return;
     onPlayClick();
     const fallback = es ? `Isla ${islands.length + 1}` : `Isle ${islands.length + 1}`;
-    onCreateIsland(newIslandName.trim() || fallback);
+    onCreateIsland(newIslandName.trim() || fallback, newSeason);
     setNewIslandName("");
   }
 
@@ -256,6 +276,22 @@ export function IslandMenuModal({
               </button>
             </div>
 
+            <div className={styles.seasonRow}>
+              {(["spring", "summer", "autumn", "winter"] as const).map((s) => (
+                <button
+                  key={s}
+                  type="button"
+                  className={`${styles.seasonPill} ${firstSeason === s ? styles.seasonPillActive : ""}`}
+                  onClick={() => {
+                    onPlayClick();
+                    setFirstSeason(s);
+                  }}
+                >
+                  {getSeasonLabel(s, locale)}
+                </button>
+              ))}
+            </div>
+
             <button type="submit" className={styles.primaryBtn}>
               <span>{es ? "Fundar y comenzar" : "Found & begin"}</span>
               <ArrowRight size={15} />
@@ -266,8 +302,8 @@ export function IslandMenuModal({
             {isTimerRunning && (
               <p className={styles.runningNote}>
                 {es
-                  ? "Tienes una sesión en marcha. Páusala o termínala antes de cambiar o crear otra isla."
-                  : "A focus session is currently running. Pause or finish it before switching or creating another island."}
+                  ? "Tienes una sesión activa. Termínala o cancélala antes de cambiar o crear otra isla."
+                  : "A session is currently active. Finish or cancel it before switching or creating another island."}
               </p>
             )}
 
@@ -330,7 +366,7 @@ export function IslandMenuModal({
                               {isl.name}
                             </button>
                             <span className={styles.scaleTag}>
-                              {isl.grid.size}×{isl.grid.size}
+                              {isl.grid.size}×{isl.grid.size} · {getSeasonLabel(isl.season ?? "summer", locale)}
                             </span>
                             {isActive && (
                               <span className={styles.activeTag}>
@@ -523,6 +559,22 @@ export function IslandMenuModal({
                     <Plus size={14} />
                     <span>{es ? "Crear" : "Create"}</span>
                   </button>
+                </div>
+                <div className={styles.seasonRow}>
+                  {(["spring", "summer", "autumn", "winter"] as const).map((s) => (
+                    <button
+                      key={s}
+                      type="button"
+                      disabled={isTimerRunning}
+                      className={`${styles.seasonPill} ${newSeason === s ? styles.seasonPillActive : ""}`}
+                      onClick={() => {
+                        onPlayClick();
+                        setNewSeason(s);
+                      }}
+                    >
+                      {getSeasonLabel(s, locale)}
+                    </button>
+                  ))}
                 </div>
               </form>
             ) : (

@@ -1,18 +1,91 @@
-import { AppState, Building, BuildingTypeId, GridSize, IslandSlot, Locale } from "./types";
+import {
+  AppState,
+  Building,
+  BuildingTypeId,
+  GridSize,
+  IslandCharters,
+  IslandSlot,
+  Locale,
+  Season,
+} from "./types";
 import { getBuildingDef } from "./buildings";
+import {
+  CHARTER_CATALOG,
+  createInitialCharters,
+  MAX_ACTIVE_CHARTERS,
+  MAX_REROLL_TOKENS,
+} from "./charters";
 
 const STORAGE_KEY = "citypom_state_v2";
 const LEGACY_STORAGE_KEY = "citypom_state";
-export const STATE_VERSION = 3;
+export const STATE_VERSION = 4;
 export const MAX_ISLANDS = 5;
 
 const DEFAULT_ISLAND_ID = "island-primary";
+const VALID_SEASONS: readonly Season[] = ["spring", "summer", "autumn", "winter"];
 
-export function createEmptyIsland(name: string, id?: string): IslandSlot {
+function sanitizeSeason(raw: unknown): Season {
+  return VALID_SEASONS.includes(raw as Season) ? (raw as Season) : "summer";
+}
+
+const VALID_CHARTER_IDS = new Set(CHARTER_CATALOG.map((c) => c.id));
+
+function sanitizeCharters(raw: Partial<IslandCharters> | undefined): IslandCharters {
+  const fallback = createInitialCharters();
+  if (!raw) return fallback;
+
+  const completed: IslandCharters["completed"] = [];
+  const completedSet = new Set<string>();
+  if (Array.isArray(raw.completed)) {
+    for (const id of raw.completed) {
+      if (VALID_CHARTER_IDS.has(id) && !completedSet.has(id)) {
+        completedSet.add(id);
+        completed.push(id);
+      }
+    }
+  }
+
+  const active: IslandCharters["active"] = [];
+  const activeSet = new Set<string>();
+  const rawActive = Array.isArray(raw.active) ? raw.active : fallback.active;
+  for (const id of rawActive) {
+    if (
+      VALID_CHARTER_IDS.has(id) &&
+      !completedSet.has(id) &&
+      !activeSet.has(id) &&
+      active.length < MAX_ACTIVE_CHARTERS
+    ) {
+      activeSet.add(id);
+      active.push(id);
+    }
+  }
+
+  // Ensure active slots are topped up if uncompleted charters still exist
+  for (const def of CHARTER_CATALOG) {
+    if (active.length >= MAX_ACTIVE_CHARTERS) break;
+    if (!completedSet.has(def.id) && !activeSet.has(def.id)) {
+      activeSet.add(def.id);
+      active.push(def.id);
+    }
+  }
+
+  const tokens =
+    typeof raw.rerollTokens === "number" && Number.isFinite(raw.rerollTokens)
+      ? Math.max(0, Math.min(MAX_REROLL_TOKENS, Math.floor(raw.rerollTokens)))
+      : 0;
+  return { active, completed, rerollTokens: tokens };
+}
+
+export function createEmptyIsland(
+  name: string,
+  id?: string,
+  season: Season = "summer"
+): IslandSlot {
   const now = Date.now();
   return {
     id: id ?? `island-${now}-${Math.random().toString(36).slice(2, 7)}`,
     name: name.trim().slice(0, 32) || "Solis Isle",
+    season: sanitizeSeason(season),
     createdAt: now,
     updatedAt: now,
     grid: {
@@ -22,12 +95,14 @@ export function createEmptyIsland(name: string, id?: string): IslandSlot {
     sessions: [],
     pendingDraft: null,
     constructionSite: null,
+    charters: createInitialCharters(),
   };
 }
 
 const DEFAULT_ISLAND: IslandSlot = {
   id: DEFAULT_ISLAND_ID,
   name: "Solis Isle",
+  season: "summer",
   createdAt: 0,
   updatedAt: 0,
   grid: {
@@ -37,6 +112,7 @@ const DEFAULT_ISLAND: IslandSlot = {
   sessions: [],
   pendingDraft: null,
   constructionSite: null,
+  charters: createInitialCharters(),
 };
 
 export const DEFAULT_STATE: AppState = {
@@ -44,6 +120,8 @@ export const DEFAULT_STATE: AppState = {
   activeIslandId: DEFAULT_ISLAND_ID,
   islands: [DEFAULT_ISLAND],
   hasNamedFirstIsland: false,
+  season: "summer",
+  charters: createInitialCharters(),
   timer: {
     mode: "focus",
     status: "idle",
@@ -63,6 +141,7 @@ export const DEFAULT_STATE: AppState = {
     cityName: "Solis Isle",
     locale: "en",
     timeOfDay: "golden",
+    autoDayCycle: false,
     soundEffects: true,
     ambient: "off",
     ambientVolume: 0.35,
@@ -70,13 +149,32 @@ export const DEFAULT_STATE: AppState = {
   },
 };
 
-function syncGridCells(cells: Record<string, Building> | undefined): Record<string, Building> {
+function syncGridCells(
+  cells: Record<string, Building> | undefined,
+  gridSize: GridSize
+): Record<string, Building> {
   const synced: Record<string, Building> = {};
   for (const [k, cell] of Object.entries(cells ?? {})) {
+    if (!cell || !cell.position) continue;
+    const { row, col } = cell.position;
+    if (
+      !Number.isInteger(row) ||
+      !Number.isInteger(col) ||
+      row < 0 ||
+      row >= gridSize ||
+      col < 0 ||
+      col >= gridSize
+    ) {
+      continue;
+    }
     const def = getBuildingDef(cell.type);
-    synced[k] = def
-      ? { ...cell, buildingName: def.name, category: def.category }
-      : cell;
+    const variant = Number.isFinite(cell.variant) ? ((Math.floor(cell.variant) % 4) + 4) % 4 : 0;
+    synced[k] = {
+      ...cell,
+      buildingName: def.name,
+      category: def.category,
+      variant,
+    };
   }
   return synced;
 }
@@ -93,6 +191,8 @@ export function syncActiveIsland(state: AppState): AppState {
           ? {
               ...island,
               name: state.preferences.cityName,
+              season: state.season,
+              charters: state.charters,
               updatedAt: now,
               grid: state.grid,
               sessions: state.sessions,
@@ -105,6 +205,8 @@ export function syncActiveIsland(state: AppState): AppState {
         {
           id: activeId,
           name: state.preferences.cityName,
+          season: state.season,
+          charters: state.charters,
           createdAt: now,
           updatedAt: now,
           grid: state.grid,
@@ -204,6 +306,8 @@ function migrateLegacyV1(raw: string): AppState | null {
     const slot: IslandSlot = {
       id: DEFAULT_ISLAND_ID,
       name: DEFAULT_STATE.preferences.cityName,
+      season: "summer",
+      charters: createInitialCharters(),
       createdAt: now,
       updatedAt: now,
       grid: migratedGrid,
@@ -242,18 +346,26 @@ export function loadState(): AppState {
         ...parsed.preferences,
       };
 
-      // v3 multi-island state
+      // v3/v4 multi-island state
       if (Array.isArray(parsed.islands) && parsed.islands.length > 0) {
-        const syncedIslands: IslandSlot[] = parsed.islands.slice(0, MAX_ISLANDS).map((isl) => ({
-          ...isl,
-          grid: {
-            size: ([3, 5, 7].includes(isl.grid?.size) ? isl.grid.size : 3) as GridSize,
-            cells: syncGridCells(isl.grid?.cells),
-          },
-          sessions: Array.isArray(isl.sessions) ? isl.sessions : [],
-          pendingDraft: isl.pendingDraft ?? null,
-          constructionSite: isl.constructionSite ?? null,
-        }));
+        const syncedIslands: IslandSlot[] = parsed.islands.slice(0, MAX_ISLANDS).map((isl) => {
+          const safeSize = ([3, 5, 7].includes(isl.grid?.size) ? isl.grid.size : 3) as GridSize;
+          return {
+            ...isl,
+            season: sanitizeSeason(isl.season),
+            charters: sanitizeCharters(isl.charters),
+            grid: {
+              size: safeSize,
+              cells: syncGridCells(isl.grid?.cells, safeSize),
+            },
+            sessions: Array.isArray(isl.sessions) ? isl.sessions : [],
+            pendingDraft:
+              isl.pendingDraft && Array.isArray(isl.pendingDraft.options) && isl.pendingDraft.options.length > 0
+                ? isl.pendingDraft
+                : null,
+            constructionSite: isl.constructionSite ?? null,
+          };
+        });
 
         const active =
           syncedIslands.find((i) => i.id === parsed.activeIslandId) ?? syncedIslands[0];
@@ -265,6 +377,8 @@ export function loadState(): AppState {
           activeIslandId: active.id,
           islands: syncedIslands,
           hasNamedFirstIsland: parsed.hasNamedFirstIsland ?? true,
+          season: active.season,
+          charters: active.charters,
           timer: { ...DEFAULT_STATE.timer, ...parsed.timer },
           grid: active.grid,
           sessions: active.sessions,
@@ -277,20 +391,26 @@ export function loadState(): AppState {
         };
       }
 
-      // Seamless v2 → v3 migration (preserves existing island 100% intact!)
-      const syncedCells = syncGridCells(parsed.grid?.cells);
-      const grid = { ...DEFAULT_STATE.grid, ...parsed.grid, cells: syncedCells };
+      // Seamless v2 → v4 migration (preserves existing island 100% intact!)
+      const safeSize = ([3, 5, 7].includes(parsed.grid?.size ?? 0)
+        ? parsed.grid!.size
+        : 3) as GridSize;
+      const syncedCells = syncGridCells(parsed.grid?.cells, safeSize);
+      const grid = { ...DEFAULT_STATE.grid, ...parsed.grid, size: safeSize, cells: syncedCells };
       const sessions = Array.isArray(parsed.sessions) ? parsed.sessions : [];
       const now = Date.now();
       const hadExistingProgress =
         Object.keys(syncedCells).length > 0 ||
         sessions.length > 0 ||
         (Boolean(parsed.preferences?.cityName) &&
-          parsed.preferences?.cityName !== "Solis Isle");
+          parsed.preferences?.cityName !== "Solis Isle" &&
+          parsed.preferences?.cityName !== "Isla Solecito");
 
       const migratedSlot: IslandSlot = {
         id: DEFAULT_ISLAND_ID,
         name: mergedPrefs.cityName || defaultCityName,
+        season: "summer",
+        charters: createInitialCharters(),
         createdAt: now,
         updatedAt: now,
         grid,
@@ -306,6 +426,8 @@ export function loadState(): AppState {
         activeIslandId: migratedSlot.id,
         islands: [migratedSlot],
         hasNamedFirstIsland: hadExistingProgress,
+        season: migratedSlot.season,
+        charters: migratedSlot.charters,
         timer: { ...DEFAULT_STATE.timer, ...parsed.timer },
         grid,
         sessions,
@@ -356,5 +478,3 @@ export function saveState(state: AppState): void {
     // storage quota exceeded — fail silently
   }
 }
-
-export const GRID_SIZES: GridSize[] = [3, 5, 7];

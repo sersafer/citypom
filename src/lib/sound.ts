@@ -11,6 +11,22 @@ class SoundEngine {
   private ambientGain: GainNode | null = null;
   private ambientNodes: AudioNode[] = [];
   private ambientVolume = 0.35;
+  private resumeBound = false;
+
+  private bindUnlockOnGesture(): void {
+    if (this.resumeBound || typeof window === "undefined") return;
+    this.resumeBound = true;
+    const unlock = () => {
+      if (this.ctx && this.ctx.state === "suspended") {
+        this.ctx.resume().catch(() => {});
+      }
+      window.removeEventListener("pointerdown", unlock);
+      window.removeEventListener("keydown", unlock);
+      this.resumeBound = false;
+    };
+    window.addEventListener("pointerdown", unlock, { passive: true });
+    window.addEventListener("keydown", unlock, { passive: true });
+  }
 
   private ensureContext(): AudioContext | null {
     if (typeof window === "undefined") return null;
@@ -23,6 +39,7 @@ class SoundEngine {
     }
     if (this.ctx.state === "suspended") {
       this.ctx.resume().catch(() => {});
+      this.bindUnlockOnGesture();
     }
     return this.ctx;
   }

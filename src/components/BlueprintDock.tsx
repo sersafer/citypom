@@ -9,15 +9,21 @@ import {
   Position,
 } from "@/lib/types";
 import { isRuinType } from "@/lib/buildings";
-import { cellKey, evaluateSynergiesAt, getHarmonyGrade } from "@/lib/gameLogic";
 import {
+  cellKey,
+  evaluateNearSynergiesAt,
+  evaluateSynergiesAt,
+  getHarmonyGrade,
+} from "@/lib/gameLogic";
+import {
+  formatNearSynergyHint,
   getLocalizedBuilding,
   getRarityLabel,
   getTierLabelLocalized,
   localizeSynergyName,
   UI_STRINGS,
 } from "@/lib/i18n";
-import { BookOpen, Maximize2, RotateCw, X } from "lucide-react";
+import { BookOpen, Dices, Maximize2, RotateCw, X } from "lucide-react";
 import { BookplateCorners } from "./CraftOrnaments";
 import styles from "./BlueprintDock.module.css";
 
@@ -27,11 +33,14 @@ interface Props {
   draft: PendingDraft;
   grid: GridState;
   locale: Locale;
+  streak: number;
+  rerollTokens: number;
   hoveredPlot: Position | null;
   hasAvailablePlot: boolean;
   canExpandTo: GridSize | null;
   onSelectBlueprint: (type: BuildingTypeId) => void;
   onRotateBlueprint: () => void;
+  onRerollBlueprint: () => void;
   onOpenSynergyGuide: () => void;
   onExpandIsland: (size: GridSize) => void;
   onDismiss: () => void;
@@ -41,11 +50,14 @@ export function BlueprintDock({
   draft,
   grid,
   locale,
+  streak,
+  rerollTokens,
   hoveredPlot,
   hasAvailablePlot,
   canExpandTo,
   onSelectBlueprint,
   onRotateBlueprint,
+  onRerollBlueprint,
   onOpenSynergyGuide,
   onExpandIsland,
   onDismiss,
@@ -54,6 +66,7 @@ export function BlueprintDock({
   const t = UI_STRINGS[locale];
 
   let hoverSynergies: ReturnType<typeof evaluateSynergiesAt> = [];
+  let nearHints: ReturnType<typeof evaluateNearSynergiesAt> = [];
   let hoverIsRestore = false;
 
   if (hoveredPlot && !isPenalty) {
@@ -67,6 +80,9 @@ export function BlueprintDock({
         draft.selectedType,
         canRestore
       );
+      if (hoverSynergies.length === 0) {
+        nearHints = evaluateNearSynergiesAt(grid, hoveredPlot, draft.selectedType);
+      }
     }
   }
 
@@ -88,7 +104,18 @@ export function BlueprintDock({
         </div>
       )}
 
-      <section className={styles.plate} aria-label="Blueprint draft">
+      {/* Gentle "One step away" Spatial Planning Hint */}
+      {hoverSynergies.length === 0 && nearHints.length > 0 && (
+        <div className={styles.nearStrip}>
+          <span className={styles.nearCode}>{t.nearSynergyBadge}</span>
+          <span>{formatNearSynergyHint(nearHints[0], locale)}</span>
+        </div>
+      )}
+
+      <section
+        className={styles.plate}
+        aria-label={locale === "es" ? "Selección de planos" : "Blueprint draft"}
+      >
         <BookplateCorners className={styles.corners} />
         <div className={styles.header}>
           <div className={styles.headerMeta}>
@@ -97,6 +124,11 @@ export function BlueprintDock({
                 ? t.siteHaltedBadge
                 : t.tierDraftBadge(getTierLabelLocalized(draft.tier!, locale))}
             </span>
+            {!isPenalty && streak >= 2 && (
+              <span className={styles.streakPill} title={t.statStreakTip}>
+                {t.streakLuckPill(streak)}
+              </span>
+            )}
             <span className={styles.instruction}>
               {hasAvailablePlot
                 ? isPenalty
@@ -109,6 +141,16 @@ export function BlueprintDock({
           <div className={styles.headerActions}>
             {!isPenalty && (
               <>
+                {rerollTokens > 0 && (
+                  <button
+                    className={styles.rerollBtn}
+                    onClick={onRerollBlueprint}
+                    title={t.rerollTip}
+                  >
+                    <Dices size={12} />
+                    <span>{t.rerollBtn(rerollTokens)}</span>
+                  </button>
+                )}
                 <button
                   className={styles.rotateBtn}
                   onClick={onOpenSynergyGuide}

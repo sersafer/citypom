@@ -156,6 +156,25 @@ export interface SynergyBonus {
   description: string;
   harmony: number;
   population: number;
+  /** Exact "row,col" keys of neighboring parcels activating this synergy */
+  partnerKeys?: string[];
+}
+
+export type NearSynergyNeed =
+  | "nature"
+  | "water"
+  | "residential"
+  | "commerce"
+  | "civic"
+  | "historic"
+  | "mountain"
+  | "arterial"
+  | "scenic"
+  | "any";
+
+export interface NearSynergyHint {
+  synergyId: string;
+  need: NearSynergyNeed;
 }
 
 export type HarmonyTierId =
@@ -187,8 +206,30 @@ export interface CityMetrics {
 // ─── Environment / Preferences ────────────────────────────────────────────────
 
 export type TimeOfDay = "morning" | "golden" | "night";
+export type Season = "spring" | "summer" | "autumn" | "winter";
 export type AmbientSoundscape = "off" | "rain" | "breeze" | "cafe";
 export type Locale = "en" | "es";
+
+export type CharterId =
+  | "first-synergy"
+  | "river-course"
+  | "cliff-waterfall"
+  | "garden-enclave"
+  | "market-life"
+  | "framed-square"
+  | "alpine-vista"
+  | "historic-cluster"
+  | "transit-link"
+  | "cultural-walk"
+  | "harmony-lively"
+  | "harmony-radiant";
+
+export interface IslandCharters {
+  active: CharterId[];
+  completed: CharterId[];
+  /** Reroll charges ("Nuevo boceto") earned by completing Council Charters (max 3) */
+  rerollTokens: number;
+}
 
 export type CaptureAnglePreset = "current" | "classic" | "topdown" | "skyline" | "reverse" | "free";
 
@@ -202,6 +243,7 @@ export interface AppPreferences {
   cityName: string;
   locale: Locale;
   timeOfDay: TimeOfDay;
+  autoDayCycle: boolean;
   soundEffects: boolean;
   ambient: AmbientSoundscape;
   ambientVolume: number;
@@ -213,12 +255,14 @@ export interface AppPreferences {
 export interface IslandSlot {
   id: string;
   name: string;
+  season: Season;
   createdAt: number;
   updatedAt: number;
   grid: GridState;
   sessions: SessionRecord[];
   pendingDraft: PendingDraft | null;
   constructionSite: Position | null;
+  charters: IslandCharters;
 }
 
 // ─── App state ────────────────────────────────────────────────────────────────
@@ -229,6 +273,8 @@ export interface AppState {
   islands: IslandSlot[];
   /** True once the player has named or entered an island via the opening menu */
   hasNamedFirstIsland?: boolean;
+  season: Season;
+  charters: IslandCharters;
   timer: ActiveTimer;
   sessions: SessionRecord[];
   grid: GridState;

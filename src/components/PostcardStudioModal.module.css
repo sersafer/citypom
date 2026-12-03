@@ -288,3 +288,10 @@
 .btnSecondary:hover {
   background-color: var(--paper-alt);
 }
+
+@media (max-width: 600px) {
+  .freeControls {
+    grid-template-columns: 1fr;
+    gap: 0.55rem;
+  }
+}

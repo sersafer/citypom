@@ -242,9 +242,12 @@ export function PostcardStudioModal({
         ctx.strokeRect(pad, pad, W - pad * 2, fh);
 
         const base = pad + fh + 58;
+        const leftMaxW = W - pad * 2 - 440;
+        const rightMaxW = 420;
+        ctx.textAlign = "left";
         ctx.fillStyle = "#1b1815";
         ctx.font = '600 40px Georgia, "Times New Roman", serif';
-        ctx.fillText(cityName, pad, base);
+        ctx.fillText(cityName, pad, base, leftMaxW);
 
         ctx.fillStyle = "#5e554b";
         ctx.font = '500 18px system-ui, sans-serif';
@@ -256,19 +259,21 @@ export function PostcardStudioModal({
             harmonyLabel
           ),
           pad,
-          base + 34
+          base + 34,
+          leftMaxW
         );
 
         ctx.textAlign = "right";
         ctx.fillStyle = "#cf4a22";
         ctx.font = '700 14px ui-monospace, SFMono-Regular, monospace';
-        ctx.fillText(t.postcardEdition, W - pad, base - 4);
+        ctx.fillText(t.postcardEdition, W - pad, base - 4, rightMaxW);
         ctx.fillStyle = "#6a6056";
         ctx.font = '500 16px ui-monospace, SFMono-Regular, monospace';
         ctx.fillText(
           totalFocusMs > 0 ? `${t.postcardFocused(formatDuration(totalFocusMs))} · ${dateStr}` : dateStr,
           W - pad,
-          base + 28
+          base + 28,
+          rightMaxW
         );
       }
 
@@ -283,7 +288,13 @@ export function PostcardStudioModal({
 
   function handleDownload() {
     if (!composedUrl) return;
-    const slug = cityName.toLowerCase().replace(/[^a-z0-9]+/g, "-") || "citypom";
+    const slug =
+      cityName
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-+|-+$/g, "") || "citypom";
     const a = document.createElement("a");
     a.href = composedUrl;
     a.download = `${slug}-${frameStyle}.png`;
@@ -305,7 +316,11 @@ export function PostcardStudioModal({
             <h2 className={styles.title}>{cityName}</h2>
           </div>
 
-          <div className={styles.frameSwitch} role="group" aria-label="Frame style">
+          <div
+            className={styles.frameSwitch}
+            role="group"
+            aria-label={es ? "Estilo de marco" : "Frame style"}
+          >
             {(
               [
                 { id: "plate", label: t.framePlate },
@@ -323,7 +338,11 @@ export function PostcardStudioModal({
             ))}
           </div>
 
-          <button className={styles.closeBtn} onClick={onClose} aria-label="Close">
+          <button
+            className={styles.closeBtn}
+            onClick={onClose}
+            aria-label={es ? "Cerrar taller" : "Close"}
+          >
             <X size={15} />
           </button>
         </div>

@@ -3,8 +3,8 @@ import { BlockContext, Cardinal, edgeConnectsRoad, getActiveWaterDirs } from "@/
 import { EUROPEAN_PALETTE } from "./palette";
 import { EuropeanTextureSet } from "./textures";
 import {
-  INTERNAL_ROAD_Y,
-  ROAD_CURB_Y,
+  PLAZA_JUNCTION_EDGE,
+  PLAZA_LANE_Y,
   WATER_SURFACE_Y,
   addAO,
   addArchedFootbridge,
@@ -96,7 +96,7 @@ export function buildCornerBakeryRow(
   addBlockBase(g, tex, false);
 
   if (edgeConnectsRoad(ctx, "S")) {
-    addBox(g, 0.16, 0.005, 0.12, 0, ROAD_CURB_Y, 0.43, plazaMat);
+    addBox(g, 0.16, 0.005, 0.1, 0, PLAZA_LANE_Y - 0.0025, 0.409, plazaMat);
   }
 
   // Three intimate 1:500 European houses forming a sunny L-shaped corner patio
@@ -159,12 +159,12 @@ export function buildAlpinePineKnoll(tex: EuropeanTextureSet): THREE.Group {
   hut.add(lantern);
   g.add(hut);
 
-  // Dense alpine pine forest hugging all elevation tiers
+  // Dense alpine pine forest standing cleanly on exposed ledges (never clipped inside rock tiers)
   const pines: Array<[number, number, number, number]> = [
-    [-0.26, 0.15, -0.18, 0.92],
-    [0.14, 0.15, -0.22, 0.88],
-    [-0.18, 0.24, 0.12, 0.85],
-    [0.08, 0.25, 0.06, 0.8],
+    [-0.25, 0.032, -0.24, 0.96],
+    [0.24, 0.032, -0.24, 0.9],
+    [-0.2, 0.255, 0.1, 0.82],
+    [0.14, 0.255, 0.06, 0.78],
     [-0.33, 0.032, 0.24, 1.05],
     [-0.14, 0.032, 0.33, 0.94],
     [0.12, 0.032, 0.32, 0.9],
@@ -192,28 +192,28 @@ export function buildHilltopChapel(
   const copperMat = texMat(tex.roofCopper, 0.58, 0.22);
   addBlockBase(g, tex, true);
 
-  // Dramatic 3-stepped limestone crag peak rising toward NW
-  addRockMass(g, 0.31, 0.4, 0.14, -0.03, 0.032, -0.05, rockMat, 7, 0.4);
-  addRockMass(g, 0.22, 0.3, 0.15, -0.05, 0.165, -0.08, rockMat, 7, 0.8);
-  addRockMass(g, 0.17, 0.21, 0.12, -0.06, 0.31, -0.1, stoneMat, 8, 0.2);
+  // Dramatic 3-stepped limestone crag peak rising toward NW (leaving clear SE approach apron)
+  addRockMass(g, 0.29, 0.36, 0.14, -0.05, 0.032, -0.07, rockMat, 7, 0.4);
+  addRockMass(g, 0.21, 0.28, 0.15, -0.06, 0.165, -0.09, rockMat, 7, 0.8);
+  addRockMass(g, 0.17, 0.2, 0.12, -0.07, 0.31, -0.11, stoneMat, 8, 0.2);
 
-  // Winding stone pilgrimage steps ascending from S toward the summit
+  // Winding stone pilgrimage path skirting cleanly outside Tier 1 rock and stopping at the asphalt edge!
   const sConn = edgeConnectsRoad(ctx, "S");
   addCurvedRibbon(
     g,
     sConn
-      ? [[0, 0.502], [0, 0.36], [0.16, 0.26], [0.22, 0.12]]
-      : [[0, 0.35], [0.16, 0.26], [0.22, 0.12]],
+      ? [[0, PLAZA_JUNCTION_EDGE], [0, 0.36], [0.18, 0.31], [0.29, 0.19]]
+      : [[0, 0.35], [0.18, 0.31], [0.29, 0.19]],
     0.075,
     texMat(tex.plaza, 0.92),
-    INTERNAL_ROAD_Y,
+    PLAZA_LANE_Y,
     stoneMat,
     18
   );
 
   // Luminous whitewashed European hilltop chapel perched at y = 0.43!
   const chapel = new THREE.Group();
-  chapel.position.set(-0.06, 0.43, -0.1);
+  chapel.position.set(-0.07, 0.43, -0.11);
   chapel.rotation.y = 0.25;
   addMiniBuilding(chapel, 0.15, 0.14, 0.22, 0, 0, plasterMat, copperMat, "gable", 0);
   // Slender bell turret + glowing belfry lantern + copper needle spire
@@ -225,18 +225,18 @@ export function buildHilltopChapel(
   chapel.add(spire);
   g.add(chapel);
 
-  // Sentinel cypresses framing the crag slopes
+  // Sentinel cypresses framing the crag slopes cleanly outside upper tiers
   for (const [cx, cy, cz, sc] of [
-    [-0.26, 0.17, -0.2, 0.95],
-    [0.16, 0.17, -0.22, 0.9],
-    [-0.28, 0.032, 0.22, 1.0],
-    [-0.14, 0.032, 0.32, 0.88],
-    [0.28, 0.032, -0.28, 0.92],
-    [0.32, 0.032, 0.24, 0.86],
+    [-0.27, 0.032, -0.28, 0.95],
+    [0.24, 0.032, -0.26, 0.92],
+    [-0.31, 0.032, 0.22, 1.0],
+    [-0.14, 0.032, 0.33, 0.88],
+    [0.32, 0.032, -0.06, 0.9],
+    [0.32, 0.032, 0.28, 0.86],
   ]) {
     addMicroPine(g, cx, cy, cz, sc, PAL.treeDark);
   }
-  addMicroLamp(g, 0.08, 0.036, 0.3);
+  addMicroLamp(g, 0.08, 0.032, 0.33);
   return g;
 }
 
@@ -353,10 +353,10 @@ export function buildMillstreamHamlet(
   }
   g.add(wheel);
 
-  // Second dry miller's cottage on an opposite dry corner
+  // Second dry miller's cottage on an opposite dry corner (strict bank clearance so corners stay dry!)
   for (const [cx, cz] of millSlots) {
     if (cx === mx && cz === mz) continue;
-    if (waterSDF(cx, cz) > 0.095 && (!springCenter || Math.hypot(cx - springCenter[0], cz - springCenter[1]) > 0.24)) {
+    if (waterSDF(cx, cz) > 0.135 && (!springCenter || Math.hypot(cx - springCenter[0], cz - springCenter[1]) > 0.24)) {
       addMiniBuilding(g, 0.2, 0.21, 0.18, cx, cz, wallA, roofB, "gable");
       break;
     }
@@ -378,7 +378,18 @@ export function buildMillstreamHamlet(
     if (pine) addMicroPine(g, tx, 0.032, tz, sc, PAL.treeDark);
     else addMicroTree(g, tx, 0.032, tz, sc, PAL.treeLight);
   }
-  addMicroLamp(g, mx * 0.55, 0.032, mz * 0.55);
+  // Place lamp only on guaranteed dry ground
+  const lampPts: Array<[number, number]> = [
+    [mx * 0.55, mz * 0.55],
+    [mx * 0.85, mz * 0.35],
+    [mx * 0.35, mz * 0.85],
+  ];
+  for (const [lx, lz] of lampPts) {
+    if (waterSDF(lx, lz) > 0.085) {
+      addMicroLamp(g, lx, 0.032, lz);
+      break;
+    }
+  }
   return g;
 }
 
@@ -399,45 +410,45 @@ export function buildAlpineRidgeHamlet(
   addBlockBase(g, tex, true);
 
   // Steep granite mountain ridge rising along the northern half (with snow-dusted crest!)
-  addRockMass(g, 0.34, 0.42, 0.16, -0.02, 0.032, -0.1, rockMat, 7, 0.3);
-  addRockMass(g, 0.25, 0.33, 0.16, -0.06, 0.185, -0.16, darkRock, 6, 0.7);
-  addSnowPeak(g, 0.2, 0.36, -0.16, 0.32, -0.22, darkRock, snowMat, 6, 0.4);
-  addRockMass(g, 0.14, 0.22, 0.22, 0.2, 0.18, -0.18, rockMat, 6, 0.1);
+  addRockMass(g, 0.34, 0.4, 0.16, -0.02, 0.032, -0.14, rockMat, 7, 0.3);
+  addRockMass(g, 0.21, 0.26, 0.16, -0.08, 0.185, -0.2, darkRock, 6, 0.7);
+  addSnowPeak(g, 0.18, 0.42, -0.14, 0.24, -0.24, darkRock, snowMat, 6, 0.4);
+  addRockMass(g, 0.14, 0.19, 0.22, 0.2, 0.18, -0.2, rockMat, 6, 0.1);
 
-  // Approach village lane entering from S when connected
+  // Approach village lane entering from S when connected (clear of Tier 1 rock and asphalt!)
   if (edgeConnectsRoad(ctx, "S")) {
     addCurvedRibbon(
       g,
-      [[0, 0.502], [0, 0.35], [0.06, 0.22]],
+      [[0, PLAZA_JUNCTION_EDGE], [0, 0.38], [0.04, 0.3]],
       0.1,
       texMat(tex.plaza, 0.92),
-      INTERNAL_ROAD_Y,
+      PLAZA_LANE_Y,
       stoneMat,
       14
     );
   }
 
-  // 5 cozy alpine chalets stepped up the mountain terraces at 3 distinct elevations!
-  addMiniBuilding(g, 0.17, 0.17, 0.15, 0.19, -0.18, wallC, roofB, "gable", 0.4, -0.2);
-  addMiniBuilding(g, 0.16, 0.16, 0.14, -0.26, 0.02, wallA, roofA, "gable", 0.19, 0.28);
-  addMiniBuilding(g, 0.17, 0.18, 0.15, 0.14, 0.06, wallC, roofA, "gable", 0.19, -0.22);
-  addMiniBuilding(g, 0.17, 0.17, 0.15, -0.22, 0.27, wallA, roofB, "gable", 0.032, 0.12);
-  addMiniBuilding(g, 0.16, 0.16, 0.15, 0.25, 0.27, wallC, roofA, "gable", 0.032, -0.18);
+  // 5 cozy alpine chalets stepped cleanly on exposed terraces at 3 distinct elevations!
+  addMiniBuilding(g, 0.16, 0.17, 0.14, 0.2, -0.2, wallC, roofB, "gable", 0.4, -0.2);
+  addMiniBuilding(g, 0.15, 0.16, 0.13, -0.26, 0.04, wallA, roofA, "gable", 0.192, 0.28);
+  addMiniBuilding(g, 0.15, 0.17, 0.13, 0.14, 0.06, wallC, roofA, "gable", 0.192, -0.22);
+  addMiniBuilding(g, 0.17, 0.17, 0.15, -0.22, 0.28, wallA, roofB, "gable", 0.032, 0.12);
+  addMiniBuilding(g, 0.16, 0.16, 0.15, 0.25, 0.28, wallC, roofA, "gable", 0.032, -0.18);
 
-  addWispySmoke(g, 0.19, 0.62, -0.18);
-  addWispySmoke(g, -0.22, 0.26, 0.27);
+  addWispySmoke(g, 0.2, 0.62, -0.2);
+  addWispySmoke(g, -0.22, 0.26, 0.28);
 
   for (const [px, py, pz, sc] of [
-    [-0.34, 0.032, -0.24, 0.95],
-    [0.34, 0.032, -0.24, 0.9],
-    [0.02, 0.19, -0.02, 0.78],
+    [-0.34, 0.032, -0.28, 0.95],
+    [0.34, 0.032, -0.26, 0.9],
+    [-0.04, 0.192, 0.08, 0.76],
     [-0.35, 0.032, 0.18, 0.92],
     [0.35, 0.032, 0.12, 0.88],
-    [0.06, 0.032, 0.32, 0.84],
+    [0.06, 0.032, 0.34, 0.84],
   ]) {
     addMicroPine(g, px, py, pz, sc, PAL.treeDark);
   }
-  addMicroLamp(g, -0.04, 0.036, 0.24);
+  addMicroLamp(g, -0.05, 0.032, 0.3);
   return g;
 }
 
@@ -458,19 +469,22 @@ export function buildCliffsideAbbey(
   const copperMat = texMat(tex.roofCopper, 0.58, 0.24);
   addBlockBase(g, tex, true);
 
-  // Towering stratified cliff massif with dramatic vertical stone buttresses
-  addRockMass(g, 0.35, 0.42, 0.22, 0, 0.032, -0.06, rockMat, 7, 0.35);
-  addRockMass(g, 0.29, 0.35, 0.2, 0, 0.245, -0.08, rockMat, 7, 0.55);
+  // Towering stratified cliff massif with dramatic vertical stone buttresses supporting all 4 bastion corners
+  addRockMass(g, 0.35, 0.4, 0.22, 0, 0.032, -0.09, rockMat, 7, 0.35);
+  addRockMass(g, 0.31, 0.35, 0.2, 0, 0.245, -0.09, rockMat, 7, 0.55);
   addBox(g, 0.52, 0.08, 0.44, 0, 0.46, -0.09, stoneMat); // Fortified abbey terrace bastion!
+  for (const [bx, bz] of [[-0.22, -0.27], [0.22, -0.27], [-0.22, 0.09], [0.22, 0.09]]) {
+    addBox(g, 0.075, 0.42, 0.075, bx, 0.242, bz, stoneMat);
+  }
 
-  // Connecting stone ramp at base when South connects to an avenue
+  // Connecting stone ramp at base when South connects to an avenue (skirting cleanly outside Tier 1!)
   if (edgeConnectsRoad(ctx, "S")) {
     addCurvedRibbon(
       g,
-      [[0, 0.502], [0, 0.36], [0.16, 0.28]],
+      [[0, PLAZA_JUNCTION_EDGE], [0, 0.38], [0.16, 0.32]],
       0.09,
       texMat(tex.plaza, 0.92),
-      INTERNAL_ROAD_Y,
+      PLAZA_LANE_Y,
       stoneMat,
       14
     );
@@ -573,9 +587,15 @@ export function buildAqueductValley(
   const aq = new THREE.Group();
   aq.rotation.y = verticalFlow ? Math.PI / 2 : 0;
 
-  // Flanking rocky limestone gorge shoulders holding up the aqueduct ends
-  addRockMass(g, 0.18, 0.26, 0.26, verticalFlow ? -0.3 : 0, 0.032, verticalFlow ? 0 : -0.3, rockMat, 6, 0.3);
-  addRockMass(g, 0.18, 0.26, 0.26, verticalFlow ? 0.3 : 0, 0.032, verticalFlow ? 0 : 0.3, rockMat, 6, 0.7);
+  // Flanking rocky limestone gorge shoulders placed ONLY on dry ground (never plugging L-bend/confluence water arms!)
+  const shoulderCoords: Array<[number, number, number]> = verticalFlow
+    ? [[-0.3, 0, 0.3], [0.3, 0, 0.7]]
+    : [[0, -0.3, 0.3], [0, 0.3, 0.7]];
+  for (const [sx, sz, rot] of shoulderCoords) {
+    if (waterSDF(sx, sz) > 0.11) {
+      addRockMass(g, 0.16, 0.22, 0.26, sx, 0.032, sz, rockMat, 6, rot);
+    }
+  }
 
   // Tier 1 piers (4 tall stone piers creating 3 bold arches across the gorge)
   for (const pz of [-0.33, -0.11, 0.11, 0.33]) {
@@ -749,43 +769,56 @@ export function buildSummitFunicular(
   const ironMat = matte(PAL.iron, 0.5, 0.4);
   addBlockBase(g, tex, true);
 
-  // Dramatic alpine mountain massif rising from SE toward a soaring NW peak!
-  addRockMass(g, 0.35, 0.42, 0.22, -0.04, 0.032, -0.08, rockMat, 7, 0.25);
-  addRockMass(g, 0.27, 0.35, 0.24, -0.08, 0.245, -0.14, darkRock, 7, 0.6);
-  addRockMass(g, 0.18, 0.25, 0.22, -0.1, 0.475, -0.18, rockMat, 6, 0.15);
-  // Snow-dusted flanking crag peak behind the summit lodge!
-  addSnowPeak(g, 0.16, 0.36, -0.24, 0.46, -0.24, darkRock, snowMat, 6, 0.8);
+  // Dramatic alpine mountain massif nestled in NW half, leaving a clean open SE granite face for the viaduct!
+  addRockMass(g, 0.29, 0.36, 0.22, -0.08, 0.032, -0.1, rockMat, 7, 0.25);
+  addRockMass(g, 0.23, 0.29, 0.23, -0.11, 0.245, -0.14, darkRock, 7, 0.6);
+  addRockMass(g, 0.17, 0.22, 0.21, -0.13, 0.465, -0.17, rockMat, 6, 0.15);
+  // Grounded snow-dusted flanking crag peak behind the summit lodge (rises from Tier 1 so it never floats)
+  addSnowPeak(g, 0.15, 0.56, -0.25, 0.24, -0.25, darkRock, snowMat, 6, 0.8);
 
-  // Lower stone valley station on the south base + flush street apron
+  // Lower stone valley station on the SE base (completely clear of Tier 1 rock) + flush street apron
   if (edgeConnectsRoad(ctx, "S")) {
-    addBox(g, 0.16, 0.005, 0.14, 0.12, ROAD_CURB_Y, 0.43, texMat(tex.plaza, 0.9));
+    addBox(g, 0.16, 0.005, 0.1, 0.22, PLAZA_LANE_Y - 0.0025, 0.409, texMat(tex.plaza, 0.9));
   }
-  addMiniBuilding(g, 0.2, 0.14, 0.16, 0.14, 0.3, midA, copperMat, "gable", 0.032);
+  addMiniBuilding(g, 0.18, 0.13, 0.14, 0.24, 0.28, midA, copperMat, "gable", 0.032);
 
-  // Panoramic copper-roofed Summit Hotel & viewing deck perched at y = 0.69!
-  addBox(g, 0.26, 0.035, 0.22, -0.08, 0.705, -0.18, stoneMat);
-  addMiniBuilding(g, 0.22, 0.18, 0.16, -0.1, -0.2, midA, copperMat, "hip", 0.72);
-  addMicroLamp(g, 0.01, 0.72, -0.11);
+  // Panoramic copper-roofed Summit Hotel + cantilevered arrival deck at y = 0.688!
+  addBox(g, 0.26, 0.032, 0.22, -0.11, 0.688, -0.17, stoneMat);
+  addMiniBuilding(g, 0.2, 0.17, 0.14, -0.13, -0.2, midA, copperMat, "hip", 0.704);
+  addBox(g, 0.12, 0.024, 0.12, 0.04, 0.682, -0.07, stoneMat); // Cantilevered upper funicular landing
+  addBox(g, 0.046, 0.65, 0.046, 0.04, 0.357, -0.07, stoneMat); // Tall masonry pier supporting arrival deck
+  addMicroLamp(g, -0.01, 0.704, -0.09);
 
-  // Inclined stone viaduct & twin steel rails from lower station (0.12, 0.12, 0.26) → summit (-0.06, 0.70, -0.14)
-  const pStart = new THREE.Vector3(0.12, 0.11, 0.24);
-  const pEnd = new THREE.Vector3(-0.06, 0.7, -0.14);
+  // Inclined stone viaduct & twin steel rails running STRICTLY OUTSIDE the SE mountain slope!
+  const pStart = new THREE.Vector3(0.2, 0.1, 0.23);
+  const pEnd = new THREE.Vector3(0.04, 0.69, -0.07);
   const midP = new THREE.Vector3().addVectors(pStart, pEnd).multiplyScalar(0.5);
   const trackLen = pStart.distanceTo(pEnd);
   const trackGroup = new THREE.Group();
   trackGroup.position.copy(midP);
   trackGroup.lookAt(pEnd);
-  addBox(trackGroup, 0.068, 0.022, trackLen, 0, -0.012, 0, stoneMat);
-  addBox(trackGroup, 0.007, 0.008, trackLen, -0.02, 0.004, 0, ironMat);
-  addBox(trackGroup, 0.007, 0.008, trackLen, 0.02, 0.004, 0, ironMat);
+  addBox(trackGroup, 0.064, 0.022, trackLen, 0, -0.012, 0, stoneMat);
+  addBox(trackGroup, 0.007, 0.008, trackLen, -0.019, 0.004, 0, ironMat);
+  addBox(trackGroup, 0.007, 0.008, trackLen, 0.019, 0.004, 0, ironMat);
   g.add(trackGroup);
 
-  // Animated vintage crimson European funicular car gliding smoothly up & down the slope!
+  // Vertical stone trestle viaduct piers grounding the inclined railway onto the slope
+  for (const frac of [0.26, 0.54, 0.8]) {
+    const px = pStart.x + (pEnd.x - pStart.x) * frac;
+    const py = pStart.y + (pEnd.y - pStart.y) * frac;
+    const pz = pStart.z + (pEnd.z - pStart.z) * frac;
+    const pierH = Math.max(0.04, py - 0.044);
+    addBox(g, 0.044, pierH, 0.044, px, 0.032 + pierH / 2, pz, stoneMat);
+  }
+
+  // Animated vintage crimson European funicular car locked to the track's LOCAL quaternion!
   const car = new THREE.Group();
-  addBox(car, 0.044, 0.036, 0.085, 0, 0.026, 0, matte(PAL.tramRed, 0.8));
-  addBox(car, 0.046, 0.016, 0.075, 0, 0.042, 0, matte(PAL.tramCream, 0.85));
-  const headGlow = new THREE.Mesh(new THREE.SphereGeometry(0.011, 6, 6), makeLanternMat());
-  headGlow.position.set(0, 0.025, 0.044);
+  car.position.copy(midP);
+  car.quaternion.copy(trackGroup.quaternion);
+  addBox(car, 0.042, 0.034, 0.082, 0, 0.025, 0, matte(PAL.tramRed, 0.8));
+  addBox(car, 0.044, 0.015, 0.072, 0, 0.041, 0, matte(PAL.tramCream, 0.85));
+  const headGlow = new THREE.Mesh(new THREE.SphereGeometry(0.01, 6, 6), makeLanternMat());
+  headGlow.position.set(0, 0.024, 0.042);
   headGlow.userData.noShadow = true;
   car.add(headGlow);
   car.userData.animType = "funicular";
@@ -793,14 +826,14 @@ export function buildSummitFunicular(
   car.userData.pEnd = pEnd;
   g.add(car);
 
-  // Alpine pine groves on the mountain slopes
+  // Alpine pine groves on the mountain slopes (cleanly outside rock cylinders & viaduct)
   for (const [px, py, pz, sc] of [
-    [-0.32, 0.032, 0.26, 1.0],
-    [-0.14, 0.032, 0.34, 0.92],
-    [0.32, 0.032, 0.12, 0.95],
+    [-0.33, 0.032, 0.25, 1.0],
+    [-0.14, 0.032, 0.33, 0.92],
+    [0.34, 0.032, 0.08, 0.95],
     [0.28, 0.032, -0.26, 0.9],
-    [-0.3, 0.24, 0.04, 0.82],
-    [0.14, 0.25, -0.18, 0.85],
+    [-0.34, 0.032, -0.02, 0.88],
+    [0.18, 0.032, -0.34, 0.85],
   ]) {
     addMicroPine(g, px, py, pz, sc, PAL.treeDark);
   }
@@ -822,24 +855,24 @@ export function buildAlpineCastle(
   const copperMat = texMat(tex.roofCopper, 0.56, 0.26);
   addBlockBase(g, tex, true);
 
-  // Soaring multi-faceted alpine mountain massif + snow-dusted twin granite crags!
-  addRockMass(g, 0.36, 0.43, 0.22, 0, 0.032, -0.02, rockMat, 7, 0.2);
-  addRockMass(g, 0.29, 0.36, 0.24, -0.02, 0.24, -0.04, darkRock, 7, 0.65);
-  addRockMass(g, 0.22, 0.28, 0.24, -0.02, 0.47, -0.05, rockMat, 6, 0.35);
+  // Soaring multi-faceted alpine mountain massif + grounded snow-dusted twin granite crags!
+  addRockMass(g, 0.35, 0.4, 0.22, 0, 0.032, -0.05, rockMat, 7, 0.2);
+  addRockMass(g, 0.28, 0.34, 0.24, -0.02, 0.24, -0.06, darkRock, 7, 0.65);
+  addRockMass(g, 0.22, 0.27, 0.24, -0.02, 0.47, -0.06, rockMat, 6, 0.35);
 
-  // Dramatic snow-dusted granite shoulder spires framing the summit castle!
-  addSnowPeak(g, 0.16, 0.38, -0.23, 0.36, -0.2, darkRock, snowMat, 6, 0.3);
-  addSnowPeak(g, 0.14, 0.32, 0.24, 0.34, -0.18, rockMat, snowMat, 6, 0.9);
+  // Grounded snow-dusted granite shoulder spires rising from Tier 1 (never floating in mid-air!)
+  addSnowPeak(g, 0.15, 0.56, -0.22, 0.19, -0.2, darkRock, snowMat, 6, 0.3);
+  addSnowPeak(g, 0.14, 0.48, 0.22, 0.19, -0.18, rockMat, snowMat, 6, 0.9);
   // Crisp snow ledges dusting the upper mountain plateau
-  addBox(g, 0.34, 0.022, 0.3, -0.02, 0.715, -0.05, snowMat, 0.2);
+  addBox(g, 0.34, 0.022, 0.3, -0.02, 0.71, -0.06, snowMat, 0.2);
 
   if (edgeConnectsRoad(ctx, "S")) {
     addCurvedRibbon(
       g,
-      [[0, 0.502], [0, 0.36], [0.14, 0.28]],
+      [[0, PLAZA_JUNCTION_EDGE], [0, 0.39], [0.14, 0.34]],
       0.085,
       texMat(tex.plaza, 0.92),
-      INTERNAL_ROAD_Y,
+      PLAZA_LANE_Y,
       stoneMat,
       14
     );
@@ -848,7 +881,7 @@ export function buildAlpineCastle(
   // Fairytale European Mountain Castle crowning the peak (base y = 0.72 → spire tip y = 1.48!)
   const cy = 0.72;
   const castle = new THREE.Group();
-  castle.position.set(-0.02, cy, -0.05);
+  castle.position.set(-0.02, cy, -0.06);
   castle.rotation.y = 0.18;
 
   // Curtain walls & central keep with warm glowing windows
@@ -889,19 +922,19 @@ export function buildAlpineCastle(
 
   g.add(castle);
 
-  // Dense alpine conifers ringing the lower & mid granite slopes
+  // Dense alpine conifers ringing the lower granite slopes cleanly outside Tier 1/2
   for (const [px, py, pz, sc] of [
-    [-0.34, 0.032, 0.24, 1.02],
-    [-0.16, 0.032, 0.35, 0.92],
-    [0.24, 0.032, 0.32, 0.96],
-    [0.35, 0.032, 0.1, 0.9],
-    [0.34, 0.032, -0.26, 0.95],
-    [-0.34, 0.032, -0.26, 0.95],
-    [-0.24, 0.25, 0.18, 0.82],
-    [0.22, 0.25, 0.16, 0.8],
+    [-0.34, 0.032, 0.26, 1.02],
+    [-0.16, 0.032, 0.36, 0.92],
+    [0.24, 0.032, 0.33, 0.96],
+    [0.36, 0.032, 0.12, 0.9],
+    [0.35, 0.032, -0.28, 0.95],
+    [-0.35, 0.032, -0.28, 0.95],
+    [-0.35, 0.032, 0.06, 0.88],
+    [0.35, 0.032, -0.06, 0.86],
   ]) {
     addMicroPine(g, px, py, pz, sc, PAL.treeDark);
   }
-  addMicroLamp(g, 0.06, 0.036, 0.34);
+  addMicroLamp(g, 0.06, 0.032, 0.36);
   return g;
 }

@@ -237,7 +237,9 @@
 }
 
 .restoreBtn,
-.demolishBtn {
+.demolishBtn,
+.cancelDemolishBtn,
+.confirmDemolishBtn {
   flex: 1;
   display: inline-flex;
   align-items: center;
@@ -271,4 +273,32 @@
   background: var(--danger);
   border-color: var(--danger);
   color: #fffdf8;
+}
+
+.cancelDemolishBtn {
+  background: var(--paper-bright);
+  border: 1px solid var(--line-strong);
+  color: var(--ink);
+  box-shadow: var(--tile-shadow);
+}
+.cancelDemolishBtn:hover {
+  background: var(--paper-alt);
+}
+
+.confirmDemolishBtn {
+  background-color: var(--danger);
+  background-image: var(--paper-grain);
+  border: 1px solid #8c281e;
+  color: #fffdf8;
+  box-shadow: 0 2px 0 #8c281e, inset 0 0 0 1.5px rgba(255, 250, 240, 0.16);
+}
+.confirmDemolishBtn:hover {
+  filter: brightness(0.94);
+}
+
+@media (max-width: 760px) {
+  .plaque {
+    top: 8.4rem;
+    right: 0.75rem;
+  }
 }

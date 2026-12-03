@@ -12,6 +12,14 @@
   pointer-events: none;
 }
 
+.leftColumn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.62rem;
+  pointer-events: none;
+}
+
 .leftCluster,
 .rightCluster {
   display: flex;
@@ -195,6 +203,10 @@
   color: var(--brass) !important;
 }
 
+.streakLuck {
+  color: var(--brass) !important;
+}
+
 .tierPips {
   display: inline-flex;
   align-items: center;
@@ -364,6 +376,8 @@
   top: calc(100% + 8px);
   right: 0;
   width: 292px;
+  max-height: calc(100dvh - 5.5rem);
+  overflow-y: auto;
   background-color: var(--paper);
   background-image: var(--paper-grain);
   border: 1px solid var(--line-strong);
@@ -504,6 +518,12 @@
   background: linear-gradient(90deg, transparent, var(--line), transparent);
 }
 
+.seasonSection {
+  display: flex;
+  flex-direction: column;
+  gap: 0.42rem;
+}
+
 .dangerBtn {
   display: inline-flex;
   align-items: center;
@@ -525,6 +545,12 @@
   color: #fffdf8;
 }
 
+@media (max-width: 1080px) {
+  .printLabel {
+    display: none;
+  }
+}
+
 @media (max-width: 760px) {
   .bar {
     padding: 0.65rem 0.7rem;
@@ -533,8 +559,5 @@
   }
   .rightCluster {
     justify-content: flex-end;
-  }
-  .printLabel {
-    display: none;
   }
 }

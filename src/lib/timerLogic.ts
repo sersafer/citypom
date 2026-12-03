@@ -1,6 +1,7 @@
 import {
   ActiveTimer,
   BlueprintOption,
+  BuildingTypeId,
   PendingDraft,
   Position,
   SessionTier,
@@ -87,32 +88,6 @@ export function getTierForDuration(durationMs: number, demo = false): SessionTie
   return null;
 }
 
-export function getTierLabel(tier: SessionTier): string {
-  switch (tier) {
-    case "micro":
-      return "Micro Session";
-    case "standard":
-      return "Standard Focus";
-    case "deep":
-      return "Deep Work";
-    case "hyper":
-      return "Hyper-Focus";
-  }
-}
-
-export function getTierShortLabel(tier: SessionTier): string {
-  switch (tier) {
-    case "micro":
-      return "Micro";
-    case "standard":
-      return "Standard";
-    case "deep":
-      return "Deep";
-    case "hyper":
-      return "Hyper";
-  }
-}
-
 // ─── Blueprint drafting ───────────────────────────────────────────────────────
 
 function weightedSampleWithoutReplacement<T>(
@@ -142,23 +117,60 @@ function weightedSampleWithoutReplacement<T>(
   return picked;
 }
 
+export function getStreakLuckTier(streak: number): 0 | 1 | 2 | 3 {
+  if (streak >= 6) return 3;
+  if (streak >= 4) return 2;
+  if (streak >= 2) return 1;
+  return 0;
+}
+
+export interface DraftLuckOptions {
+  streak?: number;
+  builtTypes?: ReadonlySet<BuildingTypeId>;
+  excludeTypes?: readonly BuildingTypeId[];
+  explicitTier?: SessionTier;
+}
+
 /**
  * Generates a weighted 3-blueprint draft for a completed focus session:
  * Each tier has 7 Common (w=10), 2 Rare (w=4.2), and 1 Super Rare (w=1.6).
+ * Consecutive focus streaks gently increase Rare / Super Rare weights and nudge
+ * undiscovered neighborhoods so the 40-block collection blooms organically!
  */
 export function draftForDuration(
   durationMs: number,
   sessionId: string,
   intent: string,
   suggestedPlot: Position | null,
-  demo = false
+  demo = false,
+  luck?: DraftLuckOptions
 ): PendingDraft | null {
-  const tier = getTierForDuration(durationMs, demo);
+  const tier = luck?.explicitTier ?? getTierForDuration(durationMs, demo);
   if (!tier) return null;
 
+  const luckTier = getStreakLuckTier(luck?.streak ?? 0);
+  const rareMult = luckTier === 3 ? 1.85 : luckTier === 2 ? 1.5 : luckTier === 1 ? 1.25 : 1;
+  const superMult = luckTier === 3 ? 2.35 : luckTier === 2 ? 1.85 : luckTier === 1 ? 1.4 : 1;
+  const builtTypes = luck?.builtTypes;
+  const excludeSet = new Set(luck?.excludeTypes ?? []);
+
+  const allTierTypes = TIER_BUILDING_TYPES[tier];
+  const filtered = allTierTypes.filter((t) => !excludeSet.has(t));
+  const candidates = filtered.length >= 3 ? filtered : allTierTypes;
+
   const pool = weightedSampleWithoutReplacement(
-    TIER_BUILDING_TYPES[tier],
-    (t) => RARITY_WEIGHTS[getBuildingDef(t).rarity],
+    candidates,
+    (t) => {
+      const def = getBuildingDef(t);
+      let w = RARITY_WEIGHTS[def.rarity];
+      if (def.rarity === "rare") w *= rareMult;
+      else if (def.rarity === "super_rare") w *= superMult;
+      // Gentle collection nudge for undiscovered buildings when maintaining a streak
+      if (builtTypes && (luck?.streak ?? 0) >= 1 && !builtTypes.has(t)) {
+        w *= 1.35;
+      }
+      return w;
+    },
     3
   );
   const options: BlueprintOption[] = pool.map((type) => {

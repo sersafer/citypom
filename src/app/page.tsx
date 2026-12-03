@@ -4,6 +4,7 @@ import { useState, useRef, useEffect, useCallback } from "react";
 import dynamic from "next/dynamic";
 import { useAppState } from "@/hooks/useAppState";
 import { soundEngine } from "@/lib/sound";
+import { getLocalizedCharter } from "@/lib/charters";
 import { cellKey } from "@/lib/gameLogic";
 import { getClampedElapsedMs } from "@/lib/timerLogic";
 import { getLocalizedBuilding, UI_STRINGS } from "@/lib/i18n";
@@ -69,9 +70,10 @@ export default function HomePage() {
       soundEngine.playComplete();
       pushToast(UI_STRINGS[localeRef.current].toastRestComplete);
     },
-    onRuinCreated: () => {
+    onRuinCreated: (autoPlaced) => {
       soundEngine.playRuin();
-      pushToast(UI_STRINGS[localeRef.current].toastHalted);
+      const strings = UI_STRINGS[localeRef.current];
+      pushToast(autoPlaced ? strings.toastHaltedPlaced : strings.toastHalted);
     },
   });
 
@@ -89,17 +91,25 @@ export default function HomePage() {
     }
   }, [app.hydrated, state.timer.status]);
 
-  // Escape exits Photo Mode; R rotates active blueprint 90°
+  const anyModalOpen = Boolean(
+    showResetConfirm || guideTab || islandMenuMode || showPostcardModal
+  );
+
+  // Escape exits Photo Mode (only when no modal is above it); R rotates active blueprint 90°
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
+      if (anyModalOpen) return;
       if (e.key === "Escape" && photoMode) {
         setPhotoMode(false);
         return;
       }
+      const tag = document.activeElement?.tagName;
       if (
         (e.key === "r" || e.key === "R") &&
+        !photoMode &&
         state.pendingDraft &&
-        document.activeElement?.tagName !== "INPUT"
+        tag !== "INPUT" &&
+        tag !== "TEXTAREA"
       ) {
         soundEngine.playClick();
         app.rotateBlueprint(hoveredPlot);
@@ -107,19 +117,23 @@ export default function HomePage() {
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [app, hoveredPlot, photoMode, state.pendingDraft]);
+  }, [anyModalOpen, app, hoveredPlot, photoMode, state.pendingDraft]);
 
   useEffect(() => {
+    if (!app.hydrated) return;
     soundEngine.setEnabled(state.preferences.soundEffects);
-  }, [state.preferences.soundEffects]);
+  }, [app.hydrated, state.preferences.soundEffects]);
 
   useEffect(() => {
+    if (!app.hydrated) return;
     soundEngine.setAmbient(state.preferences.ambient, state.preferences.ambientVolume);
-  }, [state.preferences.ambient, state.preferences.ambientVolume]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [app.hydrated, state.preferences.ambient]);
 
   useEffect(() => {
+    if (!app.hydrated) return;
     soundEngine.setAmbientVolume(state.preferences.ambientVolume);
-  }, [state.preferences.ambientVolume]);
+  }, [app.hydrated, state.preferences.ambientVolume]);
 
   const selectedBuilding = selectedPlot
     ? state.grid.cells[cellKey(selectedPlot.row, selectedPlot.col)] ?? null
@@ -138,13 +152,30 @@ export default function HomePage() {
       if (state.pendingDraft) {
         const result = app.placeDraftBuilding(pos);
         if (result) {
-          soundEngine.playPlace(result.synergyNames.length, result.restored);
-          const bName = getLocalizedBuilding(result.building.type, locale).displayName;
-          const bonusText =
-            result.synergyNames.length > 0
-              ? ` · +${result.synergyNames.length} ${t.synergyBadge}`
-              : "";
-          pushToast(`${t.toastRaised(bName)}${bonusText}`);
+          if (result.completedCharters.length > 0) {
+            soundEngine.playExpand();
+            if (result.completedCharters.length === 1) {
+              const firstCharter = getLocalizedCharter(result.completedCharters[0], locale);
+              pushToast(t.toastCharterSealed(firstCharter.title));
+            } else {
+              const titles = result.completedCharters
+                .map((cid) => getLocalizedCharter(cid, locale).title)
+                .join(" · ");
+              pushToast(
+                locale === "es"
+                  ? `Encargos sellados (×${result.completedCharters.length}): ${titles}`
+                  : `${result.completedCharters.length} Charters sealed: ${titles}`
+              );
+            }
+          } else {
+            soundEngine.playPlace(result.synergyNames.length, result.restored);
+            const bName = getLocalizedBuilding(result.building.type, locale).displayName;
+            const bonusText =
+              result.synergyNames.length > 0
+                ? ` · +${result.synergyNames.length} ${t.synergyBadge}`
+                : "";
+            pushToast(`${t.toastRaised(bName)}${bonusText}`);
+          }
           setSelectedPlot(null);
         }
         // Stay in placement mode — never pop open an existing building plaque by misclick
@@ -174,11 +205,17 @@ export default function HomePage() {
 
   const handleExpandIsland = useCallback(
     (size: GridSize) => {
+      const offset = Math.floor((size - state.grid.size) / 2);
       app.expandIsland(size);
+      if (offset > 0) {
+        setSelectedPlot((prev) =>
+          prev ? { row: prev.row + offset, col: prev.col + offset } : null
+        );
+      }
       soundEngine.playExpand();
       pushToast(t.toastExpanded(size));
     },
-    [app, pushToast, t]
+    [app, pushToast, state.grid.size, t]
   );
 
   const handleOpenPostcard = useCallback(() => {
@@ -209,6 +246,8 @@ export default function HomePage() {
         ref={dioramaRef}
         grid={state.grid}
         timeOfDay={state.preferences.timeOfDay}
+        season={state.season}
+        ambient={state.preferences.ambient}
         pendingDraft={photoMode ? null : state.pendingDraft}
         constructionSite={state.constructionSite}
         constructionProgress={constructionProgress}
@@ -242,7 +281,12 @@ export default function HomePage() {
       {!photoMode && (
         <>
           <TopBar
+            activeIslandId={state.activeIslandId}
+            hydrated={app.hydrated}
             preferences={state.preferences}
+            season={state.season}
+            grid={state.grid}
+            charters={state.charters}
             metrics={metrics}
             gridSize={state.grid.size}
             totalFocusMs={app.totalFocusMs}
@@ -252,6 +296,8 @@ export default function HomePage() {
             onRenameCity={app.setCityName}
             onSetLocale={app.setLocale}
             onSetTimeOfDay={app.setTimeOfDay}
+            onSetSeason={app.setSeason}
+            onSetAutoDayCycle={app.setAutoDayCycle}
             onSetSoundEffects={app.setSoundEffects}
             onSetAmbient={app.setAmbient}
             onSetAmbientVolume={app.setAmbientVolume}
@@ -288,15 +334,22 @@ export default function HomePage() {
               building={selectedBuilding}
               grid={state.grid}
               locale={locale}
+              suppressEscape={anyModalOpen}
               onClose={() => setSelectedPlot(null)}
               onUpdateIntent={(intent) =>
                 app.updateBuildingIntent(selectedBuilding.position, intent)
               }
               onDemolish={() => {
-                soundEngine.playClick();
-                app.demolishBuilding(selectedBuilding.position);
+                const sealed = app.demolishBuilding(selectedBuilding.position);
                 setSelectedPlot(null);
-                pushToast(t.toastPlotCleared);
+                if (sealed.length > 0) {
+                  soundEngine.playExpand();
+                  const firstCharter = getLocalizedCharter(sealed[0], locale);
+                  pushToast(t.toastCharterSealed(firstCharter.title));
+                } else {
+                  soundEngine.playClick();
+                  pushToast(t.toastPlotCleared);
+                }
               }}
               onTargetForRestore={() => {
                 soundEngine.playClick();
@@ -348,6 +401,8 @@ export default function HomePage() {
               draft={state.pendingDraft}
               grid={state.grid}
               locale={locale}
+              streak={app.streak}
+              rerollTokens={state.charters.rerollTokens}
               hoveredPlot={hoveredPlot}
               hasAvailablePlot={app.hasAvailablePlot}
               canExpandTo={metrics.canExpandTo}
@@ -358,6 +413,12 @@ export default function HomePage() {
               onRotateBlueprint={() => {
                 soundEngine.playClick();
                 app.rotateBlueprint(hoveredPlot);
+              }}
+              onRerollBlueprint={() => {
+                if (app.rerollDraft()) {
+                  soundEngine.playStart();
+                  pushToast(t.toastRerolled);
+                }
               }}
               onOpenSynergyGuide={() => {
                 soundEngine.playClick();
@@ -394,8 +455,15 @@ export default function HomePage() {
           initialTab={guideTab}
           locale={locale}
           grid={state.grid}
+          sessions={state.sessions}
+          charters={state.charters}
           metrics={metrics}
           demoMode={state.preferences.demoMode}
+          onFocusBuilding={(pos) => {
+            soundEngine.playClick();
+            setSelectedPlot(pos);
+            dioramaRef.current?.focusTile(pos);
+          }}
           onClose={() => setGuideTab(null)}
         />
       )}
@@ -406,12 +474,12 @@ export default function HomePage() {
           activeIslandId={state.activeIslandId}
           hasNamedFirstIsland={Boolean(state.hasNamedFirstIsland)}
           isStartup={islandMenuMode === "startup"}
-          isTimerRunning={state.timer.status === "running"}
+          isTimerRunning={state.timer.status === "running" || state.timer.status === "paused"}
           locale={locale}
           demoMode={state.preferences.demoMode}
           onSetLocale={app.setLocale}
-          onNameFirstIsland={(name) => {
-            app.markFirstIslandNamed(name);
+          onNameFirstIsland={(name, season) => {
+            app.markFirstIslandNamed(name, season);
             setIslandMenuMode(null);
           }}
           onSelectIsland={(id) => {
@@ -421,8 +489,8 @@ export default function HomePage() {
             setIslandMenuMode(null);
             setTimeout(() => dioramaRef.current?.resetCamera(), 40);
           }}
-          onCreateIsland={(name) => {
-            const created = app.createIsland(name);
+          onCreateIsland={(name, season) => {
+            const created = app.createIsland(name, season);
             if (created) {
               setSelectedPlot(null);
               clearToast();

@@ -4,7 +4,10 @@ import { EUROPEAN_PALETTE } from "./palette";
 import { EuropeanTextureSet } from "./textures";
 import {
   INTERNAL_ROAD_Y,
+  PLAZA_JUNCTION_EDGE,
+  PLAZA_LANE_Y,
   ROAD_CURB_Y,
+  ROAD_JUNCTION_EDGE,
   WATER_SURFACE_Y,
   addAO,
   addArchedFootbridge,
@@ -121,8 +124,8 @@ export function buildCanalQuarter(
   ];
   for (const [cx, cz, alt] of cornerCoords) {
     addBox(g, 0.33, 0.032, 0.33, cx, 0.016, cz, plazaMat);
-    // Crisp limestone embankment coping lining the inner canal edges of each corner quay
-    addBox(g, 0.33, 0.035, 0.022, cx, 0.0175, cz > 0 ? 0.105 : -0.105, stoneMat);
+    // Non-overlapping limestone embankment coping lining the inner canal edges of each corner quay
+    addBox(g, 0.31, 0.035, 0.022, cx + (cx < 0 ? -0.01 : 0.01), 0.0175, cz > 0 ? 0.105 : -0.105, stoneMat);
     addBox(g, 0.022, 0.035, 0.33, cx > 0 ? 0.105 : -0.105, 0.0175, cz, stoneMat);
 
     // Tall narrow gabled Amsterdam/Bruges townhouses on each dry corner
@@ -139,26 +142,26 @@ export function buildCanalQuarter(
     );
   }
 
-  // Close every NON-water cardinal arm cleanly with a cobbled quay deck + townhouse or trees
+  // Close every NON-water cardinal arm cleanly (exact 0.20 span matching ±0.10 corners — zero Z-fighting!)
   if (!openN) {
-    addBox(g, 0.22, 0.032, 0.33, 0, 0.016, -0.265, plazaMat);
-    addBox(g, 0.22, 0.035, 0.024, 0, 0.0175, -0.105, stoneMat);
+    addBox(g, 0.2, 0.032, 0.33, 0, 0.016, -0.265, plazaMat);
+    addBox(g, 0.19, 0.035, 0.024, 0, 0.0175, -0.105, stoneMat);
     addMiniBuilding(g, 0.16, 0.41, 0.19, 0, -0.28, lowA, roofA, "gable");
   }
   if (!openS) {
-    addBox(g, 0.22, 0.032, 0.33, 0, 0.016, 0.265, plazaMat);
-    addBox(g, 0.22, 0.035, 0.024, 0, 0.0175, 0.105, stoneMat);
+    addBox(g, 0.2, 0.032, 0.33, 0, 0.016, 0.265, plazaMat);
+    addBox(g, 0.19, 0.035, 0.024, 0, 0.0175, 0.105, stoneMat);
     addMicroTree(g, -0.05, 0.032, 0.28, 0.82, PAL.treeMid);
     addMicroTree(g, 0.06, 0.032, 0.3, 0.74, PAL.blossom);
   }
   if (!openW) {
-    addBox(g, 0.33, 0.032, 0.22, -0.265, 0.016, 0, plazaMat);
-    addBox(g, 0.024, 0.035, 0.22, -0.105, 0.0175, 0, stoneMat);
+    addBox(g, 0.33, 0.032, 0.2, -0.265, 0.016, 0, plazaMat);
+    addBox(g, 0.024, 0.035, 0.19, -0.105, 0.0175, 0, stoneMat);
     addMiniBuilding(g, 0.18, 0.37, 0.16, -0.29, 0, lowB, roofB, "gableZ");
   }
   if (!openE) {
-    addBox(g, 0.33, 0.032, 0.22, 0.265, 0.016, 0, plazaMat);
-    addBox(g, 0.024, 0.035, 0.22, 0.105, 0.0175, 0, stoneMat);
+    addBox(g, 0.33, 0.032, 0.2, 0.265, 0.016, 0, plazaMat);
+    addBox(g, 0.024, 0.035, 0.19, 0.105, 0.0175, 0, stoneMat);
     addMiniBuilding(g, 0.18, 0.42, 0.16, 0.29, 0, midA, roofA, "gableZ");
   }
 
@@ -306,8 +309,8 @@ export function buildTramwayAvenue(
 
   const nConn = edgeConnectsRoad(ctx, "N");
   const sConn = edgeConnectsRoad(ctx, "S");
-  const nEnd = nConn ? -0.502 : -0.35;
-  const sEnd = sConn ? 0.502 : 0.35;
+  const nEnd = nConn ? -ROAD_JUNCTION_EDGE : -0.35;
+  const sEnd = sConn ? ROAD_JUNCTION_EDGE : 0.35;
   const len = sEnd - nEnd;
   const midZ = (sEnd + nEnd) / 2;
 
@@ -406,18 +409,19 @@ export function buildCanalBasin(
     addBox(g, 0.34, 0.035, 0.024, -0.26, 0.0175, -0.1, stoneMat);
     addBox(g, 0.34, 0.035, 0.024, -0.26, 0.0175, 0.1, stoneMat);
   } else {
-    addBox(g, 0.34, 0.032, 0.54, -0.26, 0.016, 0.16, plazaMat);
+    // Starts cleanly at z = -0.09 (exact edge of North quay slab — zero Z-fighting!)
+    addBox(g, 0.34, 0.032, 0.52, -0.26, 0.016, 0.17, plazaMat);
   }
-  // Crisp limestone seawall coping framing the harbor edge
-  if (!openN) addBox(g, 0.54, 0.035, 0.026, 0.16, 0.0175, -0.095, stoneMat);
-  if (!openW) addBox(g, 0.026, 0.035, 0.54, -0.095, 0.0175, 0.16, stoneMat);
+  // Crisp limestone seawall coping framing the harbor edge (flush, non-overlapping)
+  if (!openN) addBox(g, 0.52, 0.035, 0.026, 0.17, 0.0175, -0.095, stoneMat);
+  if (!openW) addBox(g, 0.026, 0.035, 0.52, -0.095, 0.0175, 0.17, stoneMat);
 
   // Outer quay retaining rim on E / S if those edges do NOT open to water/waterfall
   if (!openE) {
-    addBox(g, 0.06, 0.034, 0.54, 0.4, 0.017, 0.16, stoneMat);
+    addBox(g, 0.06, 0.034, 0.52, 0.4, 0.017, 0.17, stoneMat);
   }
   if (!openS) {
-    addBox(g, 0.54, 0.034, 0.06, 0.16, 0.017, 0.4, stoneMat);
+    addBox(g, 0.52, 0.034, 0.06, 0.17, 0.017, 0.4, stoneMat);
   }
 
   // Waterfront quay road ONLY if at least one of W / N connects to an avenue (and isn't a water inlet)
@@ -425,11 +429,11 @@ export function buildCanalBasin(
   const nRoad = !openN && edgeConnectsRoad(ctx, "N");
   if (wRoad || nRoad) {
     const pts: Array<[number, number]> = [];
-    if (wRoad) pts.push([-0.502, 0.02], [-0.34, 0.02]);
-    else pts.push([-0.28, 0.14]);
-    pts.push([-0.19, -0.06], [-0.15, -0.17], [-0.04, -0.2]);
-    if (nRoad) pts.push([0, -0.34], [0, -0.502]);
-    else pts.push([0.14, -0.24]);
+    if (wRoad) pts.push([-ROAD_JUNCTION_EDGE, 0.02], [-0.34, 0.02]);
+    else pts.push([-0.22, 0.06]);
+    pts.push([-0.19, -0.06], [-0.15, -0.17], [-0.04, -0.19]);
+    if (nRoad) pts.push([0, -0.34], [0, -ROAD_JUNCTION_EDGE]);
+    else pts.push([0.07, -0.19]);
 
     const curve = addCurvedRibbon(
       g,
@@ -490,17 +494,17 @@ export function buildCivicConservatory(
   const wConn = edgeConnectsRoad(ctx, "W");
 
   if (sConn) {
-    // Grand symmetrical horseshoe carriage drive entering & exiting PERPENDICULARLY flush into the South avenue at z=+0.502!
+    // Grand symmetrical horseshoe carriage drive kissing the South avenue cleanly at z=+0.466!
     const curve = addCurvedRibbon(
       g,
       [
-        [-0.24, 0.502],
+        [-0.24, ROAD_JUNCTION_EDGE],
         [-0.24, 0.36],
         [-0.17, 0.22],
         [0, 0.17],
         [0.17, 0.22],
         [0.24, 0.36],
-        [0.24, 0.502],
+        [0.24, ROAD_JUNCTION_EDGE],
       ],
       0.1,
       texMat(tex.asphaltPlain, 0.92),
@@ -525,7 +529,7 @@ export function buildCivicConservatory(
     const curve = addCurvedRibbon(
       g,
       [
-        [side * 0.502, 0.24],
+        [side * ROAD_JUNCTION_EDGE, 0.24],
         [side * 0.34, 0.24],
         [side * 0.16, 0.22],
         [0, 0.22],
@@ -538,11 +542,15 @@ export function buildCivicConservatory(
     );
     const courtCurb = new THREE.Mesh(new THREE.CircleGeometry(0.145, 20), stoneMat);
     courtCurb.rotation.x = -Math.PI / 2;
-    courtCurb.position.set(0, ROAD_CURB_Y, 0.22);
+    courtCurb.position.set(0, ROAD_CURB_Y - 0.0005, 0.22);
     g.add(courtCurb);
-    const court = new THREE.Mesh(new THREE.CircleGeometry(0.13, 20), texMat(tex.asphaltPlain, 0.92));
+    const courtMat = texMat(tex.asphaltPlain, 0.92);
+    courtMat.polygonOffset = true;
+    courtMat.polygonOffsetFactor = -1;
+    courtMat.polygonOffsetUnits = -1;
+    const court = new THREE.Mesh(new THREE.CircleGeometry(0.13, 20), courtMat);
     court.rotation.x = -Math.PI / 2;
-    court.position.set(0, INTERNAL_ROAD_Y + 0.0002, 0.22);
+    court.position.set(0, INTERNAL_ROAD_Y + 0.0006, 0.22);
     court.receiveShadow = true;
     g.add(court);
     const planter = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.06, 0.026, 12), stoneMat);
@@ -690,19 +698,19 @@ export function buildObservatoryPark(
   const midA = facadeMat(tex.facadeMidA);
   addBlockBase(g, tex, true);
 
-  // Context-aware hillside access lane entering flush from S (0, 0.50) and curving cleanly to E (0.50, 0)!
+  // Context-aware hillside access lane skirting cleanly outside hillA from S (0, 0.459) to E (0.459, 0)!
   const sConn = edgeConnectsRoad(ctx, "S");
   const eConn = edgeConnectsRoad(ctx, "E");
   const lanePts: Array<[number, number]> = [];
-  if (sConn) lanePts.push([0, 0.502], [0, 0.36]);
+  if (sConn) lanePts.push([0, PLAZA_JUNCTION_EDGE], [0, 0.36]);
   else lanePts.push([0, 0.35]);
-  lanePts.push([0.16, 0.28], [0.28, 0.16]);
-  if (eConn) lanePts.push([0.36, 0], [0.502, 0]);
+  lanePts.push([0.2, 0.3], [0.3, 0.2]);
+  if (eConn) lanePts.push([0.36, 0], [PLAZA_JUNCTION_EDGE, 0]);
   else lanePts.push([0.35, 0]);
 
-  addCurvedRibbon(g, lanePts, 0.095, texMat(tex.plaza, 0.92), INTERNAL_ROAD_Y, stoneMat, 22);
+  addCurvedRibbon(g, lanePts, 0.095, texMat(tex.plaza, 0.92), PLAZA_LANE_Y, stoneMat, 22);
 
-  const hillA = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.36, 0.09, 10), stoneMat);
+  const hillA = new THREE.Mesh(new THREE.CylinderGeometry(0.31, 0.34, 0.09, 10), stoneMat);
   hillA.position.set(-0.04, 0.075, -0.06);
   g.add(hillA);
   const hillB = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.26, 0.08, 10), texMat(tex.meadow, 0.92));
@@ -727,8 +735,9 @@ export function buildObservatoryPark(
   scope.rotation.x = 0.3;
   g.add(scope);
 
-  const auxDrum = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.085, 0.15, 10), stoneMat);
-  auxDrum.position.set(0.14, 0.24, 0.06);
+  // Ground auxDrum solidly down to hillA (y = 0.11 → 0.315) so it never floats!
+  const auxDrum = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.085, 0.205, 10), stoneMat);
+  auxDrum.position.set(0.14, 0.2125, 0.06);
   g.add(auxDrum);
   const auxDome = new THREE.Mesh(
     new THREE.SphereGeometry(0.075, 10, 8, 0, Math.PI * 2, 0, Math.PI / 2),
@@ -787,7 +796,7 @@ export function buildGrandStation(tex: EuropeanTextureSet): THREE.Group {
   g.add(cap);
 
   for (const rx of [-0.15, -0.01]) {
-    addBox(g, 0.018, 0.01, 0.24, rx, 0.038, -0.34, ironMat);
+    addBox(g, 0.018, 0.01, 0.2, rx, 0.038, -0.32, ironMat);
   }
   addMicroTree(g, -0.34, 0.032, 0.35, 0.8, PAL.treeMid);
   addMicroTree(g, 0.08, 0.032, 0.35, 0.8, PAL.treeLight);
@@ -822,12 +831,12 @@ export function buildTriumphalRotary(
   g.add(flame);
 
   for (const [cx, cz, rot] of [
-    [-0.34, -0.34, Math.PI / 4],
-    [0.34, -0.34, -Math.PI / 4],
-    [-0.34, 0.34, -Math.PI / 4],
-    [0.34, 0.34, Math.PI / 4],
+    [-0.315, -0.315, Math.PI / 4],
+    [0.315, -0.315, -Math.PI / 4],
+    [-0.315, 0.315, -Math.PI / 4],
+    [0.315, 0.315, Math.PI / 4],
   ]) {
-    addMiniBuilding(g, 0.19, 0.38, 0.16, cx, cz, midA, slateRoof, "flat", 0.032, rot);
+    addMiniBuilding(g, 0.16, 0.38, 0.14, cx, cz, midA, slateRoof, "flat", 0.032, rot);
   }
 
   attachOrbitTraffic(g, 0.24, 4, 0.65, 0.048);
@@ -928,17 +937,17 @@ export function buildCitadelTerrace(
   addBox(g, 0.62, 0.14, 0.46, -0.08, 0.1, -0.16, stoneMat);
   addBox(g, 0.48, 0.12, 0.34, -0.1, 0.23, -0.18, stoneMat);
 
-  // Zigzag switchback stone ramp entering perpendicularly from S (0, 0.50) when connected!
+  // Zigzag switchback stone ramp meeting the S avenue cleanly at 0.459 without entering dark asphalt!
   const sConn = edgeConnectsRoad(ctx, "S");
   const rampPts: Array<[number, number]> = sConn
-    ? [[0, 0.502], [0, 0.36], [0.18, 0.22], [0.04, 0.08], [0.02, -0.04]]
-    : [[0, 0.35], [0.18, 0.22], [0.04, 0.08], [0.02, -0.04]];
+    ? [[0, PLAZA_JUNCTION_EDGE], [0, 0.36], [0.22, 0.24], [0.16, 0.12]]
+    : [[0, 0.35], [0.22, 0.24], [0.16, 0.12]];
   addCurvedRibbon(
     g,
     rampPts,
     0.085,
     texMat(tex.plaza, 0.92),
-    INTERNAL_ROAD_Y,
+    PLAZA_LANE_Y,
     stoneMat,
     22
   );
@@ -963,7 +972,7 @@ export function buildCitadelTerrace(
 
   addMicroPine(g, 0.28, 0.032, -0.06, 0.9, PAL.treeDark);
   addMicroPine(g, -0.34, 0.032, 0.08, 0.95, PAL.treeDark);
-  addMicroLamp(g, 0.02, 0.045, 0.24);
+  addMicroLamp(g, 0.02, 0.032, 0.24);
   return g;
 }
 
