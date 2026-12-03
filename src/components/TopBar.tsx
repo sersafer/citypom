@@ -4,6 +4,7 @@ import { useState, useRef, useEffect } from "react";
 import {
   AmbientSoundscape,
   AppPreferences,
+  CameraLens,
   CityMetrics,
   GridSize,
   TimeOfDay,
@@ -18,17 +19,9 @@ import {
   Camera,
   RotateCcw,
   SlidersHorizontal,
-  Sparkles,
-  Users,
-  Heart,
+  EyeOff,
   Maximize2,
-  CloudRain,
-  Wind,
-  Coffee,
   Trash2,
-  Pencil,
-  Flame,
-  Clock,
 } from "lucide-react";
 import styles from "./TopBar.module.css";
 
@@ -41,12 +34,14 @@ interface Props {
   hasBuildings: boolean;
   onRenameCity: (name: string) => void;
   onSetTimeOfDay: (tod: TimeOfDay) => void;
+  onSetCameraLens: (lens: CameraLens) => void;
   onSetSoundEffects: (val: boolean) => void;
   onSetAmbient: (mode: AmbientSoundscape) => void;
   onSetAmbientVolume: (vol: number) => void;
   onSetDemoMode: (val: boolean) => void;
   onExpandIsland: (size: GridSize) => void;
   onOpenPostcard: () => void;
+  onEnterPhotoMode: () => void;
   onResetCamera: () => void;
   onRequestResetCity: () => void;
   onPlayClick: () => void;
@@ -61,12 +56,14 @@ export function TopBar({
   hasBuildings,
   onRenameCity,
   onSetTimeOfDay,
+  onSetCameraLens,
   onSetSoundEffects,
   onSetAmbient,
   onSetAmbientVolume,
   onSetDemoMode,
   onExpandIsland,
   onOpenPostcard,
+  onEnterPhotoMode,
   onResetCamera,
   onRequestResetCity,
   onPlayClick,
@@ -100,10 +97,11 @@ export function TopBar({
 
   return (
     <header className={styles.bar}>
-      {/* Left: Island Identity & Cozy Metrics */}
+      {/* Left: Architectural Title Block Plate */}
       <div className={styles.leftCluster}>
-        <div className={styles.identityCard}>
+        <div className={styles.titleBlock}>
           <div className={styles.titleRow}>
+            <span className={styles.indexCode}>01</span>
             {editingName ? (
               <input
                 className={styles.nameInput}
@@ -125,68 +123,66 @@ export function TopBar({
               <button
                 className={styles.cityNameBtn}
                 onClick={() => setEditingName(true)}
-                title="Rename your island"
+                title="Click to rename island"
               >
-                <span className={styles.cityName}>{preferences.cityName}</span>
-                <Pencil size={12} className={styles.editIcon} />
+                {preferences.cityName}
               </button>
             )}
-            <span className={styles.sizeTag}>
+            <span className={styles.gridCode}>
               {gridSize}×{gridSize}
             </span>
           </div>
-          <div className={styles.rankRow}>
-            <span className={styles.rank}>{metrics.districtTitle}</span>
-            <span className={styles.dot}>·</span>
-            <span className={styles.miniStat} title="Island population">
-              <Users size={11} /> {metrics.population}
+
+          <div className={styles.telemetryRow}>
+            <span className={styles.rankCell}>{metrics.districtTitle}</span>
+            <span className={styles.metricCell} title="Population">
+              POP <strong>{String(metrics.population).padStart(2, "0")}</strong>
             </span>
-            <span className={styles.miniStat} title="District harmony">
-              <Heart size={11} /> {metrics.harmony}
+            <span className={styles.metricCell} title="District harmony">
+              HRM <strong>{String(metrics.harmony).padStart(2, "0")}</strong>
             </span>
             {totalFocusMs > 0 && (
-              <span className={styles.miniStat} title="Total focus logged">
-                <Clock size={11} /> {formatDuration(totalFocusMs)}
+              <span className={styles.metricCell} title="Total focus logged">
+                LOG <strong>{formatDuration(totalFocusMs)}</strong>
               </span>
             )}
             {streak > 0 && (
-              <span className={styles.miniStat} title="Focus streak">
-                <Flame size={11} /> {streak}
+              <span className={styles.metricCell} title="Focus streak">
+                STR <strong>{streak}×</strong>
               </span>
             )}
           </div>
         </div>
 
-        {/* Organic Expansion Pill when unlocked */}
         {metrics.canExpandTo && (
           <button
-            className={styles.expandPill}
+            className={styles.expandBtn}
             onClick={() => {
               onPlayClick();
               onExpandIsland(metrics.canExpandTo!);
             }}
             title={metrics.expandReason ?? "Expand island"}
           >
-            <Maximize2 size={13} />
-            <span>Expand to {metrics.canExpandTo}×{metrics.canExpandTo}</span>
+            <Maximize2 size={12} />
+            <span>EXPAND {metrics.canExpandTo}×{metrics.canExpandTo}</span>
           </button>
         )}
       </div>
 
-      {/* Right: Atmosphere, Audio, Postcard, Settings */}
+      {/* Right: Contiguous Hardware Switch Strip */}
       <div className={styles.rightCluster} ref={menuRef}>
-        {/* Lighting Mood Switcher */}
-        <div className={styles.segmented} role="group" aria-label="Time of day">
+        <div className={styles.switchBar}>
+          {/* Lighting Switches */}
           {(
             [
-              { id: "morning", label: "Morning", icon: <Sun size={14} /> },
-              { id: "golden", label: "Golden", icon: <Sunset size={14} /> },
-              { id: "night", label: "Night", icon: <Moon size={14} /> },
+              { id: "morning", label: "Morning Light", icon: <Sun size={13} /> },
+              { id: "golden", label: "Golden Hour", icon: <Sunset size={13} /> },
+              { id: "night", label: "Starlight Night", icon: <Moon size={13} /> },
             ] as const
           ).map((item) => (
             <button
               key={item.id}
-              className={`${styles.segBtn} ${preferences.timeOfDay === item.id ? styles.segActive : ""}`}
+              className={`${styles.key} ${preferences.timeOfDay === item.id ? styles.keyActive : ""}`}
               onClick={() => {
                 onPlayClick();
                 onSetTimeOfDay(item.id);
@@ -197,12 +193,38 @@ export function TopBar({
               {item.icon}
             </button>
           ))}
-        </div>
 
-        {/* Ambient Soundscape Button + Popover */}
-        <div className={styles.menuWrap}>
+          <span className={styles.sep} />
+
+          {/* Camera Lens Switch (ISO Orthographic vs 3D Perspective) */}
           <button
-            className={`${styles.iconBtn} ${preferences.ambient !== "off" ? styles.iconBtnActive : ""}`}
+            className={`${styles.keyText} ${preferences.cameraLens === "iso" ? styles.keyActiveSubtle : ""}`}
+            onClick={() => {
+              onPlayClick();
+              onSetCameraLens(preferences.cameraLens === "iso" ? "perspective" : "iso");
+            }}
+            title="Switch between Orthographic Isometric (ISO) and Perspective (3D) lens"
+          >
+            {preferences.cameraLens === "iso" ? "ISO" : "3D"}
+          </button>
+
+          <button
+            className={styles.key}
+            onClick={() => {
+              onPlayClick();
+              onResetCamera();
+            }}
+            title="Reset camera angle"
+            aria-label="Reset camera angle"
+          >
+            <RotateCcw size={13} />
+          </button>
+
+          <span className={styles.sep} />
+
+          {/* Audio Switch */}
+          <button
+            className={`${styles.key} ${preferences.ambient !== "off" || openMenu === "audio" ? styles.keyActiveSubtle : ""}`}
             onClick={() => {
               onPlayClick();
               setOpenMenu(openMenu === "audio" ? null : "audio");
@@ -211,167 +233,163 @@ export function TopBar({
             aria-label="Soundscape & Audio"
           >
             {preferences.soundEffects || preferences.ambient !== "off" ? (
-              <Volume2 size={15} />
+              <Volume2 size={13} />
             ) : (
-              <VolumeX size={15} />
+              <VolumeX size={13} />
             )}
           </button>
 
-          {openMenu === "audio" && (
-            <div className={styles.popover}>
-              <div className={styles.popoverTitle}>Ambient Soundscape</div>
-              <div className={styles.ambientGrid}>
-                {(
-                  [
-                    { id: "off", label: "Quiet", icon: <VolumeX size={13} /> },
-                    { id: "rain", label: "Rain", icon: <CloudRain size={13} /> },
-                    { id: "breeze", label: "Breeze", icon: <Wind size={13} /> },
-                    { id: "cafe", label: "Hearth", icon: <Coffee size={13} /> },
-                  ] as const
-                ).map((a) => (
-                  <button
-                    key={a.id}
-                    className={`${styles.ambientBtn} ${preferences.ambient === a.id ? styles.ambientActive : ""}`}
-                    onClick={() => {
-                      onPlayClick();
-                      onSetAmbient(a.id);
-                    }}
-                  >
-                    {a.icon}
-                    <span>{a.label}</span>
-                  </button>
-                ))}
-              </div>
-
-              {preferences.ambient !== "off" && (
-                <label className={styles.sliderRow}>
-                  <span>Volume</span>
-                  <input
-                    type="range"
-                    min={0.05}
-                    max={1}
-                    step={0.05}
-                    value={preferences.ambientVolume}
-                    onChange={(e) => onSetAmbientVolume(Number(e.target.value))}
-                  />
-                </label>
-              )}
-
-              <label className={styles.toggleRow}>
-                <span>Tactile sound effects</span>
-                <input
-                  type="checkbox"
-                  checked={preferences.soundEffects}
-                  onChange={(e) => onSetSoundEffects(e.target.checked)}
-                />
-              </label>
-            </div>
-          )}
-        </div>
-
-        {/* Camera Reset */}
-        <button
-          className={styles.iconBtn}
-          onClick={() => {
-            onPlayClick();
-            onResetCamera();
-          }}
-          title="Reset camera angle"
-          aria-label="Reset camera angle"
-        >
-          <RotateCcw size={15} />
-        </button>
-
-        {/* Postcard Studio CTA */}
-        <button
-          className={styles.postcardBtn}
-          onClick={() => {
-            onPlayClick();
-            onOpenPostcard();
-          }}
-          title="Capture 3D postcard or AI render"
-        >
-          <Camera size={14} />
-          <span className={styles.postcardLabel}>Postcard</span>
-        </button>
-
-        {/* Settings / Tier Guide Popover */}
-        <div className={styles.menuWrap}>
+          {/* Hide HUD / Pure Photo View */}
           <button
-            className={`${styles.iconBtn} ${openMenu === "settings" ? styles.iconBtnActive : ""}`}
+            className={styles.key}
+            onClick={() => {
+              onPlayClick();
+              onEnterPhotoMode();
+            }}
+            title="Hide HUD — inspect island cleanly"
+            aria-label="Hide HUD"
+          >
+            <EyeOff size={13} />
+          </button>
+
+          {/* Print / Postcard Capture */}
+          <button
+            className={styles.keyPrint}
+            onClick={() => {
+              onPlayClick();
+              onOpenPostcard();
+            }}
+            title="Capture architectural print"
+          >
+            <Camera size={13} />
+            <span className={styles.printLabel}>PRINT</span>
+          </button>
+
+          {/* Settings / Reference */}
+          <button
+            className={`${styles.key} ${openMenu === "settings" ? styles.keyActiveSubtle : ""}`}
             onClick={() => {
               onPlayClick();
               setOpenMenu(openMenu === "settings" ? null : "settings");
             }}
-            title="Island settings & guide"
+            title="System & Tier Reference"
             aria-label="Island settings & guide"
           >
-            <SlidersHorizontal size={15} />
+            <SlidersHorizontal size={13} />
           </button>
+        </div>
 
-          {openMenu === "settings" && (
-            <div className={styles.popover}>
-              <div className={styles.popoverTitle}>Architecture Tiers</div>
-              <div className={styles.tierGuide}>
-                <div className={styles.tierRow}>
-                  <span>Micro · {preferences.demoMode ? "5s" : "10–15m"}</span>
-                  <span>Parks, Fountains, Pavilions</span>
-                </div>
-                <div className={styles.tierRow}>
-                  <span>Standard · {preferences.demoMode ? "10s" : "25–30m"}</span>
-                  <span>Cottages, Cafés, Bookshops</span>
-                </div>
-                <div className={styles.tierRow}>
-                  <span>Deep · {preferences.demoMode ? "15s" : "45–60m"}</span>
-                  <span>Rowhouses, Mills, Libraries</span>
-                </div>
-                <div className={styles.tierRow}>
-                  <span>Hyper · {preferences.demoMode ? "20s" : "90m+"}</span>
-                  <span>Citadels, Spires, Domes</span>
-                </div>
-              </div>
-
-              <div className={styles.divider} />
-
-              <div className={styles.synergyHint}>
-                <Sparkles size={12} />
-                <span>
-                  Place parks beside homes, cafés along streets, or restore ruins on your next focus session for harmony bonuses.
-                </span>
-              </div>
-
-              <div className={styles.divider} />
-
-              <label className={styles.toggleRow}>
-                <div>
-                  <div className={styles.toggleTitle}>Quick Preview Mode</div>
-                  <div className={styles.toggleSub}>Uses 5–20s timers for testing</div>
-                </div>
-                <input
-                  type="checkbox"
-                  checked={preferences.demoMode}
-                  onChange={(e) => {
-                    onPlayClick();
-                    onSetDemoMode(e.target.checked);
-                  }}
-                />
-              </label>
-
-              {hasBuildings && (
+        {/* Audio Sheet */}
+        {openMenu === "audio" && (
+          <div className={styles.sheet}>
+            <div className={styles.sheetHeader}>AUDIO // SOUNDSCAPE</div>
+            <div className={styles.ambientGrid}>
+              {(
+                [
+                  { id: "off", label: "OFF" },
+                  { id: "rain", label: "RAIN" },
+                  { id: "breeze", label: "BREEZE" },
+                  { id: "cafe", label: "HEARTH" },
+                ] as const
+              ).map((a) => (
                 <button
-                  className={styles.resetBtn}
+                  key={a.id}
+                  className={`${styles.sheetKey} ${preferences.ambient === a.id ? styles.sheetKeyActive : ""}`}
                   onClick={() => {
-                    setOpenMenu(null);
-                    onRequestResetCity();
+                    onPlayClick();
+                    onSetAmbient(a.id);
                   }}
                 >
-                  <Trash2 size={13} />
-                  Clear & start a new island
+                  {a.label}
                 </button>
-              )}
+              ))}
             </div>
-          )}
-        </div>
+
+            {preferences.ambient !== "off" && (
+              <label className={styles.sliderRow}>
+                <span>GAIN</span>
+                <input
+                  type="range"
+                  min={0.05}
+                  max={1}
+                  step={0.05}
+                  value={preferences.ambientVolume}
+                  onChange={(e) => onSetAmbientVolume(Number(e.target.value))}
+                />
+              </label>
+            )}
+
+            <label className={styles.checkRow}>
+              <span>MECHANICAL SFX</span>
+              <input
+                type="checkbox"
+                checked={preferences.soundEffects}
+                onChange={(e) => onSetSoundEffects(e.target.checked)}
+              />
+            </label>
+          </div>
+        )}
+
+        {/* Settings & Tier Reference Sheet */}
+        {openMenu === "settings" && (
+          <div className={styles.sheet}>
+            <div className={styles.sheetHeader}>SYS // ARCHITECTURE TIERS</div>
+            <div className={styles.tierTable}>
+              <div className={styles.tierLine}>
+                <span>{preferences.demoMode ? "05S" : "15M"} MICRO</span>
+                <span>Parks · Fountains · Pavilions</span>
+              </div>
+              <div className={styles.tierLine}>
+                <span>{preferences.demoMode ? "10S" : "25M"} STD</span>
+                <span>Cottages · Cafés · Bookshops</span>
+              </div>
+              <div className={styles.tierLine}>
+                <span>{preferences.demoMode ? "15S" : "50M"} DEEP</span>
+                <span>Rowhouses · Mills · Libraries</span>
+              </div>
+              <div className={styles.tierLine}>
+                <span>{preferences.demoMode ? "20S" : "90M"} HYPER</span>
+                <span>Citadels · Spires · Domes</span>
+              </div>
+            </div>
+
+            <div className={styles.sheetDivider} />
+
+            <p className={styles.sheetNote}>
+              Adjacent parks, homes, cafés & civic halls automatically link with cobble lanes and raise district harmony. Finish a session on a ruin to restore it.
+            </p>
+
+            <div className={styles.sheetDivider} />
+
+            <label className={styles.checkRow}>
+              <div>
+                <div className={styles.checkLabel}>QUICK PREVIEW MODE</div>
+                <div className={styles.checkSub}>5–20s timers for testing</div>
+              </div>
+              <input
+                type="checkbox"
+                checked={preferences.demoMode}
+                onChange={(e) => {
+                  onPlayClick();
+                  onSetDemoMode(e.target.checked);
+                }}
+              />
+            </label>
+
+            {hasBuildings && (
+              <button
+                className={styles.dangerBtn}
+                onClick={() => {
+                  setOpenMenu(null);
+                  onRequestResetCity();
+                }}
+              >
+                <Trash2 size={12} />
+                <span>CLEAR & NEW ISLAND</span>
+              </button>
+            )}
+          </div>
+        )}
       </div>
     </header>
   );

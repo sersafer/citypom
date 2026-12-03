@@ -1,307 +1,352 @@
-.dock {
+.console {
   position: fixed;
-  bottom: 1.25rem;
+  bottom: 1.15rem;
   left: 50%;
   transform: translateX(-50%);
   z-index: 20;
-  width: min(410px, calc(100vw - 1.5rem));
-  background: var(--surface);
-  backdrop-filter: blur(22px);
-  -webkit-backdrop-filter: blur(22px);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  padding: 1rem 1.15rem;
-  box-shadow: var(--shadow-lg);
+  width: min(416px, calc(100vw - 1.5rem));
+  background: var(--paper);
+  border: 1px solid var(--line-strong);
+  box-shadow: var(--plate-shadow);
   display: flex;
   flex-direction: column;
-  gap: 0.78rem;
-  animation: slideUp 0.28s ease;
+  animation: plateIn 0.16s ease;
 }
 
-.headerRow {
+.readoutRow {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.75rem;
+  padding: 0.65rem 0.85rem 0.5rem;
 }
 
-.dialCluster {
+.digitsBlock {
   display: flex;
   align-items: center;
-  gap: 0.85rem;
+  gap: 0.55rem;
 }
 
-.dialSvg {
-  width: 56px;
-  height: 56px;
-  transform: rotate(-90deg);
+.statusLed {
+  width: 7px;
+  height: 7px;
+  background: var(--line);
   flex-shrink: 0;
 }
-
-.dialTrack {
-  fill: none;
-  stroke: var(--surface-muted);
-  stroke-width: 5;
+.ledSignal {
+  background: var(--signal);
+}
+.ledSage {
+  background: var(--sage);
+}
+.ledDanger {
+  background: var(--danger);
 }
 
-.dialArc {
-  fill: none;
-  stroke: var(--accent);
-  stroke-width: 5;
-  stroke-linecap: round;
-  transition: stroke-dashoffset 0.25s linear, stroke 0.3s ease;
-}
-.dialRest {
-  stroke: var(--sage);
-}
-.dialDanger {
-  stroke: var(--danger);
-}
-
-.timeReadout {
-  display: flex;
-  flex-direction: column;
-  gap: 0.12rem;
-}
-
-.timeDigits {
+.digits {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
-  font-size: 1.9rem;
+  font-size: 1.85rem;
   font-weight: 600;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.04em;
   line-height: 1;
   color: var(--ink);
 }
 
-.subLabel {
-  font-size: 0.72rem;
-  font-weight: 500;
+.metaBlock {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.modeTag {
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.07em;
   color: var(--ink-soft);
 }
 
-.minBtn {
-  width: 32px;
-  height: 32px;
-  border-radius: var(--radius-pill);
-  border: 1px solid var(--border);
-  background: var(--surface-muted);
+.collapseBtn {
+  width: 24px;
+  height: 24px;
+  border: 1px solid var(--line);
+  background: var(--paper-alt);
   color: var(--ink-soft);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  transition: color 0.15s, border-color 0.15s;
 }
-.minBtn:hover {
-  color: var(--ink);
-  border-color: var(--border-strong);
+.collapseBtn:hover {
+  background: var(--ink);
+  color: var(--paper);
+  border-color: var(--ink);
 }
 
-/* ── Session Intent Input ────────────────────────── */
-.intentInput {
+/* ── Braun / Field Vernier Linear Tick Scale ─────── */
+.vernierWrap {
+  padding: 0 0.85rem 0.6rem;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  border-bottom: 1px solid var(--line);
+}
+
+.vernierTrack {
   width: 100%;
-  padding: 0.52rem 0.75rem;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--border);
-  background: var(--surface-muted);
+  height: 5px;
+  background: var(--paper-deep);
+  position: relative;
+  overflow: hidden;
+}
+
+.vernierFill {
+  height: 100%;
+  background: var(--signal);
+  transition: width 0.25s linear;
+}
+.fillSage {
+  background: var(--sage);
+}
+.fillDanger {
+  background: var(--danger);
+}
+
+.ticks {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  height: 6px;
+}
+
+.tick {
+  width: 1px;
+  height: 3px;
+  background: var(--line);
+}
+.tickMajor {
+  height: 6px;
+  background: var(--ink-faint);
+}
+
+/* ── Session Note ────────────────────────────────── */
+.intentRow,
+.activeNote {
+  display: flex;
+  align-items: stretch;
+  border-bottom: 1px solid var(--line);
+}
+
+.intentPrefix {
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--ink-faint);
+  background: var(--paper-alt);
+  border-right: 1px solid var(--line);
+  padding: 0.48rem 0.6rem;
+  display: inline-flex;
+  align-items: center;
+}
+
+.intentInput {
+  flex: 1;
+  border: none;
+  background: transparent;
+  padding: 0.45rem 0.65rem;
+  font-size: 0.78rem;
   color: var(--ink);
-  font-size: 0.8rem;
-  transition: border-color 0.15s, background 0.15s;
+  outline: none;
 }
 .intentInput::placeholder {
   color: var(--ink-faint);
 }
-.intentInput:focus {
-  outline: none;
-  border-color: var(--accent);
-  background: var(--surface-strong);
-}
 
-.activeIntent {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
+.activeNote span:last-child {
+  padding: 0.45rem 0.65rem;
   font-size: 0.76rem;
   color: var(--ink-soft);
-  background: var(--surface-muted);
-  border-radius: var(--radius-sm);
-  padding: 0.4rem 0.65rem;
-}
-.activeIntent svg {
-  color: var(--gold);
-  flex-shrink: 0;
-}
-
-/* ── Presets ─────────────────────────────────────── */
-.presets {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 0.4rem;
-}
-
-.presetBtn {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.08rem;
-  padding: 0.45rem 0.3rem;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--border);
-  background: var(--surface-muted);
-  transition: all 0.15s;
-}
-.presetBtn:hover {
-  border-color: var(--border-strong);
-}
-.presetActive {
-  background: var(--accent-soft);
-  border-color: var(--accent);
-}
-
-.presetTime {
-  font-family: var(--font-mono);
-  font-size: 0.82rem;
-  font-weight: 700;
-  color: var(--ink);
-}
-.presetActive .presetTime {
-  color: var(--accent);
-}
-
-.presetName {
-  font-size: 0.64rem;
-  color: var(--ink-faint);
-  font-weight: 500;
-}
-.presetActive .presetName {
-  color: var(--accent);
-}
-
-/* ── Actions ─────────────────────────────────────── */
-.actions {
-  display: flex;
-  gap: 0.5rem;
-}
-
-.btnPrimary,
-.btnSecondary,
-.btnDanger,
-.btnSage {
-  flex: 1;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.42rem;
-  padding: 0.68rem 1rem;
-  border-radius: var(--radius-sm);
-  font-size: 0.84rem;
-  font-weight: 600;
-  border: 1px solid transparent;
-  transition: transform 0.1s ease, filter 0.15s ease, background 0.15s ease;
-}
-
-.btnPrimary:active,
-.btnSecondary:active,
-.btnDanger:active,
-.btnSage:active {
-  transform: translateY(1px);
-}
-
-.btnPrimary {
-  background: var(--accent);
-  color: #fff;
-  box-shadow: 0 3px 0 rgba(120, 50, 28, 0.35);
-}
-.btnPrimary:hover {
-  background: var(--accent-hover);
-}
-
-.btnSage {
-  background: var(--sage);
-  color: #fff;
-  box-shadow: 0 3px 0 rgba(35, 70, 45, 0.35);
-}
-.btnSage:hover {
-  filter: brightness(1.06);
-}
-
-.btnSecondary {
-  background: var(--surface-muted);
-  border-color: var(--border);
-  color: var(--ink);
-}
-.btnSecondary:hover {
-  border-color: var(--border-strong);
-}
-
-.btnDanger {
-  background: var(--danger-soft);
-  border-color: rgba(184, 74, 62, 0.25);
-  color: var(--danger);
-}
-.btnDanger:hover {
-  filter: brightness(0.95);
-}
-
-/* ── Zen Minimized Pill ──────────────────────────── */
-.zenPill {
-  position: fixed;
-  bottom: 1.25rem;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 20;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.6rem;
-  padding: 0.5rem 0.75rem 0.5rem 0.9rem;
-  background: var(--surface-strong);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-pill);
-  box-shadow: var(--shadow-md);
-  animation: slideUp 0.2s ease;
-}
-
-.zenDot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--accent);
-}
-.zenDotRest {
-  background: var(--sage);
-}
-
-.zenTime {
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
-  font-size: 0.92rem;
-  font-weight: 700;
-  color: var(--ink);
-}
-
-.zenIntent {
-  font-size: 0.76rem;
-  color: var(--ink-soft);
-  max-width: 150px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.zenBtn {
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  border: 1px solid var(--border);
-  background: var(--surface-muted);
+/* ── Preset Strip ────────────────────────────────── */
+.presetStrip {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  border-bottom: 1px solid var(--line);
+}
+
+.presetKey {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.06rem;
+  padding: 0.46rem 0.25rem;
+  background: var(--paper-alt);
+  border: none;
+  border-right: 1px solid var(--line);
+}
+.presetKey:last-child {
+  border-right: none;
+}
+.presetKey:hover {
+  background: var(--paper-deep);
+}
+
+.presetActive {
+  background: var(--ink);
+  color: var(--paper);
+}
+.presetActive:hover {
+  background: var(--ink);
+}
+
+.presetVal {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.presetSub {
+  font-size: 0.6rem;
+  letter-spacing: 0.02em;
+  opacity: 0.72;
+}
+
+/* ── Action Keys ─────────────────────────────────── */
+.actionRow {
+  display: flex;
+}
+
+.keyPrimary,
+.keySecondary,
+.keyDanger,
+.keySage {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  padding: 0.68rem 0.9rem;
+  border: none;
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.keyPrimary + button,
+.keySecondary + button,
+.keySage + button {
+  border-left: 1px solid var(--line-strong);
+}
+
+.keyPrimary {
+  background: var(--signal);
+  color: #fff;
+}
+.keyPrimary:hover {
+  background: var(--signal-hover);
+}
+
+.keySage {
+  background: var(--sage);
+  color: #fff;
+}
+.keySage:hover {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.keySecondary {
+  background: var(--paper);
+  color: var(--ink);
+}
+.keySecondary:hover {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.keyDanger {
+  background: var(--danger-tint);
+  color: var(--danger);
+}
+.keyDanger:hover {
+  background: var(--danger);
+  color: #fff;
+}
+
+/* ── Minimized Hardware Strip ────────────────────── */
+.miniStrip {
+  position: fixed;
+  bottom: 1.15rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 20;
+  display: inline-flex;
+  align-items: stretch;
+  background: var(--paper);
+  border: 1px solid var(--line-strong);
+  box-shadow: var(--plate-shadow);
+  height: 36px;
+}
+
+.led {
+  width: 6px;
+  background: var(--signal);
+}
+.miniStrip .ledSage {
+  background: var(--sage);
+}
+
+.miniDigits {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.88rem;
+  font-weight: 700;
+  padding: 0 0.7rem;
+  display: inline-flex;
+  align-items: center;
+}
+
+.miniTag {
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--ink-faint);
+  border-left: 1px solid var(--line);
+  padding: 0 0.55rem;
+  display: inline-flex;
+  align-items: center;
+}
+
+.miniIntent {
+  font-size: 0.72rem;
+  color: var(--ink-soft);
+  border-left: 1px solid var(--line);
+  padding: 0 0.6rem;
+  max-width: 150px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: inline-flex;
+  align-items: center;
+}
+
+.miniKey {
+  width: 34px;
+  border: none;
+  border-left: 1px solid var(--line);
+  background: var(--paper-alt);
   color: var(--ink);
   display: inline-flex;
   align-items: center;
   justify-content: center;
 }
-.zenBtn:hover {
-  border-color: var(--accent);
-  color: var(--accent);
+.miniKey:hover {
+  background: var(--ink);
+  color: var(--paper);
 }

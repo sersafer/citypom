@@ -14,6 +14,7 @@ import { BlueprintDock } from "@/components/BlueprintDock";
 import { BuildingPlaque } from "@/components/BuildingPlaque";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { PostcardStudioModal } from "@/components/PostcardStudioModal";
+import { Eye, Camera } from "lucide-react";
 import styles from "./page.module.css";
 
 const IslandDiorama = dynamic(
@@ -30,32 +31,42 @@ export default function HomePage() {
   const [showResetConfirm, setShowResetConfirm] = useState(false);
   const [postcardSnapshot, setPostcardSnapshot] = useState<string | null>(null);
   const [showPostcardModal, setShowPostcardModal] = useState(false);
+  const [photoMode, setPhotoMode] = useState(false);
 
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pushToast = useCallback((msg: string) => {
     setToast(msg);
     if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
-    toastTimerRef.current = setTimeout(() => setToast(null), 3600);
+    toastTimerRef.current = setTimeout(() => setToast(null), 3400);
   }, []);
+
+  // Escape exits Photo Mode
+  useEffect(() => {
+    if (!photoMode) return;
+    function onKey(e: KeyboardEvent) {
+      if (e.key === "Escape") setPhotoMode(false);
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [photoMode]);
 
   const app = useAppState({
     onFocusComplete: () => {
       soundEngine.playComplete();
-      pushToast("Focus complete! Pick a blueprint and place it on your island.");
+      pushToast("FOCUS COMPLETE // PICK A BLUEPRINT AND PLACE IT ON YOUR ISLAND");
     },
     onRestComplete: () => {
       soundEngine.playComplete();
-      pushToast("Rest finished — ready for your next focus session.");
+      pushToast("REST COMPLETE // READY FOR NEXT FOCUS BLOCK");
     },
     onRuinCreated: () => {
       soundEngine.playRuin();
-      pushToast("Session abandoned. A ruin appeared — finish a session on it to restore!");
+      pushToast("SESSION HALTED // FINISH A FOCUS BLOCK ON THIS RUIN TO RESTORE IT");
     },
   });
 
   const { state, metrics } = app;
 
-  // Sync audio preferences with Web Audio engine
   useEffect(() => {
     soundEngine.setEnabled(state.preferences.soundEffects);
   }, [state.preferences.soundEffects]);
@@ -68,7 +79,6 @@ export default function HomePage() {
     soundEngine.setAmbientVolume(state.preferences.ambientVolume);
   }, [state.preferences.ambientVolume]);
 
-  // Keep selected building valid if demolished or reset
   const selectedBuilding = selectedPlot
     ? state.grid.cells[cellKey(selectedPlot.row, selectedPlot.col)] ?? null
     : null;
@@ -79,29 +89,28 @@ export default function HomePage() {
       ? getClampedElapsedMs(state.timer) / state.timer.targetMs
       : 0;
 
-  // ─── 3D Tile Click Handler ─────────────────────────────────────────────────
   const handleTileClick = useCallback(
     (pos: Position) => {
-      // 1. Blueprint placement mode
+      if (photoMode) return;
+
       if (state.pendingDraft) {
         const result = app.placeDraftBuilding(pos);
         if (result) {
           soundEngine.playPlace(result.synergyNames.length, result.restored);
           const bonusText =
             result.synergyNames.length > 0
-              ? ` · ${result.synergyNames.join(" + ")}`
+              ? ` // ${result.synergyNames.join(" + ").toUpperCase()}`
               : "";
           pushToast(
             result.restored
-              ? `${result.building.buildingName} restored the parcel!${bonusText}`
-              : `${result.building.buildingName} raised!${bonusText}`
+              ? `${result.building.buildingName.toUpperCase()} RESTORED${bonusText}`
+              : `${result.building.buildingName.toUpperCase()} RAISED${bonusText}`
           );
           setSelectedPlot(null);
           return;
         }
       }
 
-      // 2. Inspect existing building
       const existing = state.grid.cells[cellKey(pos.row, pos.col)];
       if (existing) {
         soundEngine.playClick();
@@ -109,24 +118,23 @@ export default function HomePage() {
         return;
       }
 
-      // 3. Click empty tile while idle → mark as next construction plot!
       if (state.timer.status === "idle") {
         soundEngine.playClick();
         app.setConstructionSite(pos);
         setSelectedPlot(null);
-        pushToast(`Plot (${pos.row + 1}, ${pos.col + 1}) staked for your next focus session.`);
+        pushToast(`PLOT ${pos.row + 1},${pos.col + 1} STAKED FOR NEXT BUILD`);
       } else {
         setSelectedPlot(null);
       }
     },
-    [app, pushToast, state.grid.cells, state.pendingDraft, state.timer.status]
+    [app, photoMode, pushToast, state.grid.cells, state.pendingDraft, state.timer.status]
   );
 
   const handleExpandIsland = useCallback(
     (size: GridSize) => {
       app.expandIsland(size);
       soundEngine.playExpand();
-      pushToast(`Island expanded to ${size}×${size} — your original town is now the historic center!`);
+      pushToast(`ISLAND EXPANDED TO ${size}×${size} // ORIGINAL TOWN PRESERVED AT CENTER`);
     },
     [app, pushToast]
   );
@@ -149,153 +157,176 @@ export default function HomePage() {
         ref={dioramaRef}
         grid={state.grid}
         timeOfDay={state.preferences.timeOfDay}
-        pendingDraft={state.pendingDraft}
+        cameraLens={state.preferences.cameraLens}
+        pendingDraft={photoMode ? null : state.pendingDraft}
         constructionSite={state.constructionSite}
         constructionProgress={constructionProgress}
         isTimerRunning={isTimerRunning}
-        selectedPlot={selectedPlot}
+        selectedPlot={photoMode ? null : selectedPlot}
         onTileClick={handleTileClick}
         onTileHover={setHoveredPlot}
       />
 
-      {/* Minimal Floating Top Bar */}
-      <TopBar
-        preferences={state.preferences}
-        metrics={metrics}
-        gridSize={state.grid.size}
-        totalFocusMs={app.totalFocusMs}
-        streak={app.streak}
-        hasBuildings={!isEmptyIsland}
-        onRenameCity={app.setCityName}
-        onSetTimeOfDay={app.setTimeOfDay}
-        onSetSoundEffects={app.setSoundEffects}
-        onSetAmbient={app.setAmbient}
-        onSetAmbientVolume={app.setAmbientVolume}
-        onSetDemoMode={app.setDemoMode}
-        onExpandIsland={handleExpandIsland}
-        onOpenPostcard={handleOpenPostcard}
-        onResetCamera={() => dioramaRef.current?.resetCamera()}
-        onRequestResetCity={() => setShowResetConfirm(true)}
-        onPlayClick={() => soundEngine.playClick()}
-      />
-
-      {/* Subtle First-Visit Whisper (disappears once you build) */}
-      {isEmptyIsland && state.timer.status === "idle" && !state.pendingDraft && (
-        <div className={styles.whisper}>
-          Drag to orbit your island · Start a focus session to raise your first building
+      {/* Pure Photo Mode minimal return strip */}
+      {photoMode && !showPostcardModal && (
+        <div className={styles.photoHud}>
+          <button
+            className={styles.photoKey}
+            onClick={handleOpenPostcard}
+          >
+            <Camera size={12} />
+            <span>PRINT</span>
+          </button>
+          <button
+            className={styles.photoKey}
+            onClick={() => setPhotoMode(false)}
+          >
+            <Eye size={12} />
+            <span>SHOW HUD</span>
+          </button>
         </div>
       )}
 
-      {/* Celebratory Cozy Toast */}
-      {toast && (
-        <div className={styles.toast} role="status" aria-live="polite">
-          {toast}
-        </div>
+      {/* Architectural HUD */}
+      {!photoMode && (
+        <>
+          <TopBar
+            preferences={state.preferences}
+            metrics={metrics}
+            gridSize={state.grid.size}
+            totalFocusMs={app.totalFocusMs}
+            streak={app.streak}
+            hasBuildings={!isEmptyIsland}
+            onRenameCity={app.setCityName}
+            onSetTimeOfDay={app.setTimeOfDay}
+            onSetCameraLens={app.setCameraLens}
+            onSetSoundEffects={app.setSoundEffects}
+            onSetAmbient={app.setAmbient}
+            onSetAmbientVolume={app.setAmbientVolume}
+            onSetDemoMode={app.setDemoMode}
+            onExpandIsland={handleExpandIsland}
+            onOpenPostcard={handleOpenPostcard}
+            onEnterPhotoMode={() => {
+              setSelectedPlot(null);
+              setPhotoMode(true);
+            }}
+            onResetCamera={() => dioramaRef.current?.resetCamera()}
+            onRequestResetCity={() => setShowResetConfirm(true)}
+            onPlayClick={() => soundEngine.playClick()}
+          />
+
+          {isEmptyIsland && state.timer.status === "idle" && !state.pendingDraft && !toast && (
+            <div className={styles.whisper}>
+              DRAG TO ORBIT // SCROLL TO ZOOM // BEGIN FOCUS TO RAISE YOUR FIRST STRUCTURE
+            </div>
+          )}
+
+          {toast && (
+            <div className={styles.toast} role="status" aria-live="polite">
+              {toast}
+            </div>
+          )}
+
+          {selectedBuilding && (
+            <BuildingPlaque
+              building={selectedBuilding}
+              grid={state.grid}
+              onClose={() => setSelectedPlot(null)}
+              onUpdateIntent={(intent) =>
+                app.updateBuildingIntent(selectedBuilding.position, intent)
+              }
+              onDemolish={() => {
+                soundEngine.playClick();
+                app.demolishBuilding(selectedBuilding.position);
+                setSelectedPlot(null);
+                pushToast("PLOT CLEARED");
+              }}
+              onTargetForRestore={() => {
+                soundEngine.playClick();
+                app.setConstructionSite(selectedBuilding.position);
+                setSelectedPlot(null);
+                pushToast("NEXT FOCUS SESSION WILL RESTORE THIS RUIN");
+              }}
+            />
+          )}
+
+          {!showPostcardModal && (
+            <TimerInstrument
+              timer={state.timer}
+              demoMode={state.preferences.demoMode}
+              lastCompletedTier={app.lastCompletedTier}
+              hasPendingDraft={state.pendingDraft !== null}
+              onStart={() => {
+                soundEngine.playStart();
+                app.startFocus();
+              }}
+              onPause={() => {
+                soundEngine.playClick();
+                app.pause();
+              }}
+              onResume={() => {
+                soundEngine.playStart();
+                app.resume();
+              }}
+              onCancel={app.cancel}
+              onReset={() => {
+                soundEngine.playClick();
+                app.resetTimer();
+              }}
+              onStartRest={() => {
+                soundEngine.playStart();
+                app.startRest();
+              }}
+              onSetTarget={(ms) => {
+                soundEngine.playClick();
+                app.setTargetDuration(ms);
+              }}
+              onSetIntent={app.setIntent}
+            />
+          )}
+
+          {state.pendingDraft && !showPostcardModal && (
+            <BlueprintDock
+              draft={state.pendingDraft}
+              grid={state.grid}
+              hoveredPlot={hoveredPlot}
+              hasAvailablePlot={app.hasAvailablePlot}
+              canExpandTo={metrics.canExpandTo}
+              onSelectBlueprint={(type) => {
+                soundEngine.playClick();
+                app.selectBlueprint(type);
+              }}
+              onExpandIsland={handleExpandIsland}
+              onDismiss={() => {
+                soundEngine.playClick();
+                app.dismissDraft();
+              }}
+            />
+          )}
+        </>
       )}
 
-      {/* Selected Building Architectural Plaque */}
-      {selectedBuilding && (
-        <BuildingPlaque
-          building={selectedBuilding}
-          grid={state.grid}
-          onClose={() => setSelectedPlot(null)}
-          onUpdateIntent={(intent) =>
-            app.updateBuildingIntent(selectedBuilding.position, intent)
-          }
-          onDemolish={() => {
-            soundEngine.playClick();
-            app.demolishBuilding(selectedBuilding.position);
-            setSelectedPlot(null);
-            pushToast("Plot cleared.");
-          }}
-          onTargetForRestore={() => {
-            soundEngine.playClick();
-            app.setConstructionSite(selectedBuilding.position);
-            setSelectedPlot(null);
-            pushToast("Complete your next focus session to restore this ruin!");
-          }}
-        />
-      )}
-
-      {/* Tactile Focus Timer Instrument */}
-      {!showPostcardModal && (
-        <TimerInstrument
-          timer={state.timer}
-          demoMode={state.preferences.demoMode}
-          lastCompletedTier={app.lastCompletedTier}
-          hasPendingDraft={state.pendingDraft !== null}
-          onStart={() => {
-            soundEngine.playStart();
-            app.startFocus();
-          }}
-          onPause={() => {
-            soundEngine.playClick();
-            app.pause();
-          }}
-          onResume={() => {
-            soundEngine.playStart();
-            app.resume();
-          }}
-          onCancel={app.cancel}
-          onReset={() => {
-            soundEngine.playClick();
-            app.resetTimer();
-          }}
-          onStartRest={() => {
-            soundEngine.playStart();
-            app.startRest();
-          }}
-          onSetTarget={(ms) => {
-            soundEngine.playClick();
-            app.setTargetDuration(ms);
-          }}
-          onSetIntent={app.setIntent}
-        />
-      )}
-
-      {/* Dorfromantik-style Blueprint Draft Dock */}
-      {state.pendingDraft && (
-        <BlueprintDock
-          draft={state.pendingDraft}
-          grid={state.grid}
-          hoveredPlot={hoveredPlot}
-          hasAvailablePlot={app.hasAvailablePlot}
-          canExpandTo={metrics.canExpandTo}
-          onSelectBlueprint={(type) => {
-            soundEngine.playClick();
-            app.selectBlueprint(type);
-          }}
-          onExpandIsland={handleExpandIsland}
-          onDismiss={() => {
-            soundEngine.playClick();
-            app.dismissDraft();
-          }}
-        />
-      )}
-
-      {/* Reset Island Confirmation */}
       {showResetConfirm && (
         <ConfirmDialog
-          message="Clear your entire island and start anew on a fresh 3×3 meadow? Your focus history and streak will be kept."
-          confirmLabel="Start fresh island"
+          message="Clear your entire island and start anew on a fresh 3×3 meadow? Your focus history and streak will be preserved."
+          confirmLabel="Clear island"
           onConfirm={() => {
             soundEngine.playClick();
             app.resetCity();
             setSelectedPlot(null);
             setShowResetConfirm(false);
-            pushToast("A fresh meadow awaits.");
+            pushToast("FRESH 3×3 MEADOW PREPARED");
           }}
           onCancel={() => setShowResetConfirm(false)}
         />
       )}
 
-      {/* Postcard Studio & Optional AI Render Modal */}
       {showPostcardModal && (
         <PostcardStudioModal
           snapshotDataUrl={postcardSnapshot}
           cityName={state.preferences.cityName}
+          gridSize={state.grid.size}
           metrics={metrics}
-          grid={state.grid}
           timeOfDay={state.preferences.timeOfDay}
           totalFocusMs={app.totalFocusMs}
           onRecapture={() => {

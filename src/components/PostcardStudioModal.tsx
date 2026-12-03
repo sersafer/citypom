@@ -1,64 +1,37 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
-import { CityMetrics, GridState, TimeOfDay } from "@/lib/types";
-import { RenderArtStyle } from "@/lib/cityDescription";
+import { useState, useEffect } from "react";
+import { CityMetrics, GridSize, TimeOfDay } from "@/lib/types";
 import { formatDuration } from "@/lib/timerLogic";
 import { LIGHTING_MOODS } from "@/scene/palette";
-import {
-  X,
-  Download,
-  RefreshCw,
-  Sparkles,
-  Camera,
-  Loader2,
-  AlertTriangle,
-} from "lucide-react";
+import { X, Download, RefreshCw, Loader2 } from "lucide-react";
 import styles from "./PostcardStudioModal.module.css";
 
 interface Props {
   snapshotDataUrl: string | null;
   cityName: string;
+  gridSize: GridSize;
   metrics: CityMetrics;
-  grid: GridState;
   timeOfDay: TimeOfDay;
   totalFocusMs: number;
   onRecapture: () => void;
   onClose: () => void;
 }
 
-type Tab = "postcard" | "ai";
-
-type AiState =
-  | { status: "idle" }
-  | { status: "loading" }
-  | { status: "done"; objectUrl: string }
-  | { status: "error"; message: string };
-
-const ART_STYLES: Array<{ id: RenderArtStyle; label: string; desc: string }> = [
-  { id: "diorama", label: "Clay Diorama", desc: "Townscaper matte miniature" },
-  { id: "watercolor", label: "Watercolor", desc: "Ink & wash storybook art" },
-  { id: "architectural", label: "Scale Model", desc: "Basswood & limestone" },
-  { id: "aerial", label: "Aerial Photo", desc: "Mediterranean hillside" },
-];
+type FrameStyle = "plate" | "postcard" | "bleed";
 
 export function PostcardStudioModal({
   snapshotDataUrl,
   cityName,
+  gridSize,
   metrics,
-  grid,
   timeOfDay,
   totalFocusMs,
   onRecapture,
   onClose,
 }: Props) {
-  const [tab, setTab] = useState<Tab>("postcard");
+  const [frameStyle, setFrameStyle] = useState<FrameStyle>("plate");
   const [composedUrl, setComposedUrl] = useState<string | null>(null);
-  const [artStyle, setArtStyle] = useState<RenderArtStyle>("diorama");
-  const [aiState, setAiState] = useState<AiState>({ status: "idle" });
-
-  const aiUrlRef = useRef<string | null>(null);
-  const abortRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
@@ -69,24 +42,14 @@ export function PostcardStudioModal({
   }, [onClose]);
 
   useEffect(() => {
-    return () => {
-      abortRef.current?.abort();
-      if (aiUrlRef.current) URL.revokeObjectURL(aiUrlRef.current);
-    };
-  }, []);
-
-  // Compose collectible framed 3D postcard on an offscreen canvas!
-  useEffect(() => {
     if (!snapshotDataUrl) return;
     let cancelled = false;
 
     const img = new Image();
     img.onload = () => {
       if (cancelled) return;
-      const W = 1400;
-      const H = 980;
-      const pad = 48;
-      const footerH = 148;
+      const W = 1600;
+      const H = 1120;
 
       const canvas = document.createElement("canvas");
       canvas.width = W;
@@ -94,74 +57,169 @@ export function PostcardStudioModal({
       const ctx = canvas.getContext("2d");
       if (!ctx) return;
 
-      // 1. Warm cotton postcard backing
-      ctx.fillStyle = "#faf5ec";
-      ctx.fillRect(0, 0, W, H);
-
-      // Hairline border
-      ctx.strokeStyle = "rgba(94, 77, 58, 0.16)";
-      ctx.lineWidth = 2;
-      ctx.strokeRect(18, 18, W - 36, H - 36);
-
-      // 2. Sky gradient inside artwork frame
-      const frameX = pad;
-      const frameY = pad;
-      const frameW = W - pad * 2;
-      const frameH = H - pad - footerH;
-
       const mood = LIGHTING_MOODS[timeOfDay];
-      const grad = ctx.createLinearGradient(0, frameY, 0, frameY + frameH);
-      grad.addColorStop(0, mood.skyTop);
-      grad.addColorStop(1, mood.skyBottom);
-      ctx.fillStyle = grad;
-      ctx.fillRect(frameX, frameY, frameW, frameH);
 
-      // Draw 3D island snapshot cover-fitted cleanly
-      const imgAspect = img.width / img.height;
-      const frameAspect = frameW / frameH;
-      let sx = 0, sy = 0, sw = img.width, sh = img.height;
-      if (imgAspect > frameAspect) {
-        sw = img.height * frameAspect;
-        sx = (img.width - sw) / 2;
-      } else {
-        sh = img.width / frameAspect;
-        sy = (img.height - sh) / 2;
-      }
-      ctx.drawImage(img, sx, sy, sw, sh, frameX, frameY, frameW, frameH);
+      const drawSceneRect = (fx: number, fy: number, fw: number, fh: number) => {
+        const grad = ctx.createLinearGradient(0, fy, 0, fy + fh);
+        grad.addColorStop(0, mood.skyTop);
+        grad.addColorStop(1, mood.skyBottom);
+        ctx.fillStyle = grad;
+        ctx.fillRect(fx, fy, fw, fh);
 
-      // Frame inner stroke
-      ctx.strokeStyle = "rgba(44, 38, 32, 0.14)";
-      ctx.lineWidth = 2;
-      ctx.strokeRect(frameX, frameY, frameW, frameH);
+        const imgAsp = img.width / img.height;
+        const frmAsp = fw / fh;
+        let sx = 0, sy = 0, sw = img.width, sh = img.height;
+        if (imgAsp > frmAsp) {
+          sw = img.height * frmAsp;
+          sx = (img.width - sw) / 2;
+        } else {
+          sh = img.width / frmAsp;
+          sy = (img.height - sh) / 2;
+        }
+        ctx.drawImage(img, sx, sy, sw, sh, fx, fy, fw, fh);
+      };
 
-      // 3. Editorial Footer Typography
-      const textY = frameY + frameH + 54;
-      ctx.fillStyle = "#2c2620";
-      ctx.font = '600 38px Georgia, "Times New Roman", serif';
-      ctx.fillText(cityName, frameX, textY);
-
-      ctx.fillStyle = "#665c52";
-      ctx.font = '500 18px system-ui, -apple-system, sans-serif';
-      const subline = `${metrics.districtTitle}  ·  ${metrics.buildingCount} Structures  ·  Pop. ${metrics.population}  ·  Harmony ${metrics.harmony}`;
-      ctx.fillText(subline, frameX, textY + 34);
-
-      // Right-aligned stamp mark & date
       const dateStr = new Date().toLocaleDateString("en-US", {
         month: "short",
         day: "numeric",
         year: "numeric",
       });
-      const rightText =
-        totalFocusMs > 0
-          ? `${formatDuration(totalFocusMs)} Focused  ·  ${dateStr}`
-          : dateStr;
-      ctx.textAlign = "right";
-      ctx.fillStyle = "#b85c3e";
-      ctx.font = '700 14px ui-monospace, SFMono-Regular, monospace';
-      ctx.fillText("CITYPOM ARCHITECTURAL POSTCARD", W - frameX, textY - 6);
-      ctx.fillStyle = "#7a6f63";
-      ctx.font = '500 16px ui-monospace, SFMono-Regular, monospace';
-      ctx.fillText(rightText, W - frameX, textY + 24);
+
+      if (frameStyle === "bleed") {
+        // Pure borderless 3D diorama wallpaper
+        drawSceneRect(0, 0, W, H);
+      } else if (frameStyle === "plate") {
+        // Architectural Drafting Monograph Plate
+        const isNight = timeOfDay === "night";
+        const bg = isNight ? "#121722" : "#f4f0e6";
+        const ink = isNight ? "#f0eadc" : "#1b1815";
+        const soft = isNight ? "#98a4bc" : "#5e554b";
+        const line = isNight ? "rgba(240,234,220,0.28)" : "rgba(27,24,21,0.26)";
+        const signal = isNight ? "#e37948" : "#cf4a22";
+
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, W, H);
+
+        // Outer technical border
+        const m = 34;
+        ctx.strokeStyle = ink;
+        ctx.lineWidth = 2;
+        ctx.strokeRect(m, m, W - m * 2, H - m * 2);
+
+        // Artwork viewport
+        const fx = m + 22;
+        const fy = m + 22;
+        const fw = W - (m + 22) * 2;
+        const fh = H - (m + 22) * 2 - 118;
+        drawSceneRect(fx, fy, fw, fh);
+
+        ctx.strokeStyle = ink;
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(fx, fy, fw, fh);
+
+        // Corner registration crosshairs
+        ctx.strokeStyle = ink;
+        ctx.lineWidth = 1.5;
+        for (const [cx, cy] of [
+          [fx, fy],
+          [fx + fw, fy],
+          [fx, fy + fh],
+          [fx + fw, fy + fh],
+        ]) {
+          ctx.beginPath();
+          ctx.moveTo(cx - 8, cy);
+          ctx.lineTo(cx + 8, cy);
+          ctx.moveTo(cx, cy - 8);
+          ctx.lineTo(cx, cy + 8);
+          ctx.stroke();
+        }
+
+        // Architectural Title Block strip below artwork
+        const ty = fy + fh + 20;
+        const th = 96;
+        ctx.strokeStyle = ink;
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(fx, ty, fw, th);
+
+        // Column dividers
+        const c1 = fx + 480;
+        const c2 = fx + 980;
+        ctx.beginPath();
+        ctx.moveTo(c1, ty);
+        ctx.lineTo(c1, ty + th);
+        ctx.moveTo(c2, ty);
+        ctx.lineTo(c2, ty + th);
+        ctx.strokeStyle = line;
+        ctx.stroke();
+
+        // Col 1: Island Title
+        ctx.fillStyle = signal;
+        ctx.font = '700 13px ui-monospace, SFMono-Regular, monospace';
+        ctx.fillText(`PLATE 01 // ${gridSize}×${gridSize} ISOMETRIC SURVEY`, fx + 22, ty + 30);
+        ctx.fillStyle = ink;
+        ctx.font = '600 36px Georgia, "Times New Roman", serif';
+        ctx.fillText(cityName, fx + 22, ty + 74);
+
+        // Col 2: District Telemetry
+        ctx.fillStyle = soft;
+        ctx.font = '700 13px ui-monospace, SFMono-Regular, monospace';
+        ctx.fillText("DISTRICT CLASSIFICATION", c1 + 22, ty + 30);
+        ctx.fillStyle = ink;
+        ctx.font = '600 20px ui-monospace, SFMono-Regular, monospace';
+        ctx.fillText(
+          `${metrics.districtTitle.toUpperCase()}  ·  POP ${metrics.population}  ·  HRM ${metrics.harmony}`,
+          c1 + 22,
+          ty + 68
+        );
+
+        // Col 3: Focus Log & Date
+        ctx.fillStyle = soft;
+        ctx.font = '700 13px ui-monospace, SFMono-Regular, monospace';
+        ctx.fillText("FOCUS RECORD", c2 + 22, ty + 30);
+        ctx.fillStyle = ink;
+        ctx.font = '600 19px ui-monospace, SFMono-Regular, monospace';
+        const logStr =
+          totalFocusMs > 0
+            ? `${formatDuration(totalFocusMs).toUpperCase()}  //  ${dateStr.toUpperCase()}`
+            : dateStr.toUpperCase();
+        ctx.fillText(logStr, c2 + 22, ty + 68);
+      } else {
+        // Minimal Ivory Postcard
+        ctx.fillStyle = "#f7f3ea";
+        ctx.fillRect(0, 0, W, H);
+        const pad = 54;
+        const fh = H - pad - 150;
+        drawSceneRect(pad, pad, W - pad * 2, fh);
+
+        ctx.strokeStyle = "rgba(27,24,21,0.18)";
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(pad, pad, W - pad * 2, fh);
+
+        const base = pad + fh + 58;
+        ctx.fillStyle = "#1b1815";
+        ctx.font = '600 40px Georgia, "Times New Roman", serif';
+        ctx.fillText(cityName, pad, base);
+
+        ctx.fillStyle = "#5e554b";
+        ctx.font = '500 18px system-ui, sans-serif';
+        ctx.fillText(
+          `${metrics.districtTitle} · ${metrics.buildingCount} Structures · Pop. ${metrics.population} · Harmony ${metrics.harmony}`,
+          pad,
+          base + 34
+        );
+
+        ctx.textAlign = "right";
+        ctx.fillStyle = "#cf4a22";
+        ctx.font = '700 14px ui-monospace, SFMono-Regular, monospace';
+        ctx.fillText("CITYPOM // ARCHITECTURAL EDITION", W - pad, base - 4);
+        ctx.fillStyle = "#6a6056";
+        ctx.font = '500 16px ui-monospace, SFMono-Regular, monospace';
+        ctx.fillText(
+          totalFocusMs > 0 ? `${formatDuration(totalFocusMs)} Focused · ${dateStr}` : dateStr,
+          W - pad,
+          base + 28
+        );
+      }
 
       setComposedUrl(canvas.toDataURL("image/png"));
     };
@@ -170,67 +228,16 @@ export function PostcardStudioModal({
     return () => {
       cancelled = true;
     };
-  }, [snapshotDataUrl, cityName, metrics, timeOfDay, totalFocusMs]);
+  }, [snapshotDataUrl, frameStyle, cityName, gridSize, metrics, timeOfDay, totalFocusMs]);
 
-  async function generateAiRender() {
-    abortRef.current?.abort();
-    if (aiUrlRef.current) {
-      URL.revokeObjectURL(aiUrlRef.current);
-      aiUrlRef.current = null;
-    }
-
-    setAiState({ status: "loading" });
-    const controller = new AbortController();
-    abortRef.current = controller;
-
-    try {
-      const payload = {
-        grid: {
-          size: grid.size,
-          buildings: Object.values(grid.cells).map((b) => ({
-            row: b.position.row,
-            col: b.position.col,
-            type: b.type,
-          })),
-        },
-        style: artStyle,
-        timeOfDay,
-      };
-
-      const res = await fetch("/api/render-city", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-        signal: controller.signal,
-      });
-
-      if (!res.ok) {
-        const errBody = await res.json().catch(() => ({ error: res.statusText }));
-        setAiState({ status: "error", message: errBody.error ?? "Render failed" });
-        return;
-      }
-
-      const blob = await res.blob();
-      const url = URL.createObjectURL(blob);
-      aiUrlRef.current = url;
-      setAiState({ status: "done", objectUrl: url });
-    } catch (err: unknown) {
-      if (err instanceof Error && err.name === "AbortError") return;
-      setAiState({
-        status: "error",
-        message: err instanceof Error ? err.message : "Failed to render",
-      });
-    }
-  }
-
-  function downloadDataUrl(url: string, filename: string) {
+  function handleDownload() {
+    if (!composedUrl) return;
+    const slug = cityName.toLowerCase().replace(/[^a-z0-9]+/g, "-") || "citypom";
     const a = document.createElement("a");
-    a.href = url;
-    a.download = filename;
+    a.href = composedUrl;
+    a.download = `${slug}-${frameStyle}.png`;
     a.click();
   }
-
-  const slug = cityName.toLowerCase().replace(/[^a-z0-9]+/g, "-") || "citypom";
 
   return (
     <div
@@ -238,157 +245,73 @@ export function PostcardStudioModal({
       onClick={onClose}
       role="dialog"
       aria-modal="true"
-      aria-label="Postcard Studio"
+      aria-label="Architectural Print Studio"
     >
       <div className={styles.modal} onClick={(e) => e.stopPropagation()}>
-        {/* Header */}
         <div className={styles.header}>
-          <div>
-            <h2 className={styles.title}>Postcard Studio</h2>
-            <p className={styles.subtitle}>
-              {cityName} · {metrics.districtTitle}
-            </p>
+          <div className={styles.headerLeft}>
+            <span className={styles.code}>PRINT STUDIO</span>
+            <h2 className={styles.title}>{cityName}</h2>
           </div>
 
-          <div className={styles.tabs}>
-            <button
-              className={`${styles.tabBtn} ${tab === "postcard" ? styles.tabActive : ""}`}
-              onClick={() => setTab("postcard")}
-            >
-              <Camera size={14} />
-              <span>Instant 3D Postcard</span>
-            </button>
-            <button
-              className={`${styles.tabBtn} ${tab === "ai" ? styles.tabActive : ""}`}
-              onClick={() => setTab("ai")}
-            >
-              <Sparkles size={14} />
-              <span>AI Illustration</span>
-            </button>
+          <div className={styles.frameSwitch} role="group" aria-label="Frame style">
+            {(
+              [
+                { id: "plate", label: "GALLERY PLATE" },
+                { id: "postcard", label: "POSTCARD" },
+                { id: "bleed", label: "FULL BLEED" },
+              ] as const
+            ).map((opt) => (
+              <button
+                key={opt.id}
+                className={`${styles.frameBtn} ${frameStyle === opt.id ? styles.frameActive : ""}`}
+                onClick={() => setFrameStyle(opt.id)}
+              >
+                {opt.label}
+              </button>
+            ))}
           </div>
 
           <button className={styles.closeBtn} onClick={onClose} aria-label="Close">
-            <X size={16} />
+            <X size={15} />
           </button>
         </div>
 
-        {/* Body */}
-        {tab === "postcard" ? (
-          <div className={styles.body}>
-            <div className={styles.previewFrame}>
-              {composedUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={composedUrl}
-                  alt={`Postcard of ${cityName}`}
-                  className={styles.previewImg}
-                />
-              ) : (
-                <div className={styles.placeholder}>
-                  <Loader2 size={24} className={styles.spin} />
-                  <span>Developing postcard…</span>
-                </div>
-              )}
+        <div className={styles.previewWrap}>
+          {composedUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={composedUrl}
+              alt={`Architectural print of ${cityName}`}
+              className={styles.previewImg}
+            />
+          ) : (
+            <div className={styles.loading}>
+              <Loader2 size={20} className={styles.spin} />
+              <span>COMPOSING 1600×1120 PLATE…</span>
             </div>
+          )}
+        </div>
 
-            <div className={styles.footer}>
-              <span className={styles.hint}>
-                Tip: Orbit the 3D island to your favorite angle, then tap Recapture.
-              </span>
-              <div className={styles.actions}>
-                <button className={styles.btnSecondary} onClick={onRecapture}>
-                  <RefreshCw size={14} />
-                  <span>Recapture</span>
-                </button>
-                <button
-                  className={styles.btnPrimary}
-                  disabled={!composedUrl}
-                  onClick={() =>
-                    composedUrl && downloadDataUrl(composedUrl, `${slug}-postcard.png`)
-                  }
-                >
-                  <Download size={14} />
-                  <span>Download PNG</span>
-                </button>
-              </div>
-            </div>
+        <div className={styles.footer}>
+          <span className={styles.hint}>
+            100% native 3D diorama capture · Orbit or switch ISO/3D lens, then recapture anytime.
+          </span>
+          <div className={styles.actions}>
+            <button className={styles.btnSecondary} onClick={onRecapture}>
+              <RefreshCw size={13} />
+              <span>RECAPTURE</span>
+            </button>
+            <button
+              className={styles.btnPrimary}
+              disabled={!composedUrl}
+              onClick={handleDownload}
+            >
+              <Download size={13} />
+              <span>DOWNLOAD PNG</span>
+            </button>
           </div>
-        ) : (
-          <div className={styles.body}>
-            <div className={styles.styleRow}>
-              {ART_STYLES.map((s) => (
-                <button
-                  key={s.id}
-                  className={`${styles.styleCard} ${artStyle === s.id ? styles.styleActive : ""}`}
-                  onClick={() => setArtStyle(s.id)}
-                >
-                  <span className={styles.styleName}>{s.label}</span>
-                  <span className={styles.styleDesc}>{s.desc}</span>
-                </button>
-              ))}
-            </div>
-
-            <div className={styles.previewFrame}>
-              {aiState.status === "idle" && (
-                <div className={styles.placeholder}>
-                  <Sparkles size={26} />
-                  <span>Choose an artistic style and render an illustrated interpretation of your island.</span>
-                  <button className={styles.btnPrimary} onClick={generateAiRender}>
-                    Generate Illustration
-                  </button>
-                </div>
-              )}
-              {aiState.status === "loading" && (
-                <div className={styles.placeholder}>
-                  <Loader2 size={28} className={styles.spin} />
-                  <span>Illustrating {cityName} via FLUX…</span>
-                </div>
-              )}
-              {aiState.status === "error" && (
-                <div className={styles.placeholder}>
-                  <AlertTriangle size={26} />
-                  <span className={styles.errorText}>{aiState.message}</span>
-                  <button className={styles.btnSecondary} onClick={generateAiRender}>
-                    <RefreshCw size={14} /> Try again
-                  </button>
-                </div>
-              )}
-              {aiState.status === "done" && (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={aiState.objectUrl}
-                  alt={`AI illustration of ${cityName}`}
-                  className={styles.previewImg}
-                />
-              )}
-            </div>
-
-            <div className={styles.footer}>
-              <span className={styles.hint}>
-                Prompts are composed securely server-side from your island layout.
-              </span>
-              <div className={styles.actions}>
-                {aiState.status === "done" && (
-                  <>
-                    <button className={styles.btnSecondary} onClick={generateAiRender}>
-                      <RefreshCw size={14} />
-                      <span>Regenerate</span>
-                    </button>
-                    <button
-                      className={styles.btnPrimary}
-                      onClick={() =>
-                        downloadDataUrl(aiState.objectUrl, `${slug}-ai-render.jpg`)
-                      }
-                    >
-                      <Download size={14} />
-                      <span>Download</span>
-                    </button>
-                  </>
-                )}
-              </div>
-            </div>
-          </div>
-        )}
+        </div>
       </div>
     </div>
   );

@@ -12,18 +12,9 @@ import {
   getDefaultRestMs,
   getRemainingMs,
   getTierForDuration,
-  getTierLabel,
+  getTierShortLabel,
 } from "@/lib/timerLogic";
-import {
-  Play,
-  Pause,
-  Square,
-  Coffee,
-  RotateCcw,
-  Minimize2,
-  Maximize2,
-  Sparkles,
-} from "lucide-react";
+import { Play, Pause, Square, Coffee, RotateCcw, Minus, Plus } from "lucide-react";
 import styles from "./TimerInstrument.module.css";
 
 interface Props {
@@ -41,6 +32,8 @@ interface Props {
   onSetIntent: (intent: string) => void;
 }
 
+const TICKS = Array.from({ length: 21 }, (_, i) => i);
+
 export function TimerInstrument({
   timer,
   demoMode,
@@ -55,9 +48,8 @@ export function TimerInstrument({
   onSetTarget,
   onSetIntent,
 }: Props) {
-  const [zenMinimized, setZenMinimized] = useState(false);
+  const [minimized, setMinimized] = useState(false);
 
-  // Hide timer dock while Blueprint Draft tray is open so the island stays spacious
   if (hasPendingDraft) return null;
 
   const presets = demoMode ? DEMO_PRESETS : REAL_PRESETS;
@@ -74,7 +66,7 @@ export function TimerInstrument({
   const isRest = timer.mode === "rest";
 
   const tier = getTierForDuration(timer.targetMs, demoMode);
-  const tierLabel = tier ? getTierLabel(tier) : "Focus";
+  const tierCode = tier ? getTierShortLabel(tier).toUpperCase() : "FOCUS";
   const restMs = lastCompletedTier
     ? getDefaultRestMs(lastCompletedTier, demoMode)
     : demoMode
@@ -83,104 +75,121 @@ export function TimerInstrument({
 
   const inGraceWindow = isFocus && elapsed < getCancelGraceMs(demoMode);
 
-  // Compact Zen Pill mode while actively focusing/resting
-  if (zenMinimized && (isRunning || isPaused)) {
+  // Compact docked hardware strip while running
+  if (minimized && (isRunning || isPaused)) {
     return (
-      <div className={styles.zenPill}>
-        <span className={`${styles.zenDot} ${isRest ? styles.zenDotRest : ""}`} />
-        <span className={styles.zenTime}>{formatTime(remaining)}</span>
-        {timer.intent && <span className={styles.zenIntent}>{timer.intent}</span>}
+      <div className={styles.miniStrip}>
+        <span className={`${styles.led} ${isRest ? styles.ledSage : ""}`} />
+        <span className={styles.miniDigits}>{formatTime(remaining)}</span>
+        <span className={styles.miniTag}>{isRest ? "REST" : tierCode}</span>
+        {timer.intent && <span className={styles.miniIntent}>{timer.intent}</span>}
         <button
-          className={styles.zenBtn}
+          className={styles.miniKey}
           onClick={isRunning ? onPause : onResume}
           title={isRunning ? "Pause" : "Resume"}
         >
-          {isRunning ? <Pause size={13} /> : <Play size={13} />}
+          {isRunning ? <Pause size={12} /> : <Play size={12} />}
         </button>
         <button
-          className={styles.zenBtn}
-          onClick={() => setZenMinimized(false)}
-          title="Expand timer"
+          className={styles.miniKey}
+          onClick={() => setMinimized(false)}
+          title="Expand console"
         >
-          <Maximize2 size={13} />
+          <Plus size={12} />
         </button>
       </div>
     );
   }
 
-  const radius = 26;
-  const circ = 2 * Math.PI * radius;
-
   return (
-    <section className={styles.dock} aria-label="Focus timer instrument">
-      {/* Top Row: Tactile Mini Dial + Time Readout + Status */}
-      <div className={styles.headerRow}>
-        <div className={styles.dialCluster}>
-          <svg className={styles.dialSvg} viewBox="0 0 64 64">
-            <circle cx="32" cy="32" r={radius} className={styles.dialTrack} />
-            <circle
-              cx="32"
-              cy="32"
-              r={radius}
-              className={`${styles.dialArc} ${isRest ? styles.dialRest : isCanceled ? styles.dialDanger : ""}`}
-              style={{
-                strokeDasharray: circ,
-                strokeDashoffset: circ * (1 - progress),
-              }}
-            />
-          </svg>
-          <div className={styles.timeReadout}>
-            <span className={styles.timeDigits}>
-              {formatTime(isCompleted ? 0 : remaining)}
-            </span>
-            <span className={styles.subLabel}>
-              {isRest
-                ? "Rest & breathe"
+    <section className={styles.console} aria-label="Focus timer console">
+      {/* Top Status & Digital Readout */}
+      <div className={styles.readoutRow}>
+        <div className={styles.digitsBlock}>
+          <span
+            className={`${styles.statusLed} ${
+              isRunning
+                ? isRest
+                  ? styles.ledSage
+                  : styles.ledSignal
                 : isCanceled
-                ? "Session halted · Ruin placed"
-                : isCompleted
-                ? "Session complete"
-                : `${tierLabel}${demoMode ? " · Preview" : ""}`}
-            </span>
-          </div>
+                ? styles.ledDanger
+                : ""
+            }`}
+          />
+          <span className={styles.digits}>
+            {formatTime(isCompleted ? 0 : remaining)}
+          </span>
         </div>
 
-        {(isRunning || isPaused) && (
-          <button
-            className={styles.minBtn}
-            onClick={() => setZenMinimized(true)}
-            title="Minimize to Zen pill"
-            aria-label="Minimize timer"
-          >
-            <Minimize2 size={14} />
-          </button>
-        )}
+        <div className={styles.metaBlock}>
+          <span className={styles.modeTag}>
+            {isRest
+              ? "REST // RECHARGE"
+              : isCanceled
+              ? "HALTED // RUIN PLACED"
+              : isCompleted
+              ? "COMPLETE // READY"
+              : `${tierCode}${demoMode ? " · PREVIEW" : " · FOCUS"}`}
+          </span>
+          {(isRunning || isPaused) && (
+            <button
+              className={styles.collapseBtn}
+              onClick={() => setMinimized(true)}
+              title="Minimize console"
+              aria-label="Minimize console"
+            >
+              <Minus size={12} />
+            </button>
+          )}
+        </div>
       </div>
 
-      {/* Idle focus configuration: Intent + Tactile Duration Presets */}
+      {/* Braun / Field Vernier Linear Tick Scale Gauge (zero AI circular ring!) */}
+      <div className={styles.vernierWrap} aria-hidden>
+        <div className={styles.vernierTrack}>
+          <div
+            className={`${styles.vernierFill} ${isRest ? styles.fillSage : isCanceled ? styles.fillDanger : ""}`}
+            style={{ width: `${Math.round(progress * 100)}%` }}
+          />
+        </div>
+        <div className={styles.ticks}>
+          {TICKS.map((t) => (
+            <span
+              key={t}
+              className={`${styles.tick} ${t % 5 === 0 ? styles.tickMajor : ""}`}
+            />
+          ))}
+        </div>
+      </div>
+
+      {/* Idle focus configuration */}
       {isIdle && isFocus && (
         <>
-          <input
-            type="text"
-            className={styles.intentInput}
-            placeholder="What are you building this session?"
-            value={timer.intent}
-            onChange={(e) => onSetIntent(e.target.value)}
-            maxLength={60}
-            aria-label="Session focus intent"
-          />
+          <div className={styles.intentRow}>
+            <span className={styles.intentPrefix}>NOTE</span>
+            <input
+              type="text"
+              className={styles.intentInput}
+              placeholder="What are you building this session?"
+              value={timer.intent}
+              onChange={(e) => onSetIntent(e.target.value)}
+              maxLength={60}
+              aria-label="Session focus intent"
+            />
+          </div>
 
-          <div className={styles.presets} role="group" aria-label="Focus duration presets">
+          <div className={styles.presetStrip} role="group" aria-label="Focus duration presets">
             {presets.map((p) => {
               const active = timer.targetMs === p.ms;
               return (
                 <button
                   key={p.id}
-                  className={`${styles.presetBtn} ${active ? styles.presetActive : ""}`}
+                  className={`${styles.presetKey} ${active ? styles.presetActive : ""}`}
                   onClick={() => onSetTarget(p.ms)}
                 >
-                  <span className={styles.presetTime}>{p.label}</span>
-                  <span className={styles.presetName}>{p.title}</span>
+                  <span className={styles.presetVal}>{p.label.toUpperCase()}</span>
+                  <span className={styles.presetSub}>{p.title}</span>
                 </button>
               );
             })}
@@ -188,80 +197,80 @@ export function TimerInstrument({
         </>
       )}
 
-      {/* Active session intent banner */}
+      {/* Active session note */}
       {(isRunning || isPaused) && isFocus && timer.intent && (
-        <div className={styles.activeIntent}>
-          <Sparkles size={12} />
+        <div className={styles.activeNote}>
+          <span className={styles.intentPrefix}>BUILD</span>
           <span>{timer.intent}</span>
         </div>
       )}
 
-      {/* Action Controls */}
-      <div className={styles.actions}>
+      {/* Hardware Action Keys */}
+      <div className={styles.actionRow}>
         {isIdle && isFocus && (
-          <button className={styles.btnPrimary} onClick={onStart}>
-            <Play size={15} fill="currentColor" />
-            <span>Begin Focus</span>
+          <button className={styles.keyPrimary} onClick={onStart}>
+            <Play size={13} fill="currentColor" />
+            <span>BEGIN FOCUS</span>
           </button>
         )}
 
         {isRunning && isFocus && (
           <>
-            <button className={styles.btnSecondary} onClick={onPause}>
-              <Pause size={14} />
-              <span>Pause</span>
+            <button className={styles.keySecondary} onClick={onPause}>
+              <Pause size={13} />
+              <span>PAUSE</span>
             </button>
             <button
-              className={styles.btnDanger}
+              className={styles.keyDanger}
               onClick={onCancel}
               title={
                 inGraceWindow
-                  ? "Within grace window — cancels cleanly without a ruin"
+                  ? "Within grace window — cancels cleanly without leaving a ruin"
                   : "Halts construction and leaves a restorable ruin"
               }
             >
-              <Square size={13} />
-              <span>{inGraceWindow ? "Cancel" : "Abandon"}</span>
+              <Square size={12} />
+              <span>{inGraceWindow ? "CANCEL" : "ABANDON"}</span>
             </button>
           </>
         )}
 
         {isPaused && isFocus && (
           <>
-            <button className={styles.btnPrimary} onClick={onResume}>
-              <Play size={14} fill="currentColor" />
-              <span>Resume</span>
+            <button className={styles.keyPrimary} onClick={onResume}>
+              <Play size={13} fill="currentColor" />
+              <span>RESUME</span>
             </button>
-            <button className={styles.btnDanger} onClick={onCancel}>
-              <Square size={13} />
-              <span>{inGraceWindow ? "Cancel" : "Abandon"}</span>
+            <button className={styles.keyDanger} onClick={onCancel}>
+              <Square size={12} />
+              <span>{inGraceWindow ? "CANCEL" : "ABANDON"}</span>
             </button>
           </>
         )}
 
         {isRunning && isRest && (
-          <button className={styles.btnSecondary} onClick={onCancel}>
-            <span>Skip Rest</span>
+          <button className={styles.keySecondary} onClick={onCancel}>
+            <span>SKIP REST</span>
           </button>
         )}
 
         {isCompleted && isFocus && (
           <>
-            <button className={styles.btnSage} onClick={onStartRest}>
-              <Coffee size={15} />
-              <span>Take Rest ({formatDuration(restMs)})</span>
+            <button className={styles.keySage} onClick={onStartRest}>
+              <Coffee size={13} />
+              <span>REST · {formatDuration(restMs).toUpperCase()}</span>
             </button>
-            <button className={styles.btnSecondary} onClick={onReset}>
-              <RotateCcw size={14} />
-              <span>Next Focus</span>
+            <button className={styles.keySecondary} onClick={onReset}>
+              <RotateCcw size={13} />
+              <span>NEXT FOCUS</span>
             </button>
           </>
         )}
 
         {isCanceled && (
-          <button className={styles.btnPrimary} onClick={onReset}>
-            <RotateCcw size={14} />
-            <span>Start Fresh & Restore</span>
+          <button className={styles.keyPrimary} onClick={onReset}>
+            <RotateCcw size={13} />
+            <span>START FRESH & RESTORE</span>
           </button>
         )}
       </div>

@@ -15,7 +15,7 @@ CityPom is a cozy 3D diorama Pomodoro focus studio inspired by *Townscaper*, *Mo
   - **Organic Expansion:** Start on a cozy `3×3` island and expand smoothly to `5×5` and `7×7` without losing any buildings.
   - **Ruin Redemption:** Canceled sessions (past a 15 s grace window) leave an unfinished site that can be restored by completing a new session on that plot.
 - **Tactile Soundscape:** Synthesized Web Audio feedback and optional procedural ambient soundscapes (Rain, Breeze, Warm Cafe).
-- **Postcard Studio:** Capture instant high-resolution 3D postcards of your island, plus optional server-secured AI illustrated renders via HuggingFace FLUX.
+- **Architectural Print Studio (100% Native 3D):** Capture high-resolution 1600×1120 Gallery Plates, Ivory Postcards, or Full-Bleed wallpapers directly from the orthographic/perspective 3D diorama — zero external API keys required.
 
 ## Local Development
 
@@ -26,14 +26,6 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000).
 
-### Optional AI Render Setup
-
-Create `.env.local` with a HuggingFace Inference token to enable the optional AI Illustrated Render tab in Postcard Studio:
-
-```bash
-HF_TOKEN=hf_your_token_here
-```
-
 ## Deploying to Vercel
 
-This project is configured for zero-config deployment on Vercel (Next.js App Router). Add `HF_TOKEN` in Project Settings → Environment Variables if you want the optional AI Render endpoint enabled.
+Zero-config static/App Router deployment on Vercel — no environment variables or external APIs needed.

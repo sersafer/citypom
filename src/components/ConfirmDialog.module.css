@@ -2,56 +2,55 @@
   position: fixed;
   inset: 0;
   z-index: 60;
-  background: rgba(20, 18, 16, 0.45);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
+  background: rgba(14, 14, 16, 0.6);
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 1rem;
-  animation: fadeIn 0.16s ease;
+  animation: fadeIn 0.12s ease;
 }
 
 .card {
-  width: min(380px, 100%);
-  background: var(--surface-strong);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-md);
-  padding: 1.35rem;
-  box-shadow: var(--shadow-lg);
+  width: min(390px, 100%);
+  background: var(--paper);
+  border: 1px solid var(--line-strong);
+  box-shadow: var(--plate-shadow);
   display: flex;
   flex-direction: column;
-  gap: 1.1rem;
 }
 
 .message {
-  font-size: 0.9rem;
+  padding: 1.15rem 1.2rem;
+  font-size: 0.85rem;
   line-height: 1.5;
   color: var(--ink);
 }
 
 .actions {
   display: flex;
-  justify-content: flex-end;
-  gap: 0.5rem;
+  border-top: 1px solid var(--line-strong);
 }
 
 .btnCancel,
 .btnConfirm {
-  padding: 0.55rem 0.95rem;
-  border-radius: var(--radius-sm);
-  font-size: 0.82rem;
-  font-weight: 600;
-  border: 1px solid transparent;
+  flex: 1;
+  padding: 0.65rem 0.9rem;
+  border: none;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
 }
 
 .btnCancel {
-  background: var(--surface-muted);
-  border-color: var(--border);
+  background: var(--paper-alt);
   color: var(--ink);
+  border-right: 1px solid var(--line-strong);
 }
 .btnCancel:hover {
-  border-color: var(--border-strong);
+  background: var(--ink);
+  color: var(--paper);
 }
 
 .btnConfirm {
@@ -59,5 +58,5 @@
   color: #fff;
 }
 .btnConfirm:hover {
-  filter: brightness(1.06);
+  filter: brightness(0.92);
 }

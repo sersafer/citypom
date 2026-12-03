@@ -9,8 +9,8 @@ import {
 } from "@/lib/types";
 import { getBuildingDef, isRuinType } from "@/lib/buildings";
 import { cellKey, evaluateSynergiesAt } from "@/lib/gameLogic";
-import { getTierLabel } from "@/lib/timerLogic";
-import { Sparkles, Users, Heart, Maximize2, X } from "lucide-react";
+import { getTierShortLabel } from "@/lib/timerLogic";
+import { Maximize2, X } from "lucide-react";
 import styles from "./BlueprintDock.module.css";
 
 interface Props {
@@ -36,7 +36,6 @@ export function BlueprintDock({
 }: Props) {
   const isPenalty = draft.tier === null;
 
-  // Live hover synergy preview!
   let hoverSynergies: ReturnType<typeof evaluateSynergiesAt> = [];
   let hoverIsRestore = false;
 
@@ -56,59 +55,58 @@ export function BlueprintDock({
 
   return (
     <div className={styles.wrap}>
-      {/* Live Synergy Preview Pill floating above the dock */}
+      {/* Live Synergy Readout Strip */}
       {hoverSynergies.length > 0 && (
-        <div className={styles.synergyBar}>
-          <Sparkles size={13} />
+        <div className={styles.synergyStrip}>
+          <span className={styles.synCode}>SYNERGY</span>
           <span>
-            {hoverIsRestore ? "Restore Ruin · " : ""}
+            {hoverIsRestore ? "RESTORE RUIN · " : ""}
             {hoverSynergies
-              .map((s) => `${s.name} (+${s.harmony} Harmony)`)
-              .join(" · ")}
+              .map((s) => `${s.name.toUpperCase()} (+${s.harmony} HRM)`)
+              .join("  //  ")}
           </span>
         </div>
       )}
 
-      <section className={styles.dock} aria-label="Blueprint draft">
+      <section className={styles.plate} aria-label="Blueprint draft">
         <div className={styles.header}>
-          <div>
-            <div className={styles.eyebrow}>
+          <div className={styles.headerMeta}>
+            <span className={styles.badge}>
               {isPenalty
-                ? "Unfinished Site"
-                : `${getTierLabel(draft.tier!)} Complete · Choose a Blueprint`}
-            </div>
-            <div className={styles.subtitle}>
+                ? "SITE HALTED"
+                : `${getTierShortLabel(draft.tier!).toUpperCase()} DRAFT`}
+            </span>
+            <span className={styles.instruction}>
               {hasAvailablePlot
                 ? isPenalty
-                  ? "Click an empty plot to place the halted site."
-                  : "Pick a design below, then click any empty plot or ruin on the island."
-                : "Your island is full!"}
-            </div>
+                  ? "Select an empty plot to place the halted site."
+                  : "Select a blueprint, then click any empty plot or ruin on the island."
+                : "Island full — expand below to place this structure."}
+            </span>
           </div>
 
           <button
             className={styles.closeBtn}
             onClick={onDismiss}
-            title="Skip placing this blueprint"
-            aria-label="Skip placing blueprint"
+            title="Dismiss blueprint"
+            aria-label="Dismiss blueprint"
           >
-            <X size={15} />
+            <X size={13} />
           </button>
         </div>
 
-        {/* Full-island expansion shortcut */}
         {!hasAvailablePlot && canExpandTo && (
           <button
             className={styles.expandAction}
             onClick={() => onExpandIsland(canExpandTo)}
           >
-            <Maximize2 size={14} />
-            <span>Expand Island to {canExpandTo}×{canExpandTo} (keeps all buildings)</span>
+            <Maximize2 size={13} />
+            <span>EXPAND ISLAND TO {canExpandTo}×{canExpandTo} (PRESERVES ALL BUILDINGS)</span>
           </button>
         )}
 
         <div className={styles.options}>
-          {draft.options.map((opt) => {
+          {draft.options.map((opt, idx) => {
             const def = getBuildingDef(opt.type);
             const selected = draft.selectedType === opt.type;
             return (
@@ -120,6 +118,7 @@ export function BlueprintDock({
                 aria-pressed={selected}
               >
                 <div className={styles.cardTop}>
+                  <span className={styles.cardIndex}>0{idx + 1}</span>
                   <span
                     className={styles.swatch}
                     style={{ backgroundColor: def.swatch }}
@@ -129,13 +128,9 @@ export function BlueprintDock({
                 <p className={styles.tagline}>{def.tagline}</p>
                 {!isPenalty && (
                   <div className={styles.stats}>
-                    <span>
-                      <Users size={11} /> +{def.population}
-                    </span>
-                    <span>
-                      <Heart size={11} /> +{def.harmony}
-                    </span>
-                    <span className={styles.catTag}>{def.category}</span>
+                    <span>POP +{def.population}</span>
+                    <span>HRM +{def.harmony}</span>
+                    <span className={styles.cat}>{def.category.toUpperCase()}</span>
                   </div>
                 )}
               </button>

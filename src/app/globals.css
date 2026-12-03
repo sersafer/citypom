@@ -1,37 +1,29 @@
-/* ── Design System: Warm Editorial Tactile Glass ─────────────────────────── */
+/* ── Design System: Field-Architectural Drafting Plate (0px AI Slop) ─────── */
 
 :root {
-  --surface: rgba(251, 247, 240, 0.84);
-  --surface-strong: rgba(253, 250, 244, 0.94);
-  --surface-muted: rgba(235, 226, 212, 0.6);
-  --border: rgba(94, 77, 58, 0.14);
-  --border-strong: rgba(94, 77, 58, 0.26);
+  --paper: #f4f0e6;
+  --paper-alt: #eae4d6;
+  --paper-deep: #dfd8c7;
 
-  --ink: #2c2620;
-  --ink-soft: #665c52;
-  --ink-faint: #92877a;
+  --line: rgba(30, 26, 22, 0.24);
+  --line-strong: #1e1a16;
 
-  --accent: #b85c3e;       /* Warm terracotta */
-  --accent-hover: #9f4b30;
-  --accent-soft: rgba(184, 92, 62, 0.12);
+  --ink: #1b1815;
+  --ink-soft: #544c43;
+  --ink-faint: #847a6e;
 
-  --sage: #4a7856;         /* Cozy forest */
-  --sage-soft: rgba(74, 120, 86, 0.14);
+  --signal: #cf4a22;        /* Braun / TE Signal Terracotta */
+  --signal-hover: #b33c18;
+  --signal-tint: rgba(207, 74, 34, 0.1);
 
-  --gold: #c98f32;
-  --gold-soft: rgba(201, 143, 50, 0.16);
+  --sage: #376647;          /* Archival Pine */
+  --sage-tint: rgba(55, 102, 71, 0.12);
 
-  --danger: #b84a3e;
-  --danger-soft: rgba(184, 74, 62, 0.12);
+  --danger: #b0362a;
+  --danger-tint: rgba(176, 54, 42, 0.1);
 
-  --shadow-sm: 0 2px 10px rgba(44, 34, 24, 0.08);
-  --shadow-md: 0 10px 32px rgba(44, 34, 24, 0.12);
-  --shadow-lg: 0 20px 56px rgba(34, 26, 18, 0.18);
-
-  --radius-sm: 10px;
-  --radius-md: 16px;
-  --radius-lg: 22px;
-  --radius-pill: 999px;
+  /* Crisp flat offset shadow — zero fuzzy blur halos */
+  --plate-shadow: 3px 3px 0 rgba(27, 24, 21, 0.16);
 
   --font-display: "Fraunces", Georgia, serif;
   --font-sans: "Plus Jakarta Sans", system-ui, sans-serif;
@@ -39,32 +31,28 @@
 }
 
 [data-theme="night"] {
-  --surface: rgba(22, 31, 51, 0.8);
-  --surface-strong: rgba(24, 34, 56, 0.94);
-  --surface-muted: rgba(45, 59, 89, 0.55);
-  --border: rgba(236, 224, 200, 0.14);
-  --border-strong: rgba(236, 224, 200, 0.26);
+  --paper: #121722;
+  --paper-alt: #192030;
+  --paper-deep: #222b3f;
 
-  --ink: #f4efe6;
-  --ink-soft: #b8c2d6;
-  --ink-faint: #7e8ba6;
+  --line: rgba(236, 228, 212, 0.2);
+  --line-strong: #e8e0cf;
 
-  --accent: #e08d63;
-  --accent-hover: #eb9d75;
-  --accent-soft: rgba(224, 141, 99, 0.18);
+  --ink: #f0eadc;
+  --ink-soft: #a6b0c4;
+  --ink-faint: #6f7c96;
 
-  --sage: #7cc493;
-  --sage-soft: rgba(124, 196, 147, 0.16);
+  --signal: #e37948;
+  --signal-hover: #f08959;
+  --signal-tint: rgba(227, 121, 72, 0.16);
 
-  --gold: #f0c265;
-  --gold-soft: rgba(240, 194, 101, 0.18);
+  --sage: #69b583;
+  --sage-tint: rgba(105, 181, 131, 0.15);
 
-  --danger: #e27a6f;
-  --danger-soft: rgba(226, 122, 111, 0.16);
+  --danger: #e06a5e;
+  --danger-tint: rgba(224, 106, 94, 0.15);
 
-  --shadow-sm: 0 4px 14px rgba(5, 10, 22, 0.35);
-  --shadow-md: 0 14px 36px rgba(5, 10, 22, 0.45);
-  --shadow-lg: 0 24px 60px rgba(4, 8, 18, 0.6);
+  --plate-shadow: 3px 3px 0 rgba(0, 0, 0, 0.45);
 }
 
 /* ── Reset ───────────────────────────────────────────────────────────────── */
@@ -75,6 +63,7 @@
   box-sizing: border-box;
   margin: 0;
   padding: 0;
+  border-radius: 0px;
 }
 
 html,
@@ -99,20 +88,20 @@ button {
 }
 
 :focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 1.5px solid var(--signal);
   outline-offset: 2px;
 }
 
-/* ── Shared Tactile Animations ───────────────────────────────────────────── */
+/* ── Crisp Mechanical Transitions ────────────────────────────────────────── */
 
-@keyframes slideUp {
+@keyframes plateIn {
   from {
     opacity: 0;
-    transform: translateY(14px) scale(0.98);
+    transform: translateY(6px);
   }
   to {
     opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: translateY(0);
   }
 }
 
@@ -122,16 +111,5 @@ button {
   }
   to {
     opacity: 1;
-  }
-}
-
-@keyframes toastIn {
-  0% {
-    opacity: 0;
-    transform: translate(-50%, -10px) scale(0.96);
-  }
-  100% {
-    opacity: 1;
-    transform: translate(-50%, 0) scale(1);
   }
 }
