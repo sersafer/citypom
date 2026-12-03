@@ -1,22 +1,25 @@
 .plaque {
   position: fixed;
-  top: 5.2rem;
+  top: 5.4rem;
   right: 1.25rem;
   z-index: 22;
-  width: min(296px, calc(100vw - 2rem));
+  width: min(304px, calc(100vw - 2rem));
   background: var(--paper);
   border: 1px solid var(--line-strong);
+  border-radius: var(--radius-card);
   box-shadow: var(--plate-shadow);
+  overflow: hidden;
   display: flex;
   flex-direction: column;
-  animation: fadeIn 0.12s ease;
+  animation: fadeIn 0.14s ease;
 }
 
 .top {
   display: flex;
-  align-items: stretch;
+  align-items: center;
   justify-content: space-between;
-  border-bottom: 1px solid var(--line);
+  padding: 0.45rem 0.55rem 0.45rem 0.8rem;
+  border-bottom: 1px dashed var(--line);
   background: var(--paper-alt);
 }
 
@@ -24,40 +27,42 @@
   display: flex;
   align-items: center;
   gap: 0.45rem;
-  padding: 0.36rem 0.65rem;
-  font-family: var(--font-mono);
-  font-size: 0.64rem;
-  font-weight: 700;
-  letter-spacing: 0.07em;
+  font-family: var(--font-sans);
+  font-size: 0.72rem;
+  font-weight: 600;
   color: var(--ink-soft);
 }
 
 .swatch {
-  width: 9px;
-  height: 9px;
-  border: 1px solid rgba(0, 0, 0, 0.25);
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  border: 1px solid rgba(42, 30, 18, 0.22);
 }
 
 .closeBtn {
-  width: 32px;
-  border: none;
-  border-left: 1px solid var(--line);
+  width: 26px;
+  height: 26px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
   background: transparent;
   color: var(--ink-soft);
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
 }
 .closeBtn:hover {
-  background: var(--ink);
-  color: var(--paper);
+  background: var(--paper-bright);
+  border-color: var(--line);
+  color: var(--ink);
 }
 
 .body {
-  padding: 0.85rem;
+  padding: 0.85rem 0.9rem;
   display: flex;
   flex-direction: column;
-  gap: 0.65rem;
+  gap: 0.68rem;
 }
 
 .titleRow {
@@ -69,105 +74,109 @@
 
 .name {
   font-family: var(--font-display);
-  font-size: 1.05rem;
+  font-variation-settings: "SOFT" 70, "opsz" 24;
+  font-size: 1.1rem;
   font-weight: 600;
   color: var(--ink);
-  line-height: 1.15;
+  line-height: 1.18;
 }
 
 .stampRare,
 .stampSuperRare {
-  font-family: var(--font-mono);
-  font-size: 0.56rem;
+  font-family: var(--font-sans);
+  font-size: 0.64rem;
   font-weight: 700;
-  letter-spacing: 0.06em;
-  padding: 0.14rem 0.36rem;
+  padding: 0.14rem 0.42rem;
+  border-radius: var(--radius-sm);
   white-space: nowrap;
   flex-shrink: 0;
 }
 
 .stampRare {
-  background: #9e772b;
-  color: #fff;
+  background: var(--brass-tint);
+  color: var(--brass);
+  border: 1px solid rgba(158, 119, 43, 0.3);
 }
 
 .stampSuperRare {
-  background: #b84a27;
-  color: #fff;
+  background: var(--signal);
+  color: #fffdf8;
 }
 
 .tagline {
-  font-size: 0.73rem;
-  line-height: 1.45;
+  font-size: 0.76rem;
+  line-height: 1.48;
   color: var(--ink-soft);
 }
 
 .metaGrid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  border: 1px solid var(--line);
+  gap: 0.45rem;
 }
 .metaGrid > div {
-  padding: 0.38rem 0.55rem;
+  padding: 0.42rem 0.58rem;
+  background: var(--paper-alt);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-btn);
   display: flex;
   flex-direction: column;
-  gap: 0.1rem;
-}
-.metaGrid > div:first-child {
-  border-right: 1px solid var(--line);
+  gap: 0.12rem;
 }
 
 .metaKey {
-  font-family: var(--font-mono);
-  font-size: 0.58rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
+  font-family: var(--font-sans);
+  font-size: 0.66rem;
+  font-weight: 600;
   color: var(--ink-faint);
 }
 
 .metaVal {
-  font-family: var(--font-mono);
-  font-size: 0.72rem;
-  font-weight: 600;
+  font-family: var(--font-sans);
+  font-size: 0.78rem;
+  font-weight: 700;
   color: var(--ink);
+  font-variant-numeric: tabular-nums;
 }
 
 .memoryBox {
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
+  gap: 0.28rem;
 }
 
 .memoryInput {
-  padding: 0.44rem 0.58rem;
+  padding: 0.46rem 0.62rem;
   border: 1px solid var(--line);
-  background: var(--paper-alt);
+  border-radius: var(--radius-btn);
+  background: var(--paper-bright);
   color: var(--ink);
-  font-size: 0.76rem;
+  font-size: 0.78rem;
+  transition: border-color 0.14s ease;
 }
 .memoryInput:focus {
   outline: none;
   border-color: var(--signal);
-  background: var(--paper);
 }
 
 .synergies {
   display: flex;
   flex-direction: column;
-  border: 1px solid var(--sage);
+  border: 1px solid rgba(55, 102, 71, 0.32);
+  border-radius: var(--radius-btn);
+  overflow: hidden;
 }
 
 .synRow {
   display: flex;
   justify-content: space-between;
-  padding: 0.32rem 0.55rem;
+  padding: 0.36rem 0.6rem;
   background: var(--sage-tint);
   color: var(--sage);
-  font-family: var(--font-mono);
-  font-size: 0.64rem;
+  font-family: var(--font-sans);
+  font-size: 0.72rem;
   font-weight: 700;
-  letter-spacing: 0.04em;
-  border-bottom: 1px solid rgba(55, 102, 71, 0.2);
+  border-bottom: 1px solid rgba(55, 102, 71, 0.16);
 }
 .synRow:last-child {
   border-bottom: none;
@@ -175,7 +184,8 @@
 
 .actions {
   display: flex;
-  border-top: 1px solid var(--line);
+  gap: 0.45rem;
+  padding: 0 0.9rem 0.85rem;
 }
 
 .restoreBtn,
@@ -184,26 +194,32 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.35rem;
-  padding: 0.55rem 0.6rem;
-  border: none;
-  font-family: var(--font-mono);
-  font-size: 0.65rem;
+  gap: 0.38rem;
+  padding: 0.5rem 0.65rem;
+  border-radius: var(--radius-btn);
+  font-family: var(--font-sans);
+  font-size: 0.74rem;
   font-weight: 700;
-  letter-spacing: 0.06em;
+  transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
 }
 
 .restoreBtn {
   background: var(--sage);
-  color: #fff;
-  border-right: 1px solid var(--line);
+  border: 1px solid var(--sage-deep);
+  color: #fffdf8;
+  box-shadow: 0 2px 0 var(--sage-deep);
+}
+.restoreBtn:hover {
+  background: var(--sage-hover);
 }
 
 .demolishBtn {
   background: var(--danger-tint);
+  border: 1px solid rgba(176, 54, 42, 0.34);
   color: var(--danger);
 }
 .demolishBtn:hover {
   background: var(--danger);
-  color: #fff;
+  border-color: var(--danger);
+  color: #fffdf8;
 }

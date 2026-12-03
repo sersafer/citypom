@@ -16,48 +16,55 @@
 .rightCluster {
   display: flex;
   align-items: flex-start;
-  gap: 0.5rem;
+  gap: 0.55rem;
   pointer-events: auto;
   position: relative;
 }
 
-/* ── Architectural Title Block ───────────────────── */
+/* ── Cozy Town Plaque ────────────────────────────── */
 .titleBlock {
   background: var(--paper);
   border: 1px solid var(--line-strong);
+  border-radius: var(--radius-card);
   box-shadow: var(--plate-shadow);
+  padding: 0.48rem 0.78rem 0.5rem;
   display: flex;
   flex-direction: column;
+  gap: 0.34rem;
 }
 
 .titleRow {
   display: flex;
-  align-items: stretch;
-  border-bottom: 1px solid var(--line);
+  align-items: center;
+  gap: 0.45rem;
 }
 
-.indexCode {
-  font-family: var(--font-mono);
-  font-size: 0.65rem;
-  font-weight: 700;
-  color: var(--paper);
-  background: var(--ink);
-  padding: 0.34rem 0.48rem;
+.crestBadge {
+  width: 24px;
+  height: 24px;
+  border-radius: var(--radius-sm);
+  background: var(--signal-tint);
+  color: var(--signal);
   display: inline-flex;
   align-items: center;
-  letter-spacing: 0.04em;
+  justify-content: center;
+  flex-shrink: 0;
 }
 
 .cityNameBtn {
   background: transparent;
   border: none;
-  padding: 0.28rem 0.65rem;
+  border-radius: var(--radius-sm);
+  padding: 0.1rem 0.36rem;
+  margin-left: -0.18rem;
   font-family: var(--font-display);
-  font-size: 0.98rem;
+  font-variation-settings: "SOFT" 75, "opsz" 24;
+  font-size: 1.06rem;
   font-weight: 600;
   color: var(--ink);
-  letter-spacing: -0.01em;
+  letter-spacing: -0.015em;
   text-align: left;
+  transition: background 0.14s ease;
 }
 .cityNameBtn:hover {
   background: var(--paper-alt);
@@ -65,48 +72,60 @@
 
 .nameInput {
   font-family: var(--font-display);
-  font-size: 0.96rem;
+  font-variation-settings: "SOFT" 75, "opsz" 24;
+  font-size: 1.02rem;
   font-weight: 600;
   color: var(--ink);
-  background: var(--paper-alt);
-  border: none;
-  border-right: 1px solid var(--line);
-  padding: 0.24rem 0.6rem;
-  width: 150px;
+  background: var(--paper-bright);
+  border: 1px solid var(--signal);
+  border-radius: var(--radius-sm);
+  padding: 0.12rem 0.45rem;
+  width: 162px;
   outline: none;
 }
 
 .gridCode {
-  font-family: var(--font-mono);
+  margin-left: auto;
+  font-family: var(--font-sans);
   font-size: 0.68rem;
   font-weight: 600;
   color: var(--ink-soft);
-  padding: 0.34rem 0.52rem;
-  border-left: 1px solid var(--line);
+  background: var(--paper-alt);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  padding: 0.12rem 0.42rem;
   display: inline-flex;
   align-items: center;
+  font-variant-numeric: tabular-nums;
 }
 
 .telemetryRow {
   display: flex;
-  align-items: stretch;
-  font-family: var(--font-mono);
-  font-size: 0.66rem;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.38rem;
+  padding-top: 0.28rem;
+  border-top: 1px dashed var(--line);
+  font-family: var(--font-sans);
+  font-size: 0.72rem;
+}
+
+.statDot {
+  color: var(--ink-faint);
+  opacity: 0.65;
+  user-select: none;
 }
 
 .rankCell {
-  padding: 0.28rem 0.55rem;
   color: var(--signal);
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
+  letter-spacing: -0.005em;
 }
 
 .metricCell {
-  padding: 0.28rem 0.5rem;
-  border-left: 1px solid var(--line);
-  color: var(--ink-faint);
-  letter-spacing: 0.03em;
+  color: var(--ink-soft);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
 }
 .metricCell strong {
   color: var(--ink);
@@ -116,19 +135,23 @@
 .harmonyCell {
   display: inline-flex;
   align-items: center;
-  gap: 0.36rem;
+  gap: 0.34rem;
 }
 
 .harmonyBtn {
-  border: none;
-  border-left: 1px solid var(--line);
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
   background: transparent;
+  padding: 0.08rem 0.32rem;
+  margin: -0.08rem -0.18rem;
   cursor: pointer;
   font-family: inherit;
   font-size: inherit;
+  transition: background 0.14s ease, border-color 0.14s ease;
 }
 .harmonyBtn:hover {
   background: var(--paper-alt);
+  border-color: var(--line);
 }
 
 .harmonyStrained {
@@ -140,20 +163,21 @@
 }
 
 .harmonyIdyllic {
-  color: #9e772b !important;
+  color: var(--brass) !important;
 }
 
 .tierPips {
   display: inline-flex;
   align-items: center;
-  gap: 2px;
+  gap: 2.5px;
   margin-left: 1px;
 }
 
 .pip {
-  width: 4px;
-  height: 8px;
-  background: var(--line);
+  width: 5px;
+  height: 9px;
+  border-radius: 2px;
+  background: var(--paper-deep);
 }
 
 .pipFilled {
@@ -165,152 +189,177 @@
 }
 
 .pipIdyllic {
-  background: #b8882c;
+  background: var(--brass);
 }
 
 /* ── Expand Button ───────────────────────────────── */
 .expandBtn {
   display: inline-flex;
   align-items: center;
-  gap: 0.38rem;
-  padding: 0.42rem 0.7rem;
+  gap: 0.4rem;
+  padding: 0.48rem 0.82rem;
   background: var(--sage);
-  color: #fff;
-  border: 1px solid var(--line-strong);
-  box-shadow: var(--plate-shadow);
-  font-family: var(--font-mono);
-  font-size: 0.68rem;
+  color: #fffdf8;
+  border: 1px solid var(--sage-deep);
+  border-radius: var(--radius-btn);
+  box-shadow: 0 2px 0 var(--sage-deep), 0 6px 16px rgba(42, 30, 18, 0.14);
+  font-family: var(--font-sans);
+  font-size: 0.74rem;
   font-weight: 700;
-  letter-spacing: 0.06em;
+  transition: transform 0.12s ease, background 0.14s ease;
 }
 .expandBtn:hover {
-  background: var(--ink);
-  color: var(--paper);
+  background: var(--sage-hover);
+  transform: translateY(-1px);
+}
+.expandBtn:active {
+  transform: translateY(1px);
 }
 
-/* ── Contiguous Hardware Switch Strip ────────────── */
+/* ── Cozy Wooden-Paper Toolbar Tray ──────────────── */
 .switchBar {
   display: inline-flex;
-  align-items: stretch;
+  align-items: center;
+  gap: 2px;
+  padding: 4px;
   background: var(--paper);
   border: 1px solid var(--line-strong);
+  border-radius: var(--radius-card);
   box-shadow: var(--plate-shadow);
-  height: 34px;
 }
 
 .key,
 .keyText,
 .keyPrint {
   background: transparent;
-  border: none;
+  border: 1px solid transparent;
+  border-radius: var(--radius-btn);
   color: var(--ink-soft);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.35rem;
-  font-family: var(--font-mono);
-  font-size: 0.68rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  padding: 0 0.58rem;
+  gap: 0.36rem;
+  font-family: var(--font-sans);
+  font-size: 0.74rem;
+  font-weight: 600;
+  height: 30px;
+  padding: 0 0.56rem;
+  transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease, transform 0.1s ease;
 }
 
 .key {
-  width: 34px;
+  width: 30px;
   padding: 0;
 }
 
 .key:hover,
 .keyText:hover,
 .keyPrint:hover {
-  background: var(--ink);
-  color: var(--paper);
+  background: var(--paper-alt);
+  border-color: var(--line);
+  color: var(--ink);
+}
+
+.key:active,
+.keyText:active,
+.keyPrint:active {
+  transform: translateY(1px);
 }
 
 .keyActive {
   background: var(--signal);
-  color: #fff;
+  border-color: var(--signal-deep);
+  color: #fffdf8;
+  box-shadow: 0 1px 0 var(--signal-deep);
 }
 .keyActive:hover {
   background: var(--signal-hover);
-  color: #fff;
+  border-color: var(--signal-deep);
+  color: #fffdf8;
 }
 
 .keyActiveSubtle {
-  background: var(--paper-deep);
+  background: var(--paper-alt);
+  border-color: var(--line-strong);
   color: var(--ink);
 }
 
 .keyPrint {
   color: var(--ink);
-  border-left: 1px solid var(--line);
-  border-right: 1px solid var(--line);
-  padding: 0 0.72rem;
+  padding: 0 0.66rem;
 }
 
 .sep {
   width: 1px;
+  height: 18px;
   background: var(--line);
+  margin: 0 3px;
 }
 
-/* ── Drafting Popover Sheet ──────────────────────── */
+/* ── Cozy Stationery Popover Sheet ───────────────── */
 .sheet {
   position: absolute;
-  top: calc(100% + 6px);
+  top: calc(100% + 8px);
   right: 0;
-  width: 276px;
+  width: 288px;
   background: var(--paper);
   border: 1px solid var(--line-strong);
+  border-radius: var(--radius-card);
   box-shadow: var(--plate-shadow);
-  padding: 0.85rem;
+  padding: 0.92rem;
   display: flex;
   flex-direction: column;
-  gap: 0.68rem;
-  animation: fadeIn 0.1s ease;
+  gap: 0.72rem;
+  animation: fadeIn 0.14s ease;
 }
 
 .sheetHeader {
-  font-family: var(--font-mono);
-  font-size: 0.65rem;
-  font-weight: 700;
-  letter-spacing: 0.09em;
-  color: var(--ink-faint);
-  border-bottom: 1px solid var(--line);
-  padding-bottom: 0.4rem;
+  font-family: var(--font-display);
+  font-variation-settings: "SOFT" 70, "opsz" 18;
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--ink);
+  border-bottom: 1px dashed var(--line);
+  padding-bottom: 0.45rem;
 }
 
-.ambientGrid {
+.ambientGrid,
+.langGrid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
-  gap: 0;
-  border: 1px solid var(--line);
+  gap: 0.38rem;
 }
 
 .sheetKey {
-  padding: 0.45rem;
+  padding: 0.44rem 0.52rem;
   background: var(--paper-alt);
-  border: none;
-  border-right: 1px solid var(--line);
-  border-bottom: 1px solid var(--line);
-  font-family: var(--font-mono);
-  font-size: 0.68rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-btn);
+  box-shadow: var(--tile-shadow);
+  font-family: var(--font-sans);
+  font-size: 0.74rem;
+  font-weight: 600;
   color: var(--ink-soft);
-}
-.sheetKey:nth-child(2n) {
-  border-right: none;
-}
-.sheetKey:nth-last-child(-n + 2) {
-  border-bottom: none;
+  transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease, transform 0.1s ease;
 }
 .sheetKey:hover {
-  background: var(--ink);
-  color: var(--paper);
+  background: var(--paper-bright);
+  border-color: var(--line-strong);
+  color: var(--ink);
+}
+.sheetKey:active {
+  transform: translateY(1px);
 }
 .sheetKeyActive {
   background: var(--signal);
-  color: #fff;
+  border-color: var(--signal-deep);
+  color: #fffdf8;
+  box-shadow: 0 2px 0 var(--signal-deep);
+}
+.sheetKeyActive:hover {
+  background: var(--signal-hover);
+  border-color: var(--signal-deep);
+  color: #fffdf8;
 }
 
 .sliderRow {
@@ -318,13 +367,13 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.6rem;
-  font-family: var(--font-mono);
-  font-size: 0.66rem;
-  font-weight: 700;
+  font-family: var(--font-sans);
+  font-size: 0.74rem;
+  font-weight: 600;
   color: var(--ink-soft);
 }
 .sliderRow input {
-  width: 150px;
+  width: 148px;
   accent-color: var(--signal);
 }
 
@@ -332,59 +381,61 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.6rem;
-  font-family: var(--font-mono);
-  font-size: 0.68rem;
-  font-weight: 700;
+  gap: 0.65rem;
+  font-family: var(--font-sans);
+  font-size: 0.76rem;
+  font-weight: 600;
   color: var(--ink);
   cursor: pointer;
 }
 .checkRow input {
-  width: 15px;
-  height: 15px;
+  width: 16px;
+  height: 16px;
   accent-color: var(--signal);
   cursor: pointer;
 }
 .checkLabel {
-  font-family: var(--font-mono);
-  font-size: 0.68rem;
-  font-weight: 700;
+  font-family: var(--font-sans);
+  font-size: 0.76rem;
+  font-weight: 600;
 }
 .checkSub {
   font-family: var(--font-sans);
-  font-size: 0.68rem;
+  font-size: 0.7rem;
   font-weight: 400;
   color: var(--ink-faint);
+  margin-top: 1px;
 }
 
 .tierTable {
   display: flex;
   flex-direction: column;
-  gap: 0.34rem;
+  gap: 0.36rem;
 }
 .tierLine {
   display: flex;
   justify-content: space-between;
-  gap: 0.5rem;
-  font-size: 0.7rem;
+  align-items: baseline;
+  gap: 0.55rem;
+  font-size: 0.73rem;
   color: var(--ink-soft);
 }
 .tierLine span:first-child {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-weight: 700;
   color: var(--ink);
   white-space: nowrap;
 }
 
 .sheetNote {
-  font-size: 0.71rem;
-  line-height: 1.48;
+  font-size: 0.73rem;
+  line-height: 1.5;
   color: var(--ink-soft);
 }
 
 .sheetDivider {
   height: 1px;
-  background: var(--line);
+  border-top: 1px dashed var(--line);
 }
 
 .dangerBtn {
@@ -392,18 +443,20 @@
   align-items: center;
   justify-content: center;
   gap: 0.4rem;
-  padding: 0.48rem;
-  border: 1px solid var(--danger);
+  padding: 0.5rem 0.65rem;
+  border: 1px solid rgba(176, 54, 42, 0.38);
+  border-radius: var(--radius-btn);
   background: var(--danger-tint);
   color: var(--danger);
-  font-family: var(--font-mono);
-  font-size: 0.68rem;
+  font-family: var(--font-sans);
+  font-size: 0.75rem;
   font-weight: 700;
-  letter-spacing: 0.06em;
+  transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
 }
 .dangerBtn:hover {
   background: var(--danger);
-  color: #fff;
+  border-color: var(--danger);
+  color: #fffdf8;
 }
 
 @media (max-width: 760px) {

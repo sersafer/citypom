@@ -73,9 +73,9 @@ export function BuildingPlaque({
         <div className={styles.coordBar}>
           <span className={styles.swatch} style={{ backgroundColor: def.swatch }} />
           <span>
-            {t.plotPrefix} {building.position.row + 1},{building.position.col + 1} //{" "}
+            {t.plotPrefix} {building.position.row + 1},{building.position.col + 1} ·{" "}
             {building.tier
-              ? getTierLabelLocalized(building.tier, locale).toUpperCase()
+              ? getTierLabelLocalized(building.tier, locale)
               : t.ruinTag}
           </span>
         </div>
@@ -137,7 +137,7 @@ export function BuildingPlaque({
           <div className={styles.synergies}>
             {synergies.map((s) => (
               <div key={s.id} className={styles.synRow}>
-                <span>{localizeSynergyName(s.id, s.name, locale).toUpperCase()}</span>
+                <span>{localizeSynergyName(s.id, s.name, locale)}</span>
                 <span>
                   {getHarmonyGrade(s.harmony)} {t.hrmUnit}
                 </span>

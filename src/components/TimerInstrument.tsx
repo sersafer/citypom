@@ -69,7 +69,7 @@ export function TimerInstrument({
   const isRest = timer.mode === "rest";
 
   const tier = getTierForDuration(timer.targetMs, demoMode);
-  const tierCode = tier ? getTierLabelLocalized(tier, locale).toUpperCase() : t.statFocus;
+  const tierCode = tier ? getTierLabelLocalized(tier, locale) : t.statFocus;
   const restMs = lastCompletedTier
     ? getDefaultRestMs(lastCompletedTier, demoMode)
     : demoMode
@@ -191,7 +191,7 @@ export function TimerInstrument({
                   className={`${styles.presetKey} ${active ? styles.presetActive : ""}`}
                   onClick={() => onSetTarget(p.ms)}
                 >
-                  <span className={styles.presetVal}>{p.label.toUpperCase()}</span>
+                  <span className={styles.presetVal}>{p.label}</span>
                   <span className={styles.presetSub}>
                     {getTierLabelLocalized(p.id, locale)}
                   </span>
@@ -259,7 +259,7 @@ export function TimerInstrument({
           <>
             <button className={styles.keySage} onClick={onStartRest}>
               <Coffee size={13} />
-              <span>{t.restBtn(formatDuration(restMs).toUpperCase())}</span>
+              <span>{t.restBtn(formatDuration(restMs))}</span>
             </button>
             <button className={styles.keySecondary} onClick={onReset}>
               <RotateCcw size={13} />

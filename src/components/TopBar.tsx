@@ -24,6 +24,7 @@ import {
   Maximize2,
   Trash2,
   BookOpen,
+  Compass,
 } from "lucide-react";
 import type { GuideTab } from "./FieldGuideModal";
 import styles from "./TopBar.module.css";
@@ -80,7 +81,7 @@ export function TopBar({
   const locale = preferences.locale;
   const t = UI_STRINGS[locale];
   const harmonyInfo = getHarmonyTierInfo(metrics.harmonyTier, locale);
-  const harmonyTooltip = `${t.statHarmony} · ${harmonyInfo.label.toUpperCase()}${
+  const harmonyTooltip = `${t.statHarmony} · ${harmonyInfo.label}${
     metrics.harmonyLevel > 0 ? ` (${harmonyInfo.roman}/V)` : ""
   } — ${harmonyInfo.hint}`;
 
@@ -112,7 +113,9 @@ export function TopBar({
       <div className={styles.leftCluster}>
         <div className={styles.titleBlock}>
           <div className={styles.titleRow}>
-            <span className={styles.indexCode}>01</span>
+            <span className={styles.crestBadge} aria-hidden>
+              <Compass size={13} strokeWidth={2.1} />
+            </span>
             {editingName ? (
               <input
                 className={styles.nameInput}
@@ -148,9 +151,11 @@ export function TopBar({
             <span className={styles.rankCell}>
               {localizeDistrictTitle(metrics.districtTitle, locale)}
             </span>
+            <span className={styles.statDot} aria-hidden>·</span>
             <span className={styles.metricCell} title={t.statPopTip}>
-              {t.statPop} <strong>{String(metrics.population).padStart(2, "0")}</strong>
+              {t.statPop} <strong>{metrics.population}</strong>
             </span>
+            <span className={styles.statDot} aria-hidden>·</span>
             <button
               type="button"
               className={`${styles.metricCell} ${styles.harmonyCell} ${styles.harmonyBtn}`}
@@ -172,7 +177,7 @@ export function TopBar({
                     : ""
                 }
               >
-                {harmonyInfo.label.toUpperCase()}
+                {harmonyInfo.label}
               </strong>
               <span className={styles.tierPips} aria-hidden>
                 {[1, 2, 3, 4, 5].map((n) => (
@@ -192,14 +197,20 @@ export function TopBar({
               </span>
             </button>
             {totalFocusMs > 0 && (
-              <span className={styles.metricCell} title={t.statFocusTip}>
-                {t.statFocus} <strong>{formatDuration(totalFocusMs)}</strong>
-              </span>
+              <>
+                <span className={styles.statDot} aria-hidden>·</span>
+                <span className={styles.metricCell} title={t.statFocusTip}>
+                  {t.statFocus} <strong>{formatDuration(totalFocusMs)}</strong>
+                </span>
+              </>
             )}
             {streak > 0 && (
-              <span className={styles.metricCell} title={t.statStreakTip}>
-                {t.statStreak} <strong>{streak}×</strong>
-              </span>
+              <>
+                <span className={styles.statDot} aria-hidden>·</span>
+                <span className={styles.metricCell} title={t.statStreakTip}>
+                  {t.statStreak} <strong>{streak}×</strong>
+                </span>
+              </>
             )}
           </div>
         </div>
@@ -400,19 +411,19 @@ export function TopBar({
             <div className={styles.sheetHeader}>{t.settingsHeader}</div>
             <div className={styles.tierTable}>
               <div className={styles.tierLine}>
-                <span>{preferences.demoMode ? "05S" : "15M"} MICRO (10)</span>
+                <span>{preferences.demoMode ? "5s" : "15m"} Micro</span>
                 <span>{t.tierMicroDesc}</span>
               </div>
               <div className={styles.tierLine}>
-                <span>{preferences.demoMode ? "10S" : "25M"} {locale === "es" ? "EST (10)" : "STD (10)"}</span>
+                <span>{preferences.demoMode ? "10s" : "25m"} {locale === "es" ? "Estándar" : "Standard"}</span>
                 <span>{t.tierStdDesc}</span>
               </div>
               <div className={styles.tierLine}>
-                <span>{preferences.demoMode ? "15S" : "50M"} {locale === "es" ? "PROF (10)" : "DEEP (10)"}</span>
+                <span>{preferences.demoMode ? "15s" : "50m"} {locale === "es" ? "Profundo" : "Deep"}</span>
                 <span>{t.tierDeepDesc}</span>
               </div>
               <div className={styles.tierLine}>
-                <span>{preferences.demoMode ? "20S" : "90M"} {locale === "es" ? "HIPER (10)" : "HYPER (10)"}</span>
+                <span>{preferences.demoMode ? "20s" : "90m"} {locale === "es" ? "Híper" : "Hyper"}</span>
                 <span>{t.tierHyperDesc}</span>
               </div>
             </div>
@@ -425,7 +436,7 @@ export function TopBar({
 
             <div className={styles.checkRow}>
               <span className={styles.checkLabel}>{t.languageRow}</span>
-              <div className={styles.ambientGrid}>
+              <div className={styles.langGrid}>
                 {(["es", "en"] as const).map((code) => (
                   <button
                     key={code}
@@ -435,7 +446,7 @@ export function TopBar({
                       onSetLocale(code);
                     }}
                   >
-                    {code === "es" ? "ESPAÑOL" : "ENGLISH"}
+                    {code === "es" ? "Español" : "English"}
                   </button>
                 ))}
               </div>

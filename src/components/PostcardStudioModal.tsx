@@ -330,16 +330,16 @@ export function PostcardStudioModal({
 
         {/* Camera Angle Presets + Free Orientation Controls */}
         <div className={styles.cameraBar}>
-          <span className={styles.cameraTag}>{es ? "ENCUADRE" : "CAMERA"}</span>
+          <span className={styles.cameraTag}>{es ? "Encuadre" : "Camera"}</span>
           <div className={styles.angleBtns} role="group" aria-label={es ? "Posiciones de cámara" : "Camera angles"}>
             {(
               [
-                { id: "current", label: es ? "ACTUAL" : "CURRENT" },
-                { id: "classic", label: es ? "CLÁSICA" : "CLASSIC" },
-                { id: "topdown", label: es ? "CENITAL" : "TOP-DOWN" },
-                { id: "skyline", label: es ? "HORIZONTE" : "SKYLINE" },
-                { id: "reverse", label: es ? "NORTE" : "REVERSE" },
-                { id: "free", label: es ? "LIBRE" : "FREE" },
+                { id: "current", label: es ? "Actual" : "Current" },
+                { id: "classic", label: es ? "Clásica" : "Classic" },
+                { id: "topdown", label: es ? "Cenital" : "Top-down" },
+                { id: "skyline", label: es ? "Horizonte" : "Skyline" },
+                { id: "reverse", label: es ? "Norte" : "Reverse" },
+                { id: "free", label: es ? "Libre" : "Free" },
               ] as const
             ).map((opt) => (
               <button
@@ -357,7 +357,7 @@ export function PostcardStudioModal({
         {anglePreset === "free" && (
           <div className={styles.freeControls}>
             <label className={styles.sliderControl}>
-              <span>{es ? "GIRO" : "ORBIT"} {customAngles.azimuthDeg}°</span>
+              <span>{es ? "Giro" : "Orbit"} · {customAngles.azimuthDeg}°</span>
               <input
                 type="range"
                 min={0}
@@ -368,7 +368,7 @@ export function PostcardStudioModal({
               />
             </label>
             <label className={styles.sliderControl}>
-              <span>{es ? "ALTURA" : "TILT"} {customAngles.elevationDeg}°</span>
+              <span>{es ? "Altura" : "Tilt"} · {customAngles.elevationDeg}°</span>
               <input
                 type="range"
                 min={12}
@@ -379,7 +379,7 @@ export function PostcardStudioModal({
               />
             </label>
             <label className={styles.sliderControl}>
-              <span>ZOOM {customAngles.zoom.toFixed(2)}×</span>
+              <span>Zoom · {customAngles.zoom.toFixed(2)}×</span>
               <input
                 type="range"
                 min={0.6}

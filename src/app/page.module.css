@@ -8,17 +8,18 @@
 
 .whisper {
   position: fixed;
-  top: 5.2rem;
+  top: 5.5rem;
   left: 50%;
   transform: translateX(-50%);
   z-index: 15;
-  padding: 0.34rem 0.72rem;
+  padding: 0.36rem 0.82rem;
   background: var(--paper);
-  border: 1px solid var(--line);
-  font-family: var(--font-mono);
-  font-size: 0.63rem;
-  font-weight: 600;
-  letter-spacing: 0.06em;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--tile-shadow);
+  font-family: var(--font-sans);
+  font-size: 0.74rem;
+  font-weight: 500;
   color: var(--ink-soft);
   pointer-events: none;
   white-space: nowrap;
@@ -29,33 +30,38 @@
 
 .toast {
   position: fixed;
-  top: 5.2rem;
+  top: 5.5rem;
   left: 50%;
   transform: translateX(-50%);
   z-index: 35;
-  padding: 0.44rem 0.85rem;
-  background: var(--ink);
-  color: var(--paper);
-  border: 1px solid var(--line-strong);
-  box-shadow: var(--plate-shadow);
-  font-family: var(--font-mono);
-  font-size: 0.68rem;
+  padding: 0.46rem 0.95rem;
+  background: var(--paper-bright);
+  color: var(--ink);
+  border: 1px solid var(--signal);
+  border-radius: var(--radius-panel);
+  box-shadow:
+    0 8px 22px rgba(42, 30, 18, 0.14),
+    0 2px 0 var(--signal);
+  font-family: var(--font-sans);
+  font-size: 0.78rem;
   font-weight: 700;
-  letter-spacing: 0.06em;
   pointer-events: none;
   max-width: calc(100vw - 2rem);
   text-align: center;
-  animation: fadeIn 0.12s ease;
+  animation: fadeIn 0.14s ease;
 }
 
 .photoHud {
   position: fixed;
-  bottom: 1.15rem;
+  bottom: 1.2rem;
   right: 1.25rem;
   z-index: 30;
   display: inline-flex;
+  gap: 0.3rem;
+  padding: 4px;
   background: var(--paper);
   border: 1px solid var(--line-strong);
+  border-radius: var(--radius-card);
   box-shadow: var(--plate-shadow);
 }
 
@@ -63,20 +69,17 @@
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  padding: 0.48rem 0.75rem;
-  border: none;
-  border-right: 1px solid var(--line);
+  padding: 0.42rem 0.76rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius-btn);
   background: transparent;
   color: var(--ink);
-  font-family: var(--font-mono);
-  font-size: 0.66rem;
-  font-weight: 700;
-  letter-spacing: 0.07em;
-}
-.photoKey:last-child {
-  border-right: none;
+  font-family: var(--font-sans);
+  font-size: 0.76rem;
+  font-weight: 600;
+  transition: background 0.14s ease, border-color 0.14s ease;
 }
 .photoKey:hover {
-  background: var(--ink);
-  color: var(--paper);
+  background: var(--paper-alt);
+  border-color: var(--line);
 }

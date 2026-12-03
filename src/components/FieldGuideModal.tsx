@@ -89,7 +89,7 @@ export function FieldGuideModal({
         <div className={styles.header}>
           <div className={styles.headerLeft}>
             <span className={styles.code}>
-              {es ? "MANUAL URBANO" : "FIELD GUIDE"}
+              {es ? "Guía urbana" : "Field guide"}
             </span>
             <h2 className={styles.title}>
               {es ? "Cómo funciona tu isla" : "How Your Island Works"}
@@ -103,7 +103,7 @@ export function FieldGuideModal({
               className={`${styles.tab} ${tab === "synergies" ? styles.tabActive : ""}`}
               onClick={() => setTab("synergies")}
             >
-              {es ? `SINERGIAS (${activeSynCount}/11)` : `SYNERGIES (${activeSynCount}/11)`}
+              {es ? `Sinergias (${activeSynCount}/11)` : `Synergies (${activeSynCount}/11)`}
             </button>
             <button
               role="tab"
@@ -111,7 +111,7 @@ export function FieldGuideModal({
               className={`${styles.tab} ${tab === "rules" ? styles.tabActive : ""}`}
               onClick={() => setTab("rules")}
             >
-              {es ? "REGLAS Y ARMONÍA" : "RULES & HARMONY"}
+              {es ? "Reglas y armonía" : "Rules & harmony"}
             </button>
             <button
               role="tab"
@@ -119,7 +119,7 @@ export function FieldGuideModal({
               className={`${styles.tab} ${tab === "catalog" ? styles.tabActive : ""}`}
               onClick={() => setTab("catalog")}
             >
-              {es ? `40 BARRIOS (${discoveredCount}/40)` : `40 BLOCKS (${discoveredCount}/40)`}
+              {es ? `40 barrios (${discoveredCount}/40)` : `40 blocks (${discoveredCount}/40)`}
             </button>
           </div>
 
@@ -156,21 +156,21 @@ export function FieldGuideModal({
                         {count > 0 ? (
                           <span className={styles.activePill}>
                             <Check size={10} />
-                            {es ? `ACTIVA ×${count}` : `ACTIVE ×${count}`}
+                            {es ? `Activa ×${count}` : `Active ×${count}`}
                           </span>
                         ) : (
                           <span className={styles.inactivePill}>
-                            {es ? "SIN ACTIVAR" : "NOT YET"}
+                            {es ? "Sin activar" : "Not yet"}
                           </span>
                         )}
                       </div>
                       <p className={styles.synRule}>{text.rule}</p>
                       <div className={styles.synMeta}>
                         <span>
-                          {es ? "ARMONÍA" : "HARMONY"} {getHarmonyGrade(rule.harmony)}
+                          {es ? "Armonía" : "Harmony"} {getHarmonyGrade(rule.harmony)}
                         </span>
                         <span>
-                          {es ? "POB" : "POP"} +{rule.population}
+                          {es ? "Pob" : "Pop"} +{rule.population}
                         </span>
                       </div>
                     </div>
@@ -222,10 +222,10 @@ export function FieldGuideModal({
 
               <div className={styles.ladderWrap}>
                 <div className={styles.ladderHeader}>
-                  <span>{es ? "ESCALA DE ARMONÍA (5 NIVELES)" : "URBAN HARMONY SCALE (5 TIERS)"}</span>
+                  <span>{es ? "Escala de armonía (5 niveles)" : "Urban harmony scale (5 tiers)"}</span>
                   <span>
                     {es
-                      ? "Se calcula internamente por parcela (calidad + sinergias − ruinas)"
+                      ? "Calculada internamente por parcela (calidad + sinergias − ruinas)"
                       : "Calculated internally per parcel (quality + synergies − ruins)"}
                   </span>
                 </div>
@@ -239,7 +239,7 @@ export function FieldGuideModal({
                         className={`${styles.ladderRow} ${isCurrent ? styles.ladderRowActive : ""}`}
                       >
                         <span className={styles.ladderNum}>{info.roman}</span>
-                        <span className={styles.ladderName}>{info.label.toUpperCase()}</span>
+                        <span className={styles.ladderName}>{info.label}</span>
                         <span className={styles.ladderPips} aria-hidden>
                           {[1, 2, 3, 4, 5].map((n) => (
                             <span
@@ -259,7 +259,7 @@ export function FieldGuideModal({
                         <span className={styles.ladderHint}>{info.hint}</span>
                         {isCurrent && (
                           <span className={styles.currentBadge}>
-                            {es ? "ACTUAL" : "CURRENT"}
+                            {es ? "Actual" : "Current"}
                           </span>
                         )}
                       </div>
@@ -281,31 +281,31 @@ export function FieldGuideModal({
               <div className={styles.catalogTiers}>
                 {TIER_ORDER.map((tier) => {
                   const types = TIER_BUILDING_TYPES[tier];
-                  const tierLabel = getTierLabelLocalized(tier, locale).toUpperCase();
+                  const tierLabel = getTierLabelLocalized(tier, locale);
                   const dur =
                     tier === "micro"
                       ? demoMode
-                        ? "5S"
-                        : "15M"
+                        ? "5s"
+                        : "15m"
                       : tier === "standard"
                       ? demoMode
-                        ? "10S"
-                        : "25M"
+                        ? "10s"
+                        : "25m"
                       : tier === "deep"
                       ? demoMode
-                        ? "15S"
-                        : "50M"
+                        ? "15s"
+                        : "50m"
                       : demoMode
-                      ? "20S"
-                      : "90M";
+                      ? "20s"
+                      : "90m";
                   return (
                     <div key={tier} className={styles.tierBlock}>
                       <div className={styles.tierBlockHead}>
                         <span>
-                          {dur} // {tierLabel} (10)
+                          {dur} · {tierLabel} (10)
                         </span>
                         <span>
-                          {es ? "7 COMUNES · 2 RAROS · 1 SÚPER RARO" : "7 COMMON · 2 RARE · 1 SUPER RARE"}
+                          {es ? "7 comunes · 2 raros · 1 súper raro" : "7 common · 2 rare · 1 super rare"}
                         </span>
                       </div>
                       <div className={styles.tierGrid}>
@@ -337,14 +337,14 @@ export function FieldGuideModal({
                                 )}
                                 {built && (
                                   <span className={styles.builtCheck} title={es ? "Construido en tu isla" : "Built on your island"}>
-                                    <Check size={10} />
+                                    <Check size={11} />
                                   </span>
                                 )}
                               </div>
                               <div className={styles.blockMeta}>
-                                <span>{def.displayRoadLabel.toUpperCase()}</span>
+                                <span>{def.displayRoadLabel}</span>
                                 <span>
-                                  {es ? "POB" : "POP"} +{def.population} · {es ? "ARM" : "HRM"}{" "}
+                                  {es ? "Pob" : "Pop"} +{def.population} · {es ? "Arm" : "Hrm"}{" "}
                                   {getHarmonyGrade(def.harmony)}
                                 </span>
                               </div>

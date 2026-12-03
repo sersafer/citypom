@@ -78,9 +78,9 @@ export function BlueprintDock({
             {hoverSynergies
               .map(
                 (s) =>
-                  `${localizeSynergyName(s.id, s.name, locale).toUpperCase()} (${getHarmonyGrade(s.harmony)} ${t.hrmUnit})`
+                  `${localizeSynergyName(s.id, s.name, locale)} (${getHarmonyGrade(s.harmony)} ${t.hrmUnit})`
               )
-              .join("  //  ")}
+              .join(" · ")}
           </span>
         </div>
       )}
@@ -145,7 +145,7 @@ export function BlueprintDock({
         )}
 
         <div className={styles.options}>
-          {draft.options.map((opt, idx) => {
+          {draft.options.map((opt) => {
             const def = getLocalizedBuilding(opt.type, locale);
             const selected = draft.selectedType === opt.type;
             const rarityStamp = getRarityLabel(def.rarity, locale, true);
@@ -164,7 +164,6 @@ export function BlueprintDock({
                 aria-pressed={selected}
               >
                 <div className={styles.cardTop}>
-                  <span className={styles.cardIndex}>0{idx + 1}</span>
                   <span
                     className={styles.swatch}
                     style={{ backgroundColor: def.swatch }}
@@ -191,9 +190,7 @@ export function BlueprintDock({
                     <span title={t.statHarmonyTip}>
                       {t.cardHrm} {getHarmonyGrade(def.harmony)}
                     </span>
-                    <span className={styles.cat}>
-                      {def.displayRoadLabel.toUpperCase()}
-                    </span>
+                    <span className={styles.cat}>{def.displayRoadLabel}</span>
                   </div>
                 )}
               </button>
