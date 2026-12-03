@@ -1,48 +1,63 @@
 .plaque {
   position: fixed;
-  top: 5.4rem;
+  top: 5.5rem;
   right: 1.25rem;
   z-index: 22;
-  width: min(304px, calc(100vw - 2rem));
-  background: var(--paper);
+  width: min(306px, calc(100vw - 2rem));
+  background-color: var(--paper);
+  background-image: var(--paper-grain);
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-card);
-  box-shadow: var(--plate-shadow);
+  box-shadow: var(--plate-shadow), var(--bookplate-inset);
   overflow: hidden;
   display: flex;
   flex-direction: column;
   animation: fadeIn 0.14s ease;
 }
 
+.corners {
+  position: absolute;
+  inset: 4px;
+  pointer-events: none;
+  color: var(--ornament);
+}
+.corners svg {
+  position: absolute;
+}
+.corners svg[data-corner="tl"] { top: 0; left: 0; }
+.corners svg[data-corner="tr"] { top: 0; right: 0; }
+.corners svg[data-corner="bl"] { bottom: 0; left: 0; }
+.corners svg[data-corner="br"] { bottom: 0; right: 0; }
+
 .top {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0.45rem 0.55rem 0.45rem 0.8rem;
-  border-bottom: 1px dashed var(--line);
-  background: var(--paper-alt);
+  padding: 0.55rem 0.65rem 0.42rem 0.9rem;
+  border-bottom: 1px solid var(--line-soft);
 }
 
 .coordBar {
   display: flex;
   align-items: center;
   gap: 0.45rem;
-  font-family: var(--font-sans);
-  font-size: 0.72rem;
-  font-weight: 600;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 0.78rem;
+  font-weight: 500;
   color: var(--ink-soft);
 }
 
 .swatch {
-  width: 10px;
-  height: 10px;
-  border-radius: 3px;
-  border: 1px solid rgba(42, 30, 18, 0.22);
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: 1px solid rgba(42, 30, 18, 0.24);
 }
 
 .closeBtn {
-  width: 26px;
-  height: 26px;
+  width: 24px;
+  height: 24px;
   border: 1px solid transparent;
   border-radius: var(--radius-sm);
   background: transparent;
@@ -50,19 +65,19 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+  transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease;
 }
 .closeBtn:hover {
-  background: var(--paper-bright);
+  background: var(--paper-alt);
   border-color: var(--line);
   color: var(--ink);
 }
 
 .body {
-  padding: 0.85rem 0.9rem;
+  padding: 0.78rem 0.96rem 0.85rem;
   display: flex;
   flex-direction: column;
-  gap: 0.68rem;
+  gap: 0.6rem;
 }
 
 .titleRow {
@@ -74,20 +89,21 @@
 
 .name {
   font-family: var(--font-display);
-  font-variation-settings: "SOFT" 70, "opsz" 24;
-  font-size: 1.1rem;
+  font-variation-settings: "SOFT" 75, "opsz" 26;
+  font-size: 1.15rem;
   font-weight: 600;
   color: var(--ink);
-  line-height: 1.18;
+  line-height: 1.16;
 }
 
 .stampRare,
 .stampSuperRare {
-  font-family: var(--font-sans);
-  font-size: 0.64rem;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 0.68rem;
   font-weight: 700;
-  padding: 0.14rem 0.42rem;
-  border-radius: var(--radius-sm);
+  padding: 0.08rem 0.42rem;
+  border-radius: 3px;
   white-space: nowrap;
   flex-shrink: 0;
 }
@@ -95,7 +111,7 @@
 .stampRare {
   background: var(--brass-tint);
   color: var(--brass);
-  border: 1px solid rgba(158, 119, 43, 0.3);
+  border: 1px solid rgba(158, 119, 43, 0.38);
 }
 
 .stampSuperRare {
@@ -104,30 +120,40 @@
 }
 
 .tagline {
-  font-size: 0.76rem;
+  font-size: 0.75rem;
   line-height: 1.48;
   color: var(--ink-soft);
+}
+
+.ruleOrnament {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  color: var(--ornament);
+}
+.ruleOrnament span {
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--line), transparent);
 }
 
 .metaGrid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 0.45rem;
+  gap: 0.5rem;
 }
 .metaGrid > div {
-  padding: 0.42rem 0.58rem;
-  background: var(--paper-alt);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-btn);
+  padding: 0.34rem 0.45rem;
+  border-left: 2px solid var(--line);
   display: flex;
   flex-direction: column;
-  gap: 0.12rem;
+  gap: 0.1rem;
 }
 
 .metaKey {
-  font-family: var(--font-sans);
-  font-size: 0.66rem;
-  font-weight: 600;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 0.7rem;
   color: var(--ink-faint);
 }
 
@@ -142,28 +168,50 @@
 .memoryBox {
   display: flex;
   flex-direction: column;
-  gap: 0.28rem;
+  gap: 0.2rem;
+}
+
+.memoryLine {
+  display: flex;
+  align-items: center;
+  gap: 0.42rem;
+  border-bottom: 1px solid var(--line-strong);
+  padding: 0.22rem 0.1rem 0.32rem;
+  transition: border-color 0.14s ease;
+}
+.memoryLine:focus-within {
+  border-bottom-color: var(--signal);
+}
+
+.nibIcon {
+  color: var(--ornament);
+  flex-shrink: 0;
+}
+.memoryLine:focus-within .nibIcon {
+  color: var(--signal);
 }
 
 .memoryInput {
-  padding: 0.46rem 0.62rem;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-btn);
-  background: var(--paper-bright);
+  flex: 1;
+  border: none;
+  background: transparent;
   color: var(--ink);
-  font-size: 0.78rem;
-  transition: border-color 0.14s ease;
+  font-family: var(--font-display);
+  font-size: 0.82rem;
+}
+.memoryInput::placeholder {
+  font-style: italic;
+  color: var(--ink-faint);
 }
 .memoryInput:focus {
   outline: none;
-  border-color: var(--signal);
 }
 
 .synergies {
   display: flex;
   flex-direction: column;
-  border: 1px solid rgba(55, 102, 71, 0.32);
-  border-radius: var(--radius-btn);
+  border: 1px solid rgba(55, 102, 71, 0.35);
+  border-radius: var(--radius-sm);
   overflow: hidden;
 }
 
@@ -173,9 +221,9 @@
   padding: 0.36rem 0.6rem;
   background: var(--sage-tint);
   color: var(--sage);
-  font-family: var(--font-sans);
-  font-size: 0.72rem;
-  font-weight: 700;
+  font-family: var(--font-display);
+  font-size: 0.76rem;
+  font-weight: 600;
   border-bottom: 1px solid rgba(55, 102, 71, 0.16);
 }
 .synRow:last-child {
@@ -185,7 +233,7 @@
 .actions {
   display: flex;
   gap: 0.45rem;
-  padding: 0 0.9rem 0.85rem;
+  padding: 0 0.96rem 0.9rem;
 }
 
 .restoreBtn,
@@ -195,27 +243,28 @@
   align-items: center;
   justify-content: center;
   gap: 0.38rem;
-  padding: 0.5rem 0.65rem;
+  padding: 0.48rem 0.65rem;
   border-radius: var(--radius-btn);
-  font-family: var(--font-sans);
-  font-size: 0.74rem;
-  font-weight: 700;
-  transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+  font-family: var(--font-display);
+  font-size: 0.78rem;
+  font-weight: 600;
+  transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease;
 }
 
 .restoreBtn {
-  background: var(--sage);
+  background-color: var(--sage);
+  background-image: var(--paper-grain);
   border: 1px solid var(--sage-deep);
   color: #fffdf8;
-  box-shadow: 0 2px 0 var(--sage-deep);
+  box-shadow: 0 2px 0 var(--sage-deep), inset 0 0 0 1.5px rgba(255, 252, 244, 0.16);
 }
 .restoreBtn:hover {
-  background: var(--sage-hover);
+  background-color: var(--sage-hover);
 }
 
 .demolishBtn {
   background: var(--danger-tint);
-  border: 1px solid rgba(176, 54, 42, 0.34);
+  border: 1px solid rgba(176, 54, 42, 0.38);
   color: var(--danger);
 }
 .demolishBtn:hover {

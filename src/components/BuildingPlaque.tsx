@@ -13,6 +13,7 @@ import {
   UI_STRINGS,
 } from "@/lib/i18n";
 import { X, Trash2, Hammer } from "lucide-react";
+import { BookplateCorners, InkNibMark, RuleOrnament } from "./CraftOrnaments";
 import styles from "./BuildingPlaque.module.css";
 
 interface Props {
@@ -69,6 +70,7 @@ export function BuildingPlaque({
 
   return (
     <aside className={styles.plaque} aria-label="Building survey plaque">
+      <BookplateCorners className={styles.corners} />
       <div className={styles.top}>
         <div className={styles.coordBar}>
           <span className={styles.swatch} style={{ backgroundColor: def.swatch }} />
@@ -101,6 +103,8 @@ export function BuildingPlaque({
         </div>
         <p className={styles.tagline}>{def.displayTagline}</p>
 
+        <RuleOrnament className={styles.ruleOrnament} />
+
         <div className={styles.metaGrid}>
           <div>
             <span className={styles.metaKey}>{t.dateKey}</span>
@@ -116,21 +120,24 @@ export function BuildingPlaque({
           <label className={styles.metaKey} htmlFor="building-memory-input">
             {t.plaqueKey}
           </label>
-          <input
-            id="building-memory-input"
-            className={styles.memoryInput}
-            value={note}
-            placeholder={t.plaquePlaceholder}
-            onChange={(e) => setNote(e.target.value)}
-            onBlur={() => onUpdateIntent(note.trim())}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") {
-                onUpdateIntent(note.trim());
-                (e.target as HTMLInputElement).blur();
-              }
-            }}
-            maxLength={60}
-          />
+          <div className={styles.memoryLine}>
+            <InkNibMark className={styles.nibIcon} />
+            <input
+              id="building-memory-input"
+              className={styles.memoryInput}
+              value={note}
+              placeholder={t.plaquePlaceholder}
+              onChange={(e) => setNote(e.target.value)}
+              onBlur={() => onUpdateIntent(note.trim())}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  onUpdateIntent(note.trim());
+                  (e.target as HTMLInputElement).blur();
+                }
+              }}
+              maxLength={60}
+            />
+          </div>
         </div>
 
         {synergies.length > 0 && (

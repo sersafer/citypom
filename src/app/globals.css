@@ -1,52 +1,61 @@
-/* ── Design System: Cozy European Stationery & Tabletop Craft ────────────── */
+/* ── Design System: Handcrafted European Bookplate & Tabletop Stationery ─── */
 
 :root {
-  --paper: #f5f1e7;
-  --paper-alt: #ebe5d7;
-  --paper-deep: #e0d8c6;
-  --paper-bright: #fbf8f1;
+  --paper: #f4efe3;
+  --paper-alt: #ebe3d3;
+  --paper-deep: #dfd5c1;
+  --paper-bright: #faf6ec;
 
-  --line: rgba(74, 58, 42, 0.15);
-  --line-strong: rgba(74, 58, 42, 0.28);
+  /* Warm walnut-sepia ink rules instead of harsh black or generic gray */
+  --line: rgba(82, 62, 42, 0.2);
+  --line-soft: rgba(82, 62, 42, 0.13);
+  --line-strong: rgba(74, 54, 36, 0.42);
+  --ornament: rgba(120, 88, 56, 0.46);
 
-  --ink: #231d18;
-  --ink-soft: #594e43;
-  --ink-faint: #8a7e70;
+  --ink: #271f18;
+  --ink-soft: #5c4f41;
+  --ink-faint: #8c7d6b;
 
-  --signal: #cf4a22;        /* Warm Terracotta */
-  --signal-hover: #bc401b;
-  --signal-deep: #9b3314;
+  --signal: #cf4a22;        /* Warm Kiln Terracotta */
+  --signal-hover: #bb3e19;
+  --signal-deep: #963012;
   --signal-tint: rgba(207, 74, 34, 0.11);
 
-  --sage: #376647;          /* Pine Garden */
-  --sage-hover: #2d563b;
-  --sage-deep: #22442e;
+  --sage: #376647;          /* Botanical Pine */
+  --sage-hover: #2c553a;
+  --sage-deep: #21422c;
   --sage-tint: rgba(55, 102, 71, 0.12);
 
-  --brass: #9e772b;         /* Antique Brass */
-  --brass-tint: rgba(158, 119, 43, 0.13);
+  --brass: #9e772b;         /* Antique Gold Leaf */
+  --brass-tint: rgba(158, 119, 43, 0.14);
 
   --danger: #b0362a;
   --danger-tint: rgba(176, 54, 42, 0.1);
 
-  /* Tactile bookbinding / tabletop card radii (soft & handcrafted, never generic pills) */
-  --radius-card: 12px;
-  --radius-panel: 10px;
-  --radius-btn: 8px;
-  --radius-sm: 6px;
+  /* Authentic letterpress / playing-card radii (crisp human craft, never SaaS blobs) */
+  --radius-card: 7px;
+  --radius-panel: 5px;
+  --radius-btn: 5px;
+  --radius-sm: 4px;
 
-  /* Warm cotton-paper card elevation with crisp letterpress bottom edge */
+  /* Subtle organic cotton-paper grain (inline SVG noise, zero network requests) */
+  --paper-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='0.048'/%3E%3C/svg%3E");
+
+  /* Warm cotton cardstock depth: crisp physical paper edge + soft tabletop shadow */
   --plate-shadow:
-    0 8px 24px rgba(42, 30, 18, 0.11),
-    0 2px 0 rgba(74, 58, 42, 0.16),
-    inset 0 1px 0 rgba(255, 253, 248, 0.85);
+    0 2px 0 rgba(74, 54, 36, 0.22),
+    3px 5px 0 rgba(74, 54, 36, 0.08),
+    0 12px 26px rgba(46, 32, 18, 0.13);
   --tile-shadow:
-    0 2px 0 rgba(74, 58, 42, 0.14),
-    inset 0 1px 0 rgba(255, 253, 248, 0.72);
+    0 2px 0 rgba(74, 54, 36, 0.16),
+    inset 0 1px 0 rgba(255, 252, 244, 0.8);
   --tile-shadow-hover:
-    0 6px 14px rgba(42, 30, 18, 0.11),
-    0 2px 0 rgba(74, 58, 42, 0.2),
-    inset 0 1px 0 rgba(255, 253, 248, 0.85);
+    0 3px 0 rgba(74, 54, 36, 0.22),
+    0 7px 14px rgba(46, 32, 18, 0.12),
+    inset 0 1px 0 rgba(255, 252, 244, 0.9);
+
+  /* Classic French bookplate double-hairline frame */
+  --bookplate-inset: inset 0 0 0 3px var(--paper), inset 0 0 0 4px var(--line-soft);
 
   --font-display: "Fraunces", Georgia, serif;
   --font-sans: "Plus Jakarta Sans", system-ui, sans-serif;
@@ -54,21 +63,23 @@
 }
 
 [data-theme="night"] {
-  --paper: #161c28;
-  --paper-alt: #1e2636;
-  --paper-deep: #283348;
-  --paper-bright: #222b3d;
+  --paper: #171d29;
+  --paper-alt: #1f2737;
+  --paper-deep: #293347;
+  --paper-bright: #232c3e;
 
-  --line: rgba(238, 230, 214, 0.14);
-  --line-strong: rgba(238, 230, 214, 0.26);
+  --line: rgba(235, 224, 200, 0.18);
+  --line-soft: rgba(235, 224, 200, 0.1);
+  --line-strong: rgba(235, 224, 200, 0.34);
+  --ornament: rgba(217, 172, 82, 0.45);
 
-  --ink: #f2ecde;
-  --ink-soft: #b2bccf;
-  --ink-faint: #7b88a1;
+  --ink: #f2ebdc;
+  --ink-soft: #b6bfd1;
+  --ink-faint: #7e8aa3;
 
   --signal: #e37948;
   --signal-hover: #ee895a;
-  --signal-deep: #b85a2f;
+  --signal-deep: #b3572c;
   --signal-tint: rgba(227, 121, 72, 0.18);
 
   --sage: #69b583;
@@ -77,22 +88,24 @@
   --sage-tint: rgba(105, 181, 131, 0.16);
 
   --brass: #d9ac52;
-  --brass-tint: rgba(217, 172, 82, 0.16);
+  --brass-tint: rgba(217, 172, 82, 0.18);
 
   --danger: #e06a5e;
   --danger-tint: rgba(224, 106, 94, 0.16);
 
+  --paper-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='0.06'/%3E%3C/svg%3E");
+
   --plate-shadow:
-    0 10px 28px rgba(4, 7, 14, 0.45),
-    0 2px 0 rgba(0, 0, 0, 0.4),
-    inset 0 1px 0 rgba(255, 248, 234, 0.06);
+    0 2px 0 rgba(0, 0, 0, 0.48),
+    3px 5px 0 rgba(0, 0, 0, 0.24),
+    0 14px 30px rgba(4, 7, 14, 0.5);
   --tile-shadow:
-    0 2px 0 rgba(0, 0, 0, 0.36),
-    inset 0 1px 0 rgba(255, 248, 234, 0.05);
+    0 2px 0 rgba(0, 0, 0, 0.42),
+    inset 0 1px 0 rgba(255, 248, 232, 0.06);
   --tile-shadow-hover:
-    0 6px 16px rgba(4, 7, 14, 0.45),
-    0 2px 0 rgba(0, 0, 0, 0.44),
-    inset 0 1px 0 rgba(255, 248, 234, 0.09);
+    0 3px 0 rgba(0, 0, 0, 0.5),
+    0 8px 16px rgba(4, 7, 14, 0.45),
+    inset 0 1px 0 rgba(255, 248, 232, 0.1);
 }
 
 /* ── Reset ───────────────────────────────────────────────────────────────── */
@@ -131,12 +144,12 @@ button {
   outline-offset: 2px;
 }
 
-/* ── Warm Tactile Transitions ────────────────────────────────────────────── */
+/* ── Organic Bookplate Transitions ───────────────────────────────────────── */
 
 @keyframes plateIn {
   from {
     opacity: 0;
-    transform: translateY(8px) scale(0.985);
+    transform: translateY(7px) scale(0.99);
   }
   to {
     opacity: 1;
@@ -147,7 +160,7 @@ button {
 @keyframes fadeIn {
   from {
     opacity: 0;
-    transform: translateY(-4px);
+    transform: translateY(-3px);
   }
   to {
     opacity: 1;

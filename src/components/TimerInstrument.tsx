@@ -15,6 +15,7 @@ import {
 } from "@/lib/timerLogic";
 import { getTierLabelLocalized, UI_STRINGS } from "@/lib/i18n";
 import { Play, Pause, Square, Coffee, RotateCcw, Minus, Plus } from "lucide-react";
+import { BookplateCorners, InkNibMark } from "./CraftOrnaments";
 import styles from "./TimerInstrument.module.css";
 
 interface Props {
@@ -106,11 +107,13 @@ export function TimerInstrument({
 
   return (
     <section className={styles.console} aria-label={t.timerAria}>
-      {/* Top Status & Digital Readout */}
+      <BookplateCorners className={styles.corners} />
+
+      {/* Top Status & Serif Chronometer Readout */}
       <div className={styles.readoutRow}>
         <div className={styles.digitsBlock}>
           <span
-            className={`${styles.statusLed} ${
+            className={`${styles.statusDiamond} ${
               isRunning
                 ? isRest
                   ? styles.ledSage
@@ -119,6 +122,7 @@ export function TimerInstrument({
                 ? styles.ledDanger
                 : ""
             }`}
+            aria-hidden
           />
           <span className={styles.digits}>
             {formatTime(isCompleted ? 0 : remaining)}
@@ -148,12 +152,16 @@ export function TimerInstrument({
         </div>
       </div>
 
-      {/* Braun / Field Vernier Linear Tick Scale Gauge (zero AI circular ring!) */}
+      {/* Hand-ruled Chronometer Scale with Sliding Brass Diamond */}
       <div className={styles.vernierWrap} aria-hidden>
         <div className={styles.vernierTrack}>
           <div
             className={`${styles.vernierFill} ${isRest ? styles.fillSage : isCanceled ? styles.fillDanger : ""}`}
             style={{ width: `${Math.round(progress * 100)}%` }}
+          />
+          <span
+            className={`${styles.vernierDiamond} ${isRest ? styles.diamondSage : isCanceled ? styles.diamondDanger : ""}`}
+            style={{ left: `${Math.round(progress * 100)}%` }}
           />
         </div>
         <div className={styles.ticks}>
@@ -170,7 +178,9 @@ export function TimerInstrument({
       {isIdle && isFocus && (
         <>
           <div className={styles.intentRow}>
-            <span className={styles.intentPrefix}>{t.notePrefix}</span>
+            <span className={styles.nibWrap} title={t.notePrefix}>
+              <InkNibMark />
+            </span>
             <input
               type="text"
               className={styles.intentInput}
@@ -205,7 +215,9 @@ export function TimerInstrument({
       {/* Active session note */}
       {(isRunning || isPaused) && isFocus && timer.intent && (
         <div className={styles.activeNote}>
-          <span className={styles.intentPrefix}>{t.buildPrefix}</span>
+          <span className={styles.nibWrap}>
+            <InkNibMark />
+          </span>
           <span>{timer.intent}</span>
         </div>
       )}

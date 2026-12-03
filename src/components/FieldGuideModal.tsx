@@ -16,6 +16,7 @@ import {
   getTierLabelLocalized,
 } from "@/lib/i18n";
 import { Check, X } from "lucide-react";
+import { HarmonyLeafPip } from "./CraftOrnaments";
 import styles from "./FieldGuideModal.module.css";
 
 export type GuideTab = "synergies" | "rules" | "catalog";
@@ -241,20 +242,32 @@ export function FieldGuideModal({
                         <span className={styles.ladderNum}>{info.roman}</span>
                         <span className={styles.ladderName}>{info.label}</span>
                         <span className={styles.ladderPips} aria-hidden>
-                          {[1, 2, 3, 4, 5].map((n) => (
-                            <span
-                              key={n}
-                              className={`${styles.pip} ${
-                                n <= idx + 1
-                                  ? tid === "strained"
+                          {[1, 2, 3, 4, 5].map((n) => {
+                            const filled = n <= idx + 1;
+                            const tone = !filled
+                              ? "empty"
+                              : tid === "strained"
+                              ? "strained"
+                              : tid === "idyllic"
+                              ? "idyllic"
+                              : "sage";
+                            return (
+                              <span
+                                key={n}
+                                className={`${styles.pipLeaf} ${
+                                  tone === "strained"
                                     ? styles.pipDanger
-                                    : tid === "idyllic"
+                                    : tone === "idyllic"
                                     ? styles.pipGold
-                                    : styles.pipSage
-                                  : ""
-                              }`}
-                            />
-                          ))}
+                                    : tone === "sage"
+                                    ? styles.pipSage
+                                    : styles.pipEmpty
+                                }`}
+                              >
+                                <HarmonyLeafPip filled={filled} tone={tone} />
+                              </span>
+                            );
+                          })}
                         </span>
                         <span className={styles.ladderHint}>{info.hint}</span>
                         {isCurrent && (

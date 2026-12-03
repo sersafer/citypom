@@ -18,7 +18,10 @@ import {
   UI_STRINGS,
 } from "@/lib/i18n";
 import { BookOpen, Maximize2, RotateCw, X } from "lucide-react";
+import { BookplateCorners } from "./CraftOrnaments";
 import styles from "./BlueprintDock.module.css";
+
+const ROMANS = ["I", "II", "III", "IV"];
 
 interface Props {
   draft: PendingDraft;
@@ -86,6 +89,7 @@ export function BlueprintDock({
       )}
 
       <section className={styles.plate} aria-label="Blueprint draft">
+        <BookplateCorners className={styles.corners} />
         <div className={styles.header}>
           <div className={styles.headerMeta}>
             <span className={styles.badge}>
@@ -145,7 +149,7 @@ export function BlueprintDock({
         )}
 
         <div className={styles.options}>
-          {draft.options.map((opt) => {
+          {draft.options.map((opt, idx) => {
             const def = getLocalizedBuilding(opt.type, locale);
             const selected = draft.selectedType === opt.type;
             const rarityStamp = getRarityLabel(def.rarity, locale, true);
@@ -163,7 +167,13 @@ export function BlueprintDock({
                 aria-label={`${def.displayName}: ${def.displayTagline}`}
                 aria-pressed={selected}
               >
+                <span
+                  className={styles.pigmentWash}
+                  style={{ backgroundColor: def.swatch }}
+                  aria-hidden
+                />
                 <div className={styles.cardTop}>
+                  <span className={styles.cardRoman}>{ROMANS[idx] ?? idx + 1}</span>
                   <span
                     className={styles.swatch}
                     style={{ backgroundColor: def.swatch }}

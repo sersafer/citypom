@@ -1,24 +1,39 @@
 .console {
   position: fixed;
-  bottom: 1.2rem;
+  bottom: 1.25rem;
   left: 50%;
   transform: translateX(-50%);
   z-index: 20;
-  width: min(420px, calc(100vw - 1.5rem));
-  background: var(--paper);
+  width: min(414px, calc(100vw - 1.5rem));
+  background-color: var(--paper);
+  background-image: var(--paper-grain);
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-card);
-  box-shadow: var(--plate-shadow);
-  padding: 0.85rem 0.95rem 0.92rem;
+  box-shadow: var(--plate-shadow), var(--bookplate-inset);
+  padding: 0.95rem 1.12rem 1.02rem;
   display: flex;
   flex-direction: column;
-  gap: 0.65rem;
+  gap: 0.7rem;
   animation: plateIn 0.18s ease;
 }
 
+.corners {
+  position: absolute;
+  inset: 4px;
+  pointer-events: none;
+  color: var(--ornament);
+}
+.corners svg {
+  position: absolute;
+}
+.corners svg[data-corner="tl"] { top: 0; left: 0; }
+.corners svg[data-corner="tr"] { top: 0; right: 0; }
+.corners svg[data-corner="bl"] { bottom: 0; left: 0; }
+.corners svg[data-corner="br"] { bottom: 0; right: 0; }
+
 .readoutRow {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   justify-content: space-between;
   gap: 0.6rem;
 }
@@ -26,100 +41,96 @@
 .digitsBlock {
   display: flex;
   align-items: center;
-  gap: 0.55rem;
+  gap: 0.56rem;
 }
 
-.statusLed {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--paper-deep);
-  border: 1px solid var(--line-strong);
+.statusDiamond {
+  width: 7px;
+  height: 7px;
+  transform: rotate(45deg);
+  border: 1.2px solid var(--ornament);
+  background: transparent;
   flex-shrink: 0;
-  transition: background 0.2s ease, box-shadow 0.2s ease;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
 }
 .ledSignal {
   background: var(--signal);
   border-color: var(--signal);
-  box-shadow: 0 0 0 3px var(--signal-tint);
 }
 .ledSage {
   background: var(--sage);
   border-color: var(--sage);
-  box-shadow: 0 0 0 3px var(--sage-tint);
 }
 .ledDanger {
   background: var(--danger);
   border-color: var(--danger);
-  box-shadow: 0 0 0 3px var(--danger-tint);
 }
 
 .digits {
   font-family: var(--font-display);
-  font-variation-settings: "SOFT" 70, "opsz" 36;
+  font-variation-settings: "SOFT" 80, "opsz" 48;
   font-variant-numeric: tabular-nums;
-  font-size: 2.08rem;
+  font-size: 2.28rem;
   font-weight: 600;
   letter-spacing: -0.03em;
-  line-height: 1;
+  line-height: 0.96;
   color: var(--ink);
 }
 
 .metaBlock {
   display: flex;
   align-items: center;
-  gap: 0.42rem;
+  gap: 0.45rem;
 }
 
 .modeTag {
-  font-family: var(--font-sans);
-  font-size: 0.72rem;
-  font-weight: 600;
+  font-family: var(--font-display);
+  font-variation-settings: "SOFT" 75, "opsz" 16;
+  font-style: italic;
+  font-size: 0.82rem;
+  font-weight: 500;
   color: var(--ink-soft);
-  background: var(--paper-alt);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
-  padding: 0.22rem 0.52rem;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 1px;
 }
 
 .collapseBtn {
-  width: 26px;
-  height: 26px;
+  width: 24px;
+  height: 24px;
   border: 1px solid var(--line);
   border-radius: var(--radius-sm);
-  background: var(--paper-alt);
+  background: transparent;
   color: var(--ink-soft);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+  transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease;
 }
 .collapseBtn:hover {
-  background: var(--paper-bright);
+  background: var(--paper-alt);
   border-color: var(--line-strong);
   color: var(--ink);
 }
 
-/* ── Cozy Tactile Linear Progress Scale ──────────── */
+/* ── Hand-Ruled Chronometer Scale with Brass Diamond ── */
 .vernierWrap {
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 6px;
+  padding-top: 2px;
 }
 
 .vernierTrack {
   width: 100%;
-  height: 6px;
-  border-radius: 3px;
-  background: var(--paper-deep);
+  height: 3px;
+  border-radius: 2px;
+  background: var(--line);
   position: relative;
-  overflow: hidden;
-  box-shadow: inset 0 1px 2px rgba(42, 30, 18, 0.12);
 }
 
 .vernierFill {
   height: 100%;
-  border-radius: 3px;
+  border-radius: 2px;
   background: var(--signal);
   transition: width 0.25s linear;
 }
@@ -130,141 +141,164 @@
   background: var(--danger);
 }
 
+.vernierDiamond {
+  position: absolute;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  background: var(--paper);
+  border: 1.5px solid var(--signal);
+  transform: translate(-50%, -50%) rotate(45deg);
+  transition: left 0.25s linear;
+}
+.diamondSage {
+  border-color: var(--sage);
+}
+.diamondDanger {
+  border-color: var(--danger);
+}
+
 .ticks {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
   height: 5px;
-  padding: 0 2px;
 }
 
 .tick {
   width: 1px;
   height: 3px;
-  border-radius: 1px;
   background: var(--line);
 }
 .tickMajor {
   height: 5px;
-  background: var(--ink-faint);
-  opacity: 0.65;
+  background: var(--ornament);
 }
 
-/* ── Session Note ────────────────────────────────── */
+/* ── Handwritten Notebook Margin Note Line ───────── */
 .intentRow,
 .activeNote {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  background: var(--paper-bright);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-btn);
-  padding: 0.34rem 0.62rem;
-  transition: border-color 0.14s ease;
+  gap: 0.48rem;
+  border-bottom: 1px solid var(--line-strong);
+  padding: 0.2rem 0.1rem 0.34rem;
+  transition: border-color 0.15s ease;
 }
 .intentRow:focus-within {
-  border-color: var(--signal);
+  border-bottom-color: var(--signal);
 }
 
-.intentPrefix {
-  font-family: var(--font-sans);
-  font-size: 0.7rem;
-  font-weight: 700;
-  color: var(--ink-faint);
+.nibWrap {
+  color: var(--ornament);
+  display: inline-flex;
+  align-items: center;
   flex-shrink: 0;
+  transition: color 0.15s ease;
+}
+.intentRow:focus-within .nibWrap {
+  color: var(--signal);
 }
 
 .intentInput {
   flex: 1;
   border: none;
   background: transparent;
-  padding: 0.12rem 0;
-  font-size: 0.8rem;
+  font-family: var(--font-display);
+  font-variation-settings: "SOFT" 60, "opsz" 16;
+  font-size: 0.84rem;
   color: var(--ink);
   outline: none;
 }
 .intentInput::placeholder {
+  font-style: italic;
   color: var(--ink-faint);
 }
 
 .activeNote span:last-child {
-  font-size: 0.78rem;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 0.82rem;
   color: var(--ink-soft);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-/* ── Tactile Duration Preset Tiles ───────────────── */
+/* ── Sketchbook Ink-Stamped Duration Strip ───────── */
 .presetStrip {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 0.42rem;
+  background: rgba(82, 62, 42, 0.045);
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  margin: 0 -0.15rem;
 }
 
 .presetKey {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.08rem;
-  padding: 0.46rem 0.25rem;
-  background: var(--paper-alt);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-btn);
-  box-shadow: var(--tile-shadow);
+  gap: 0.06rem;
+  padding: 0.44rem 0.22rem 0.48rem;
+  background: transparent;
+  border: none;
+  border-right: 1px solid var(--line-soft);
   color: var(--ink-soft);
-  transition:
-    transform 0.12s ease,
-    background 0.14s ease,
-    border-color 0.14s ease,
-    box-shadow 0.14s ease,
-    color 0.14s ease;
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+.presetKey:last-child {
+  border-right: none;
 }
 .presetKey:hover {
-  background: var(--paper-bright);
-  border-color: var(--line-strong);
+  background: rgba(255, 252, 244, 0.55);
   color: var(--ink);
-  transform: translateY(-1px);
-  box-shadow: var(--tile-shadow-hover);
 }
-.presetKey:active {
-  transform: translateY(1px);
+[data-theme="night"] .presetKey:hover {
+  background: rgba(255, 248, 232, 0.05);
 }
 
 .presetActive {
   background: var(--paper-bright);
-  border-color: var(--signal);
   color: var(--signal);
-  box-shadow:
-    0 2px 0 rgba(207, 74, 34, 0.24),
-    inset 0 0 0 1px rgba(207, 74, 34, 0.18);
+}
+.presetActive::after {
+  content: "";
+  position: absolute;
+  left: 14%;
+  right: 14%;
+  bottom: 0;
+  height: 2.5px;
+  background: var(--signal);
+  border-radius: 2px 2px 0 0;
 }
 .presetActive:hover {
   background: var(--paper-bright);
-  border-color: var(--signal);
   color: var(--signal);
-  transform: none;
 }
 
 .presetVal {
   font-family: var(--font-display);
-  font-variation-settings: "SOFT" 70, "opsz" 18;
-  font-size: 0.92rem;
+  font-variation-settings: "SOFT" 75, "opsz" 20;
+  font-size: 0.96rem;
   font-weight: 600;
   line-height: 1.1;
 }
 
 .presetSub {
-  font-family: var(--font-sans);
-  font-size: 0.65rem;
-  font-weight: 600;
-  opacity: 0.78;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 0.68rem;
+  font-weight: 500;
+  opacity: 0.8;
 }
 
-/* ── Tactile Action Keys ─────────────────────────── */
+/* ── Bookcloth Letterpress Action Keys ───────────── */
 .actionRow {
   display: flex;
-  gap: 0.5rem;
+  gap: 0.55rem;
+  padding-top: 0.08rem;
 }
 
 .keyPrimary,
@@ -275,56 +309,63 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.45rem;
-  padding: 0.64rem 0.95rem;
+  gap: 0.48rem;
+  padding: 0.62rem 1rem;
   border-radius: var(--radius-btn);
-  font-family: var(--font-sans);
-  font-size: 0.82rem;
-  font-weight: 700;
-  letter-spacing: 0.01em;
-  transition: transform 0.1s ease, background 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease;
+  font-family: var(--font-display);
+  font-variation-settings: "SOFT" 80, "opsz" 20;
+  font-size: 0.94rem;
+  font-weight: 600;
+  letter-spacing: 0.005em;
+  transition: transform 0.1s ease, background-color 0.14s ease, box-shadow 0.14s ease;
 }
 
 .keyPrimary:active,
 .keySecondary:active,
 .keyDanger:active,
 .keySage:active {
-  transform: translateY(1px);
+  transform: translateY(1.5px);
 }
 
 .keyPrimary {
-  background: var(--signal);
+  background-color: var(--signal);
+  background-image: var(--paper-grain);
   border: 1px solid var(--signal-deep);
   color: #fffdf8;
-  box-shadow: 0 2px 0 var(--signal-deep);
+  box-shadow:
+    0 2.5px 0 var(--signal-deep),
+    inset 0 0 0 2px rgba(255, 250, 240, 0.2);
 }
 .keyPrimary:hover {
-  background: var(--signal-hover);
+  background-color: var(--signal-hover);
 }
 
 .keySage {
-  background: var(--sage);
+  background-color: var(--sage);
+  background-image: var(--paper-grain);
   border: 1px solid var(--sage-deep);
   color: #fffdf8;
-  box-shadow: 0 2px 0 var(--sage-deep);
+  box-shadow:
+    0 2.5px 0 var(--sage-deep),
+    inset 0 0 0 2px rgba(255, 250, 240, 0.18);
 }
 .keySage:hover {
-  background: var(--sage-hover);
+  background-color: var(--sage-hover);
 }
 
 .keySecondary {
-  background: var(--paper-alt);
+  background-color: var(--paper-bright);
   border: 1px solid var(--line-strong);
   color: var(--ink);
   box-shadow: var(--tile-shadow);
 }
 .keySecondary:hover {
-  background: var(--paper-bright);
+  background-color: var(--paper-alt);
 }
 
 .keyDanger {
   background: var(--danger-tint);
-  border: 1px solid rgba(176, 54, 42, 0.36);
+  border: 1px solid rgba(176, 54, 42, 0.42);
   color: var(--danger);
 }
 .keyDanger:hover {
@@ -336,74 +377,73 @@
 /* ── Minimized Cozy Strip ────────────────────────── */
 .miniStrip {
   position: fixed;
-  bottom: 1.2rem;
+  bottom: 1.25rem;
   left: 50%;
   transform: translateX(-50%);
   z-index: 20;
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  padding: 0.34rem 0.46rem 0.34rem 0.68rem;
-  background: var(--paper);
+  padding: 0.36rem 0.52rem 0.36rem 0.72rem;
+  background-color: var(--paper);
+  background-image: var(--paper-grain);
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-card);
-  box-shadow: var(--plate-shadow);
+  box-shadow: var(--plate-shadow), inset 0 0 0 2px var(--paper), inset 0 0 0 3px var(--line-soft);
 }
 
 .led {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
+  width: 7px;
+  height: 7px;
+  transform: rotate(45deg);
   background: var(--signal);
-  box-shadow: 0 0 0 3px var(--signal-tint);
 }
 .miniStrip .ledSage {
   background: var(--sage);
-  box-shadow: 0 0 0 3px var(--sage-tint);
 }
 
 .miniDigits {
   font-family: var(--font-display);
-  font-variation-settings: "SOFT" 70, "opsz" 20;
+  font-variation-settings: "SOFT" 75, "opsz" 24;
   font-variant-numeric: tabular-nums;
-  font-size: 1.02rem;
+  font-size: 1.05rem;
   font-weight: 600;
   color: var(--ink);
 }
 
 .miniTag {
-  font-family: var(--font-sans);
-  font-size: 0.7rem;
-  font-weight: 600;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 0.76rem;
   color: var(--ink-soft);
-  background: var(--paper-alt);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
-  padding: 0.14rem 0.44rem;
 }
 
 .miniIntent {
-  font-size: 0.75rem;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 0.76rem;
   color: var(--ink-soft);
   max-width: 150px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  border-left: 1px solid var(--line);
+  padding-left: 0.5rem;
 }
 
 .miniKey {
-  width: 28px;
-  height: 28px;
+  width: 26px;
+  height: 26px;
   border: 1px solid var(--line);
   border-radius: var(--radius-sm);
-  background: var(--paper-alt);
+  background: var(--paper-bright);
   color: var(--ink);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  transition: background 0.14s ease, border-color 0.14s ease;
+  transition: background-color 0.14s ease, border-color 0.14s ease;
 }
 .miniKey:hover {
-  background: var(--paper-bright);
+  background: var(--paper-alt);
   border-color: var(--line-strong);
 }

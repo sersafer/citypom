@@ -24,8 +24,13 @@ import {
   Maximize2,
   Trash2,
   BookOpen,
-  Compass,
 } from "lucide-react";
+import {
+  BookplateCorners,
+  HarmonyLeafPip,
+  RuleOrnament,
+  TownStampMark,
+} from "./CraftOrnaments";
 import type { GuideTab } from "./FieldGuideModal";
 import styles from "./TopBar.module.css";
 
@@ -109,12 +114,13 @@ export function TopBar({
 
   return (
     <header className={styles.bar}>
-      {/* Left: Architectural Title Block Plate */}
+      {/* Left: Handcrafted Cartographer's Town Bookplate */}
       <div className={styles.leftCluster}>
         <div className={styles.titleBlock}>
+          <BookplateCorners className={styles.corners} />
           <div className={styles.titleRow}>
-            <span className={styles.crestBadge} aria-hidden>
-              <Compass size={13} strokeWidth={2.1} />
+            <span className={styles.crestStamp} aria-hidden>
+              <TownStampMark />
             </span>
             {editingName ? (
               <input
@@ -146,6 +152,8 @@ export function TopBar({
               {gridSize}×{gridSize}
             </span>
           </div>
+
+          <RuleOrnament className={styles.ruleOrnament} />
 
           <div className={styles.telemetryRow}>
             <span className={styles.rankCell}>
@@ -180,20 +188,32 @@ export function TopBar({
                 {harmonyInfo.label}
               </strong>
               <span className={styles.tierPips} aria-hidden>
-                {[1, 2, 3, 4, 5].map((n) => (
-                  <span
-                    key={n}
-                    className={`${styles.pip} ${
-                      n <= metrics.harmonyLevel
-                        ? metrics.harmonyTier === "strained"
+                {[1, 2, 3, 4, 5].map((n) => {
+                  const filled = n <= metrics.harmonyLevel;
+                  const tone = !filled
+                    ? "empty"
+                    : metrics.harmonyTier === "strained"
+                    ? "strained"
+                    : metrics.harmonyTier === "idyllic"
+                    ? "idyllic"
+                    : "sage";
+                  return (
+                    <span
+                      key={n}
+                      className={`${styles.pipLeaf} ${
+                        tone === "strained"
                           ? styles.pipStrained
-                          : metrics.harmonyTier === "idyllic"
+                          : tone === "idyllic"
                           ? styles.pipIdyllic
-                          : styles.pipFilled
-                        : ""
-                    }`}
-                  />
-                ))}
+                          : tone === "sage"
+                          ? styles.pipFilled
+                          : styles.pipEmpty
+                      }`}
+                    >
+                      <HarmonyLeafPip filled={filled} tone={tone} />
+                    </span>
+                  );
+                })}
               </span>
             </button>
             {totalFocusMs > 0 && (
@@ -233,17 +253,17 @@ export function TopBar({
       {/* Right: Contiguous Hardware Switch Strip */}
       <div className={styles.rightCluster} ref={menuRef}>
         <div className={styles.switchBar}>
-          {/* Lighting Switches */}
+          {/* Lighting Medallions */}
           {(
             [
-              { id: "morning", label: t.morning, icon: <Sun size={13} /> },
-              { id: "golden", label: t.golden, icon: <Sunset size={13} /> },
-              { id: "night", label: t.night, icon: <Moon size={13} /> },
+              { id: "morning", label: t.morning, icon: <Sun size={13} strokeWidth={1.9} /> },
+              { id: "golden", label: t.golden, icon: <Sunset size={13} strokeWidth={1.9} /> },
+              { id: "night", label: t.night, icon: <Moon size={13} strokeWidth={1.9} /> },
             ] as const
           ).map((item) => (
             <button
               key={item.id}
-              className={`${styles.key} ${preferences.timeOfDay === item.id ? styles.keyActive : ""}`}
+              className={`${styles.skyKey} ${preferences.timeOfDay === item.id ? styles.skyKeyActive : ""}`}
               onClick={() => {
                 onPlayClick();
                 onSetTimeOfDay(item.id);
