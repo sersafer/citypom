@@ -8,7 +8,6 @@ import {
   Building,
   BuildingTypeId,
   CameraLens,
-  CityStyle,
   GridSize,
   Position,
   TimeOfDay,
@@ -594,16 +593,6 @@ export function useAppState(callbacks?: AppCallbacks) {
     [setState]
   );
 
-  const setCityStyle = useCallback(
-    (cityStyle: CityStyle) => {
-      setState((prev) => ({
-        ...prev,
-        preferences: { ...prev.preferences, cityStyle },
-      }));
-    },
-    [setState]
-  );
-
   const setTimeOfDay = useCallback(
     (timeOfDay: TimeOfDay) => {
       setState((prev) => ({
@@ -729,7 +718,6 @@ export function useAppState(callbacks?: AppCallbacks) {
     resetCity,
     // Preferences
     setCityName,
-    setCityStyle,
     setTimeOfDay,
     setCameraLens,
     setSoundEffects,

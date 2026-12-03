@@ -83,21 +83,61 @@ export function evaluateSynergiesAt(
     });
   }
 
-  // 3. Canal Promenade: Canal Quarters linked together or to Portico Square
+  // 3. Waterfront Promenade: Canal, River or Harbor Basin connected together
+  const isWater = def.roadPattern === "water";
   if (
-    type === "bakery" &&
-    neighbors.some((n) => n.type === "bakery" || n.type === "fountain")
+    isWater &&
+    neighbors.some((n) => getBuildingDef(n.type).roadPattern === "water" || n.type === "fountain")
   ) {
     bonuses.push({
-      id: "canal-promenade",
-      name: "Canal Promenade",
-      description: "Connected waterfront embankments and stone bridges",
-      harmony: 4,
+      id: "waterfront-promenade",
+      name: "Waterfront Promenade",
+      description: "Connected canals, quays and riverside embankments",
+      harmony: 5,
       population: 10,
     });
   }
 
-  // 4. Cultural Axis: Civic blocks paired with nature or civic neighbors
+  // 4. Grand Axis: Diagonal boulevards, tramways or roundabouts linked together
+  const isGrandRoad =
+    def.roadPattern === "diagonal" ||
+    def.roadPattern === "roundabout" ||
+    type === "tram_avenue";
+  if (
+    isGrandRoad &&
+    neighbors.some((n) => {
+      const rp = getBuildingDef(n.type).roadPattern;
+      return rp === "diagonal" || rp === "roundabout" || n.type === "tram_avenue" || n.type === "conservatory";
+    })
+  ) {
+    bonuses.push({
+      id: "grand-axis",
+      name: "Grand Urban Axis",
+      description: "Sweeping boulevards, roundabouts and transit corridors linked seamlessly",
+      harmony: 5,
+      population: 12,
+    });
+  }
+
+  // 5. Historic Quarter: Winding lanes, cul-de-sacs & old-town blocks nestled together
+  const isHistoricLane = def.roadPattern === "winding" || def.roadPattern === "culdesac" || type === "cottage";
+  if (
+    isHistoricLane &&
+    neighbors.some((n) => {
+      const rp = getBuildingDef(n.type).roadPattern;
+      return rp === "winding" || rp === "culdesac" || n.type === "cottage" || n.type === "cathedral";
+    })
+  ) {
+    bonuses.push({
+      id: "historic-quarter",
+      name: "Historic Quarter",
+      description: "Organic winding streets weaving a timeless old town",
+      harmony: 4,
+      population: 8,
+    });
+  }
+
+  // 6. Cultural Axis: Civic blocks paired with nature or civic neighbors
   if (
     (def.category === "civic" && (natureNeighbors.length > 0 || civicNeighbors.length > 0)) ||
     (def.category === "nature" && civicNeighbors.length > 0)
@@ -111,29 +151,29 @@ export function evaluateSynergiesAt(
     });
   }
 
-  // 5. Transit Hub: Grand Station boosts every adjacent developed block
-  if (type === "conservatory" && neighbors.length >= 1) {
+  // 7. Transit Hub: Grand Station or Tramway boosts adjacent blocks
+  if ((type === "conservatory" || type === "tram_avenue") && neighbors.length >= 1) {
     bonuses.push({
       id: "transit-hub",
       name: "Transit Hub",
-      description: "Central railway boulevard energizing neighboring districts",
+      description: "Rail & tram links energizing neighboring districts",
       harmony: 4,
       population: 14,
     });
   }
 
-  // 6. Town Plaza: Portico Square bordering 2+ urban neighborhoods
-  if (type === "fountain" && urbanNeighbors.length >= 2) {
+  // 8. Town Plaza: Portico Square or Star Roundabout bordering 2+ urban neighborhoods
+  if ((type === "fountain" || type === "roundabout_park") && urbanNeighbors.length >= 2) {
     bonuses.push({
       id: "civic-plaza",
       name: "Grand Square",
-      description: "A vibrant gathering plaza anchoring the surrounding avenues",
+      description: "A vibrant gathering plaza anchoring surrounding avenues",
       harmony: 5,
       population: 10,
     });
   }
 
-  // 7. Metropolitan Core: Hyper-focus district surrounded by 3+ blocks
+  // 9. Metropolitan Core: Hyper-focus district surrounded by 3+ blocks
   if (def.tier === "hyper" && neighbors.length >= 3) {
     bonuses.push({
       id: "metropolitan-core",
@@ -144,7 +184,7 @@ export function evaluateSynergiesAt(
     });
   }
 
-  // 8. Urban Renewal: Rebuilding on top of a halted/overgrown block
+  // 10. Urban Renewal: Rebuilding on top of a halted/overgrown block
   if (restoredFromRuin) {
     bonuses.push({
       id: "urban-renewal",

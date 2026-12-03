@@ -16,32 +16,57 @@ export interface ActiveTimer {
   intent: string;
 }
 
-// ─── Sessions & Tiers ─────────────────────────────────────────────────────────
+// ─── Sessions, Tiers & 30 European 1:500 Neighborhoods ────────────────────────
 
 export type SessionTier = "micro" | "standard" | "deep" | "hyper";
 
 export type BuildingCategory = "nature" | "residential" | "commerce" | "civic" | "ruin";
 
+export type RoadPattern =
+  | "perimeter"
+  | "diagonal"
+  | "winding"
+  | "roundabout"
+  | "through"
+  | "culdesac"
+  | "water";
+
 export type BuildingTypeId =
-  // Micro (10–15 min)
+  // Micro (7) — Green Lungs, Plazas & Scenic Infrastructure
   | "park"
   | "fountain"
   | "gazebo"
-  // Standard (25–30 min)
+  | "roundabout_park"
+  | "river_promenade"
+  | "botanical_meadow"
+  | "cemetery_garden"
+  // Standard (8) — Old Town, Winding Lanes & Local Streets
   | "cottage"
   | "cafe"
   | "bookshop"
-  // Deep Work (45–60 min)
+  | "winding_lane"
+  | "diagonal_row"
+  | "culdesac_mews"
+  | "vineyard_hamlet"
+  | "artisan_corner"
+  // Deep Work (8) — Boulevards, Mid-Rise Districts & Waterfronts
   | "townhouse"
   | "bakery"
   | "library"
   | "clocktower"
-  // Hyper-Focus (90+ min)
-  | "observatory"
-  | "cathedral"
+  | "grand_boulevard"
+  | "tram_avenue"
+  | "harbor_basin"
+  | "civic_hospital"
+  // Hyper-Focus (7) — Metropolitan Core & Grand Monumental Axes
   | "spire"
+  | "cathedral"
+  | "observatory"
   | "conservatory"
-  // Penalty / Unfinished
+  | "triumph_plaza"
+  | "opera_district"
+  | "citadel_terrace"
+  // Penalty / Unfinished (2)
   | "scaffold"
   | "ruins";
 
@@ -57,7 +82,7 @@ export interface SessionRecord {
   buildingName: string | null;
 }
 
-// ─── Grid / Buildings ──────────────────────────────────────────────────────────
+// ─── Grid / Neighborhoods ─────────────────────────────────────────────────────
 
 export interface Position {
   row: number;
@@ -75,7 +100,7 @@ export interface Building {
   intent: string;
   position: Position;
   placedAt: number;
-  /** Deterministic visual variation seed (0–3) for rotation/tint variety */
+  /** Deterministic visual variation seed (0–3) for 90° orientation variety */
   variant: number;
   /** True if built by restoring a ruin parcel */
   restoredFromRuin?: boolean;
@@ -89,7 +114,7 @@ export interface GridState {
   cells: Record<string, Building>;
 }
 
-// ─── Blueprint Draft (Dorfromantik-style intentional choice) ──────────────────
+// ─── Blueprint Draft ──────────────────────────────────────────────────────────
 
 export interface BlueprintOption {
   type: BuildingTypeId;
@@ -100,16 +125,15 @@ export interface BlueprintOption {
 
 export interface PendingDraft {
   sessionId: string;
-  tier: SessionTier | null; // null = penalty ruin
+  tier: SessionTier | null;
   intent: string;
   sessionDurationMs: number;
   options: BlueprintOption[];
   selectedType: BuildingTypeId;
-  /** Preferred plot where construction took place */
   suggestedPlot: Position | null;
 }
 
-// ─── Synergies & City Stats ───────────────────────────────────────────────────
+// ─── Synergies & City Metrics ─────────────────────────────────────────────────
 
 export interface SynergyBonus {
   id: string;
@@ -136,16 +160,14 @@ export interface CityMetrics {
 export type TimeOfDay = "morning" | "golden" | "night";
 export type AmbientSoundscape = "off" | "rain" | "breeze" | "cafe";
 export type CameraLens = "iso" | "perspective";
-export type CityStyle = "european" | "editorial" | "nordic";
 
 export interface AppPreferences {
   cityName: string;
-  cityStyle: CityStyle;
   timeOfDay: TimeOfDay;
   cameraLens: CameraLens;
   soundEffects: boolean;
   ambient: AmbientSoundscape;
-  ambientVolume: number; // 0..1
+  ambientVolume: number;
   demoMode: boolean;
 }
 
@@ -156,9 +178,7 @@ export interface AppState {
   timer: ActiveTimer;
   sessions: SessionRecord[];
   grid: GridState;
-  /** Active draft waiting to be placed after a session ends */
   pendingDraft: PendingDraft | null;
-  /** Parcel currently showing live construction scaffolding while focus runs */
   constructionSite: Position | null;
   preferences: AppPreferences;
 }

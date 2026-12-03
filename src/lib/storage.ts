@@ -24,7 +24,6 @@ export const DEFAULT_STATE: AppState = {
   constructionSite: null,
   preferences: {
     cityName: "Solis Isle",
-    cityStyle: "european",
     timeOfDay: "golden",
     cameraLens: "iso",
     soundEffects: true,
